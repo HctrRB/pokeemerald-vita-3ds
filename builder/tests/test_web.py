@@ -379,6 +379,17 @@ class WebFrontendTests(unittest.TestCase):
             w, h = struct.unpack(">II", png_bytes[16:24])
             self.assertEqual((w, h), (spec["width"], spec["height"]))
 
+        captures = manifest["gallery"]["captures"]
+        self.assertEqual(len(captures), 11)
+        for cap in captures:
+            jpg_p = web_root / cap["jpg"]
+            webp_p = web_root / cap["webp"]
+            self.assertTrue(jpg_p.is_file(), cap["jpg"])
+            self.assertTrue(webp_p.is_file(), cap["webp"])
+            webp_raw = webp_p.read_bytes()
+            self.assertEqual(webp_raw[:4], b"RIFF")
+            self.assertEqual(webp_raw[8:12], b"WEBP")
+
         for rel, want_wh in (
             ("vita/sce_sys/icon0.png", (128, 128)),
             ("vita/sce_sys/pic0.png", (960, 544)),
@@ -433,8 +444,8 @@ class WebFrontendTests(unittest.TestCase):
 
         ins = Inspector()
         ins.feed(html_text)
-        self.assertGreaterEqual(ins.capture_slot_count, 4)
-        self.assertEqual(ins.capture_slot_imgs, 0, ".vita-capture-slot must stay empty by default")
+        self.assertEqual(ins.capture_slot_count, 11)
+        self.assertEqual(ins.capture_slot_imgs, 11, "All 11 .vita-capture-slot elements must display console captures")
         for key in ins.i18n_keys:
             self.assertIn(key, en_keys, f"HTML data-i18n={key!r} missing from i18n.js")
 

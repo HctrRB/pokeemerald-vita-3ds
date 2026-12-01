@@ -131,7 +131,20 @@
     "selector": ".vita-capture-slot",
     "nativeResolution": "960x544",
     "aspectRatio": "960 / 544",
-    "emptyByDefault": true
+    "emptyByDefault": false,
+    "captures": [
+      { "id": "01-mode-3d-hd2d", "category": "modes", "jpg": "assets/web/captures/01-mode-3d-hd2d.jpg", "webp": "assets/web/captures/01-mode-3d-hd2d.webp", "width": 960, "height": 544 },
+      { "id": "02-mode-3d-normal", "category": "modes", "jpg": "assets/web/captures/02-mode-3d-normal.jpg", "webp": "assets/web/captures/02-mode-3d-normal.webp", "width": 960, "height": 544 },
+      { "id": "03-mode-2d-classic", "category": "modes", "jpg": "assets/web/captures/03-mode-2d-classic.jpg", "webp": "assets/web/captures/03-mode-2d-classic.webp", "width": 960, "height": 544 },
+      { "id": "04-world-town-water", "category": "world", "jpg": "assets/web/captures/04-world-town-water.jpg", "webp": "assets/web/captures/04-world-town-water.webp", "width": 960, "height": 544 },
+      { "id": "05-world-route119-rain", "category": "world", "jpg": "assets/web/captures/05-world-route119-rain.jpg", "webp": "assets/web/captures/05-world-route119-rain.webp", "width": 960, "height": 544 },
+      { "id": "06-world-route102-wilds", "category": "world", "jpg": "assets/web/captures/06-world-route102-wilds.jpg", "webp": "assets/web/captures/06-world-route102-wilds.webp", "width": 960, "height": 544 },
+      { "id": "07-ui-hub-route102", "category": "ui", "jpg": "assets/web/captures/07-ui-hub-route102.jpg", "webp": "assets/web/captures/07-ui-hub-route102.webp", "width": 960, "height": 544 },
+      { "id": "08-ui-hub-rustboro", "category": "ui", "jpg": "assets/web/captures/08-ui-hub-rustboro.jpg", "webp": "assets/web/captures/08-ui-hub-rustboro.webp", "width": 960, "height": 544 },
+      { "id": "09-ui-party", "category": "ui", "jpg": "assets/web/captures/09-ui-party.jpg", "webp": "assets/web/captures/09-ui-party.webp", "width": 960, "height": 544 },
+      { "id": "10-ui-bag", "category": "ui", "jpg": "assets/web/captures/10-ui-bag.jpg", "webp": "assets/web/captures/10-ui-bag.webp", "width": 960, "height": 544 },
+      { "id": "11-ui-pokedex", "category": "ui", "jpg": "assets/web/captures/11-ui-pokedex.jpg", "webp": "assets/web/captures/11-ui-pokedex.webp", "width": 960, "height": 544 }
+    ]
   },
   "builder": {
     "manifestUrl": "./web-manifest.json",

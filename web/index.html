@@ -260,52 +260,184 @@
       </div>
     </section>
 
-    <!-- PS Vita 960x544 Capture Gallery (strictly empty slots by default per visual spec) -->
+    <!-- PS Vita 960x544 Capture Gallery -->
     <section id="gallery" class="section">
       <div class="container">
         <div class="section-head">
           <span class="section-kicker" data-i18n="gal_kicker">NATIVE FRAMEBUFFER · 960×544</span>
           <h2 class="section-title" data-i18n="gal_title">PS Vita Hardware Captures</h2>
           <p class="section-desc" data-i18n="gal_desc">
-            Native 960×544 OLED resolution slots reserved for direct PS Vita hardware captures without synthetic upscaling or mockups.
+            Direct 960×544 captures comparing 3D HD-2D, 3D Normal, and Classic 2D modes alongside the live 3D voxel overworld and native OLED touch menus.
           </p>
         </div>
 
+        <div class="gallery-toolbar" role="group" aria-label="Capture categories">
+          <button type="button" class="filter-pill" data-gallery-filter="all" aria-pressed="true" data-i18n="gal_filter_all">All (11)</button>
+          <button type="button" class="filter-pill" data-gallery-filter="modes" aria-pressed="false" data-i18n="gal_filter_modes">Visual Modes (3)</button>
+          <button type="button" class="filter-pill" data-gallery-filter="world" aria-pressed="false" data-i18n="gal_filter_world">3D Overworld (3)</button>
+          <button type="button" class="filter-pill" data-gallery-filter="ui" aria-pressed="false" data-i18n="gal_filter_ui">Touch UI (5)</button>
+        </div>
+
         <div class="gallery-grid">
-          <figure class="capture-figure">
-            <div class="vita-capture-slot"></div>
+          <figure class="capture-figure" data-capture-cat="modes" data-capture-full="assets/web/captures/01-mode-3d-hd2d.webp" data-capture-key="gal_cap_1" tabindex="0" role="button">
+            <div class="vita-capture-slot">
+              <picture>
+                <source srcset="assets/web/captures/01-mode-3d-hd2d.webp" type="image/webp">
+                <img src="assets/web/captures/01-mode-3d-hd2d.jpg" width="960" height="544" alt="3D HD-2D · Rustboro Sun &amp; DoF" data-i18n-alt="gal_cap_1" loading="lazy">
+              </picture>
+            </div>
             <figcaption class="capture-caption">
-              <span data-i18n="gal_cap_1">3D Overworld &amp; HD-2D Lighting</span>
+              <span data-i18n="gal_cap_1">3D HD-2D · Rustboro Sun &amp; DoF</span>
               <code>960×544</code>
             </figcaption>
           </figure>
 
-          <figure class="capture-figure">
-            <div class="vita-capture-slot"></div>
+          <figure class="capture-figure" data-capture-cat="modes" data-capture-full="assets/web/captures/02-mode-3d-normal.webp" data-capture-key="gal_cap_2" tabindex="0" role="button">
+            <div class="vita-capture-slot">
+              <picture>
+                <source srcset="assets/web/captures/02-mode-3d-normal.webp" type="image/webp">
+                <img src="assets/web/captures/02-mode-3d-normal.jpg" width="960" height="544" alt="3D Normal · Rustboro Voxel City" data-i18n-alt="gal_cap_2" loading="lazy">
+              </picture>
+            </div>
             <figcaption class="capture-caption">
-              <span data-i18n="gal_cap_2">Native 960×544 Touch Interface</span>
+              <span data-i18n="gal_cap_2">3D Normal · Rustboro Voxel City</span>
               <code>960×544</code>
             </figcaption>
           </figure>
 
-          <figure class="capture-figure">
-            <div class="vita-capture-slot"></div>
+          <figure class="capture-figure" data-capture-cat="modes" data-capture-full="assets/web/captures/03-mode-2d-classic.webp" data-capture-key="gal_cap_3" tabindex="0" role="button">
+            <div class="vita-capture-slot">
+              <picture>
+                <source srcset="assets/web/captures/03-mode-2d-classic.webp" type="image/webp">
+                <img src="assets/web/captures/03-mode-2d-classic.jpg" width="960" height="544" alt="Classic 2D · Native 16:9 View" data-i18n-alt="gal_cap_3" loading="lazy">
+              </picture>
+            </div>
             <figcaption class="capture-caption">
-              <span data-i18n="gal_cap_3">3D Stage Battles &amp; HUD</span>
+              <span data-i18n="gal_cap_3">Classic 2D · Native 16:9 View</span>
               <code>960×544</code>
             </figcaption>
           </figure>
 
-          <figure class="capture-figure">
-            <div class="vita-capture-slot"></div>
+          <figure class="capture-figure" data-capture-cat="world" data-capture-full="assets/web/captures/04-world-town-water.webp" data-capture-key="gal_cap_4" tabindex="0" role="button">
+            <div class="vita-capture-slot">
+              <picture>
+                <source srcset="assets/web/captures/04-world-town-water.webp" type="image/webp">
+                <img src="assets/web/captures/04-world-town-water.jpg" width="960" height="544" alt="25° Camera · Water &amp; Wild Tentacool" data-i18n-alt="gal_cap_4" loading="lazy">
+              </picture>
+            </div>
             <figcaption class="capture-caption">
-              <span data-i18n="gal_cap_4">Followers &amp; Visible Wild Pokémon</span>
+              <span data-i18n="gal_cap_4">25° Camera · Water &amp; Wild Tentacool</span>
+              <code>960×544</code>
+            </figcaption>
+          </figure>
+
+          <figure class="capture-figure" data-capture-cat="world" data-capture-full="assets/web/captures/05-world-route119-rain.webp" data-capture-key="gal_cap_5" tabindex="0" role="button">
+            <div class="vita-capture-slot">
+              <picture>
+                <source srcset="assets/web/captures/05-world-route119-rain.webp" type="image/webp">
+                <img src="assets/web/captures/05-world-route119-rain.jpg" width="960" height="544" alt="Route 119 · Rain, Bridge &amp; Waterfall" data-i18n-alt="gal_cap_5" loading="lazy">
+              </picture>
+            </div>
+            <figcaption class="capture-caption">
+              <span data-i18n="gal_cap_5">Route 119 · Rain, Bridge &amp; Waterfall</span>
+              <code>960×544</code>
+            </figcaption>
+          </figure>
+
+          <figure class="capture-figure" data-capture-cat="world" data-capture-full="assets/web/captures/06-world-route102-wilds.webp" data-capture-key="gal_cap_6" tabindex="0" role="button">
+            <div class="vita-capture-slot">
+              <picture>
+                <source srcset="assets/web/captures/06-world-route102-wilds.webp" type="image/webp">
+                <img src="assets/web/captures/06-world-route102-wilds.jpg" width="960" height="544" alt="Route 102 · 3D Forest &amp; Wild Torchic" data-i18n-alt="gal_cap_6" loading="lazy">
+              </picture>
+            </div>
+            <figcaption class="capture-caption">
+              <span data-i18n="gal_cap_6">Route 102 · 3D Forest &amp; Wild Torchic</span>
+              <code>960×544</code>
+            </figcaption>
+          </figure>
+
+          <figure class="capture-figure" data-capture-cat="ui" data-capture-full="assets/web/captures/07-ui-hub-route102.webp" data-capture-key="gal_cap_7" tabindex="0" role="button">
+            <div class="vita-capture-slot">
+              <picture>
+                <source srcset="assets/web/captures/07-ui-hub-route102.webp" type="image/webp">
+                <img src="assets/web/captures/07-ui-hub-route102.jpg" width="960" height="544" alt="START Hub · Route 102 Overworld" data-i18n-alt="gal_cap_7" loading="lazy">
+              </picture>
+            </div>
+            <figcaption class="capture-caption">
+              <span data-i18n="gal_cap_7">START Hub · Route 102 Overworld</span>
+              <code>960×544</code>
+            </figcaption>
+          </figure>
+
+          <figure class="capture-figure" data-capture-cat="ui" data-capture-full="assets/web/captures/08-ui-hub-rustboro.webp" data-capture-key="gal_cap_8" tabindex="0" role="button">
+            <div class="vita-capture-slot">
+              <picture>
+                <source srcset="assets/web/captures/08-ui-hub-rustboro.webp" type="image/webp">
+                <img src="assets/web/captures/08-ui-hub-rustboro.jpg" width="960" height="544" alt="START Hub · Rustboro City" data-i18n-alt="gal_cap_8" loading="lazy">
+              </picture>
+            </div>
+            <figcaption class="capture-caption">
+              <span data-i18n="gal_cap_8">START Hub · Rustboro City</span>
+              <code>960×544</code>
+            </figcaption>
+          </figure>
+
+          <figure class="capture-figure" data-capture-cat="ui" data-capture-full="assets/web/captures/09-ui-party.webp" data-capture-key="gal_cap_9" tabindex="0" role="button">
+            <div class="vita-capture-slot">
+              <picture>
+                <source srcset="assets/web/captures/09-ui-party.webp" type="image/webp">
+                <img src="assets/web/captures/09-ui-party.jpg" width="960" height="544" alt="Pokémon Party · Profile &amp; Moves" data-i18n-alt="gal_cap_9" loading="lazy">
+              </picture>
+            </div>
+            <figcaption class="capture-caption">
+              <span data-i18n="gal_cap_9">Pokémon Party · Profile &amp; Moves</span>
+              <code>960×544</code>
+            </figcaption>
+          </figure>
+
+          <figure class="capture-figure" data-capture-cat="ui" data-capture-full="assets/web/captures/10-ui-bag.webp" data-capture-key="gal_cap_10" tabindex="0" role="button">
+            <div class="vita-capture-slot">
+              <picture>
+                <source srcset="assets/web/captures/10-ui-bag.webp" type="image/webp">
+                <img src="assets/web/captures/10-ui-bag.jpg" width="960" height="544" alt="Bag · Pockets &amp; Item Preview" data-i18n-alt="gal_cap_10" loading="lazy">
+              </picture>
+            </div>
+            <figcaption class="capture-caption">
+              <span data-i18n="gal_cap_10">Bag · Pockets &amp; Item Preview</span>
+              <code>960×544</code>
+            </figcaption>
+          </figure>
+
+          <figure class="capture-figure" data-capture-cat="ui" data-capture-full="assets/web/captures/11-ui-pokedex.webp" data-capture-key="gal_cap_11" tabindex="0" role="button">
+            <div class="vita-capture-slot">
+              <picture>
+                <source srcset="assets/web/captures/11-ui-pokedex.webp" type="image/webp">
+                <img src="assets/web/captures/11-ui-pokedex.jpg" width="960" height="544" alt="Hoenn Pokédex · Entry &amp; Cry Meter" data-i18n-alt="gal_cap_11" loading="lazy">
+              </picture>
+            </div>
+            <figcaption class="capture-caption">
+              <span data-i18n="gal_cap_11">Hoenn Pokédex · Entry &amp; Cry Meter</span>
               <code>960×544</code>
             </figcaption>
           </figure>
         </div>
       </div>
     </section>
+
+    <dialog id="capture-lightbox" class="lightbox-dialog">
+      <div class="lightbox-stage">
+        <img id="lightbox-img" src="" width="960" height="544" alt="">
+      </div>
+      <div class="lightbox-bar">
+        <span id="lightbox-caption" class="lightbox-caption"></span>
+        <div class="lightbox-controls">
+          <button type="button" id="lightbox-prev" class="lightbox-btn" data-i18n-aria="gal_prev" aria-label="Previous capture">←</button>
+          <button type="button" id="lightbox-next" class="lightbox-btn" data-i18n-aria="gal_next" aria-label="Next capture">→</button>
+          <button type="button" id="lightbox-close" class="lightbox-btn" data-i18n-aria="gal_close" aria-label="Close viewer">✕</button>
+        </div>
+      </div>
+    </dialog>
 
     <!-- Install Guide -->
     <section id="install" class="section section-elevated">

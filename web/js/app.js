@@ -20,7 +20,9 @@ const state = {
   building: false,
   worker: null,
   builtBlobUrl: null,
-  builtFilename: "pokeemerald.vpk"
+  builtFilename: "pokeemerald.vpk",
+  galleryFilter: "all",
+  lightboxIndex: -1
 };
 
 const els = {
@@ -50,7 +52,13 @@ const els = {
   statLang: document.getElementById("stat-lang"),
   statAbi: document.getElementById("stat-abi"),
   statEntries: document.getElementById("stat-entries"),
-  statFollowers: document.getElementById("stat-followers")
+  statFollowers: document.getElementById("stat-followers"),
+  lightbox: document.getElementById("capture-lightbox"),
+  lightboxImg: document.getElementById("lightbox-img"),
+  lightboxCaption: document.getElementById("lightbox-caption"),
+  lightboxPrev: document.getElementById("lightbox-prev"),
+  lightboxNext: document.getElementById("lightbox-next"),
+  lightboxClose: document.getElementById("lightbox-close")
 };
 
 function formatMiB(bytes) {
@@ -360,6 +368,97 @@ async function startBuild() {
   );
 }
 
+function visibleCaptureFigures() {
+  return Array.from(document.querySelectorAll(".capture-figure")).filter((fig) => !fig.hidden);
+}
+
+function refreshLightboxCaption() {
+  if (!els.lightbox || !els.lightbox.open || state.lightboxIndex < 0) {
+    return;
+  }
+  const items = visibleCaptureFigures();
+  const fig = items[state.lightboxIndex];
+  if (!fig) {
+    return;
+  }
+  const key = fig.getAttribute("data-capture-key") || "";
+  const label = key ? t(state.lang, key) : "";
+  els.lightboxCaption.textContent = label;
+  els.lightboxImg.setAttribute("alt", label);
+}
+
+function showLightboxAt(index) {
+  const items = visibleCaptureFigures();
+  if (!els.lightbox || items.length === 0) {
+    return;
+  }
+  const wrapped = ((index % items.length) + items.length) % items.length;
+  state.lightboxIndex = wrapped;
+  const fig = items[wrapped];
+  const src = fig.getAttribute("data-capture-full") || "";
+  els.lightboxImg.setAttribute("src", src);
+  if (!els.lightbox.open) {
+    els.lightbox.showModal();
+  }
+  refreshLightboxCaption();
+}
+
+function bindGalleryEvents() {
+  const filterBtns = document.querySelectorAll("[data-gallery-filter]");
+  const allFigures = document.querySelectorAll(".capture-figure");
+
+  for (const btn of filterBtns) {
+    btn.addEventListener("click", () => {
+      const cat = btn.getAttribute("data-gallery-filter") || "all";
+      state.galleryFilter = cat;
+      for (const b of filterBtns) {
+        b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+      }
+      for (const fig of allFigures) {
+        const figCat = fig.getAttribute("data-capture-cat");
+        fig.hidden = cat !== "all" && figCat !== cat;
+      }
+    });
+  }
+
+  for (const fig of allFigures) {
+    const openThis = () => {
+      const items = visibleCaptureFigures();
+      const idx = items.indexOf(fig);
+      if (idx !== -1) {
+        showLightboxAt(idx);
+      }
+    };
+    fig.addEventListener("click", openThis);
+    fig.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter" || ev.key === " ") {
+        ev.preventDefault();
+        openThis();
+      }
+    });
+  }
+
+  if (els.lightbox) {
+    els.lightboxPrev.addEventListener("click", () => showLightboxAt(state.lightboxIndex - 1));
+    els.lightboxNext.addEventListener("click", () => showLightboxAt(state.lightboxIndex + 1));
+    els.lightboxClose.addEventListener("click", () => els.lightbox.close());
+    els.lightbox.addEventListener("click", (ev) => {
+      if (ev.target === els.lightbox) {
+        els.lightbox.close();
+      }
+    });
+    els.lightbox.addEventListener("keydown", (ev) => {
+      if (ev.key === "ArrowLeft") {
+        ev.preventDefault();
+        showLightboxAt(state.lightboxIndex - 1);
+      } else if (ev.key === "ArrowRight") {
+        ev.preventDefault();
+        showLightboxAt(state.lightboxIndex + 1);
+      }
+    });
+  }
+}
+
 function bindEvents() {
   for (const btn of document.querySelectorAll("[data-lang-btn]")) {
     btn.addEventListener("click", () => {
@@ -369,9 +468,12 @@ function bindEvents() {
         refreshPayloadBar();
         refreshRomBadge();
         refreshBuildButton();
+        refreshLightboxCaption();
       });
     });
   }
+
+  bindGalleryEvents();
 
   els.payloadBtn.addEventListener("click", () => els.payloadInput.click());
   els.payloadInput.addEventListener("change", (ev) => {

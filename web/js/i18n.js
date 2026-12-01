@@ -96,11 +96,25 @@ export const DICTIONARY = Object.freeze({
     gal_kicker: "NATIVE FRAMEBUFFER · 960×544",
     gal_title: "PS Vita Hardware Captures",
     gal_desc:
-      "Native 960×544 OLED resolution slots reserved for direct PS Vita hardware captures without synthetic upscaling or mockups.",
-    gal_cap_1: "3D Overworld & HD-2D Lighting",
-    gal_cap_2: "Native 960×544 Touch Interface",
-    gal_cap_3: "3D Stage Battles & HUD",
-    gal_cap_4: "Followers & Visible Wild Pokémon",
+      "Direct 960×544 captures comparing 3D HD-2D, 3D Normal, and Classic 2D modes alongside the live 3D voxel overworld and native OLED touch menus.",
+    gal_filter_all: "All (11)",
+    gal_filter_modes: "Visual Modes (3)",
+    gal_filter_world: "3D Overworld (3)",
+    gal_filter_ui: "Touch UI (5)",
+    gal_cap_1: "3D HD-2D · Rustboro Sun & DoF",
+    gal_cap_2: "3D Normal · Rustboro Voxel City",
+    gal_cap_3: "Classic 2D · Native 16:9 View",
+    gal_cap_4: "25° Camera · Water & Wild Tentacool",
+    gal_cap_5: "Route 119 · Rain, Bridge & Waterfall",
+    gal_cap_6: "Route 102 · 3D Forest & Wild Torchic",
+    gal_cap_7: "START Hub · Route 102 Overworld",
+    gal_cap_8: "START Hub · Rustboro City",
+    gal_cap_9: "Pokémon Party · Profile & Moves",
+    gal_cap_10: "Bag · Pockets & Item Preview",
+    gal_cap_11: "Hoenn Pokédex · Entry & Cry Meter",
+    gal_prev: "Previous capture",
+    gal_next: "Next capture",
+    gal_close: "Close viewer",
 
     inst_kicker: "SETUP & MEMORY CARD · PKEM00001",
     inst_title: "PS Vita Installation Guide",
@@ -208,11 +222,25 @@ export const DICTIONARY = Object.freeze({
     gal_kicker: "FRAMEBUFFER NATIVO · 960×544",
     gal_title: "Capturas Reales en PS Vita",
     gal_desc:
-      "Contenedores en relación exacta 960×544 reservados para capturas directas de consola sin reescalados artificiales ni maquetas falsas.",
-    gal_cap_1: "Mundo 3D e Iluminación HD-2D",
-    gal_cap_2: "Interfaz Táctil Nativa 960×544",
-    gal_cap_3: "Combates en Escenario 3D y HUD",
-    gal_cap_4: "Acompañantes y Salvajes Visibles",
+      "Capturas directas a resolución nativa 960×544 comparando los modos 3D HD-2D, 3D Normal y 2D Clásico junto al mundo voxel 3D y la interfaz táctil.",
+    gal_filter_all: "Todas (11)",
+    gal_filter_modes: "Modos Visuales (3)",
+    gal_filter_world: "Mundo 3D (3)",
+    gal_filter_ui: "Interfaz Táctil (5)",
+    gal_cap_1: "3D HD-2D · Ciudad Férrica e Iluminación",
+    gal_cap_2: "3D Normal · Ciudad Férrica Voxel",
+    gal_cap_3: "2D Clásico · Vista Panorámica 16:9",
+    gal_cap_4: "Cámara 25° · Reflejos y Salvajes en Agua",
+    gal_cap_5: "Ruta 119 · Lluvia, Puente y Cascada",
+    gal_cap_6: "Ruta 102 · Bosque 3D y Torchic Salvaje",
+    gal_cap_7: "Menú START y Hub · Ruta 102",
+    gal_cap_8: "Menú START y Hub · Ciudad Férrica",
+    gal_cap_9: "Equipo Pokémon · Perfil y Movimientos",
+    gal_cap_10: "Mochila · Bolsillos y Vista Previa",
+    gal_cap_11: "Pokédex de Hoenn · Ficha y Grito",
+    gal_prev: "Captura anterior",
+    gal_next: "Siguiente captura",
+    gal_close: "Cerrar visor",
 
     inst_kicker: "INSTALACIÓN Y TARJETA DE MEMORIA · PKEM00001",
     inst_title: "Guía de Instalación en PS Vita",
@@ -288,6 +316,20 @@ export function applyLanguage(lang, onChanged = null) {
     const key = node.getAttribute("data-i18n");
     if (key) {
       node.textContent = t(next, key);
+    }
+  }
+
+  for (const node of document.querySelectorAll("[data-i18n-alt]")) {
+    const key = node.getAttribute("data-i18n-alt");
+    if (key) {
+      node.setAttribute("alt", t(next, key));
+    }
+  }
+
+  for (const node of document.querySelectorAll("[data-i18n-aria]")) {
+    const key = node.getAttribute("data-i18n-aria");
+    if (key) {
+      node.setAttribute("aria-label", t(next, key));
     }
   }
 
