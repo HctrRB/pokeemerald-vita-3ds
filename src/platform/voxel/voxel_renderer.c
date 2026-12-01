@@ -4206,7 +4206,9 @@ static void InitFlowerFrames(uint16_t *const treeLinear)
 
     for (int32_t fi = 0; fi < 3; ++fi)
     {
-        const uint8_t *const tiles4bpp = (const uint8_t *)frames[fi];
+        const uint8_t *const tiles4bpp = (const uint8_t *)Port_ResolveAssetPointer(frames[fi]);
+        if (tiles4bpp == NULL)
+            return;
         for (int32_t ty = 0; ty < 2; ++ty)
         {
             for (int32_t tx = 0; tx < 2; ++tx)

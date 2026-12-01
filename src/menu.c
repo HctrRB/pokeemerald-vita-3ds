@@ -477,14 +477,22 @@ void Menu_LoadStdPalAt(u16 offset)
 
 static UNUSED const u16* Menu_GetStdPal(void)
 {
+#ifdef PORT_EXTERNAL_ASSETS
+    return Port_ResolveAssetPointerSized(gStandardMenuPalette, STD_WINDOW_PALETTE_SIZE);
+#else
     return gStandardMenuPalette;
+#endif
 }
 
 static u16 UNUSED Menu_GetStdPalColor(u8 colorNum)
 {
     if (colorNum > 15)
         colorNum = 0;
+#ifdef PORT_EXTERNAL_ASSETS
+    return ((const u16 *)Port_ResolveAssetPointerSized(gStandardMenuPalette, STD_WINDOW_PALETTE_SIZE))[colorNum];
+#else
     return gStandardMenuPalette[colorNum];
+#endif
 }
 
 void DisplayItemMessageOnField(u8 taskId, const u8 *string, TaskFunc callback)

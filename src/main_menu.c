@@ -2045,7 +2045,11 @@ static void Task_NewGameBirchSpeech_FadePlatformIn(u8 taskId)
     {
         gTasks[taskId].tDelayTimer = gTasks[taskId].tDelay;
         gTasks[taskId].tPalIndex++;
+#ifdef PORT_EXTERNAL_ASSETS
+        LoadPaletteWithOffset(sBirchSpeechBgGradientPal, PLTT_SIZEOF(gTasks[taskId].tPalIndex), BG_PLTT_ID(0) + 1, PLTT_SIZEOF(8));
+#else
         LoadPalette(&sBirchSpeechBgGradientPal[gTasks[taskId].tPalIndex], BG_PLTT_ID(0) + 1, PLTT_SIZEOF(8));
+#endif
     }
 }
 
@@ -2079,7 +2083,11 @@ static void Task_NewGameBirchSpeech_FadePlatformOut(u8 taskId)
     {
         gTasks[taskId].tDelayTimer = gTasks[taskId].tDelay;
         gTasks[taskId].tPalIndex--;
+#ifdef PORT_EXTERNAL_ASSETS
+        LoadPaletteWithOffset(sBirchSpeechBgGradientPal, PLTT_SIZEOF(gTasks[taskId].tPalIndex), BG_PLTT_ID(0) + 1, PLTT_SIZEOF(8));
+#else
         LoadPalette(&sBirchSpeechBgGradientPal[gTasks[taskId].tPalIndex], BG_PLTT_ID(0) + 1, PLTT_SIZEOF(8));
+#endif
     }
 }
 

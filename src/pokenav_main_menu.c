@@ -443,6 +443,18 @@ static u32 LoopedTask_SlideMenuHeaderDown(s32 state)
 
 void CopyPaletteIntoBufferUnfaded(const u16 *palette, u32 bufferOffset, u32 size)
 {
+#ifdef PORT_EXTERNAL_ASSETS
+    if (bufferOffset >= PLTT_BUFFER_ALLOC)
+        return;
+    if (size == sizeof(u16))
+    {
+        u32 assetSize = Port_GetAssetSizeExact(palette);
+        if (assetSize > size && assetSize <= PLTT_SIZE && assetSize % sizeof(u16) == 0)
+            size = assetSize;
+    }
+    if (size > (PLTT_BUFFER_ALLOC - bufferOffset) * sizeof(u16))
+        size = (PLTT_BUFFER_ALLOC - bufferOffset) * sizeof(u16);
+#endif
     CpuCopy16(palette, &gPlttBufferUnfaded[bufferOffset], size);
 }
 
