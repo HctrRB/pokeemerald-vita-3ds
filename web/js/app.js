@@ -9,6 +9,28 @@ import { inspectRomFile } from "./rom-check.js";
 const DEFAULT_MANIFEST_URL = "./web-manifest.json";
 const DEFAULT_PAYLOAD_URL = "./EmeraldVita-WebPayload.zip";
 const STAGE_ORDER = Object.freeze(["rom", "data", "scenery", "verify"]);
+const HERO_PREVIEW_MODES = Object.freeze({
+  hd2d: {
+    webp: "assets/web/captures/01-mode-3d-hd2d.webp",
+    jpg: "assets/web/captures/01-mode-3d-hd2d.jpg",
+    capKey: "gal_cap_1"
+  },
+  voxel: {
+    webp: "assets/web/captures/02-mode-3d-normal.webp",
+    jpg: "assets/web/captures/02-mode-3d-normal.jpg",
+    capKey: "gal_cap_2"
+  },
+  classic: {
+    webp: "assets/web/captures/03-mode-2d-classic.webp",
+    jpg: "assets/web/captures/03-mode-2d-classic.jpg",
+    capKey: "gal_cap_3"
+  },
+  ui: {
+    webp: "assets/web/captures/07-ui-hub-route102.webp",
+    jpg: "assets/web/captures/07-ui-hub-route102.jpg",
+    capKey: "gal_cap_7"
+  }
+});
 
 const state = {
   lang: "en",
@@ -22,10 +44,16 @@ const state = {
   builtBlobUrl: null,
   builtFilename: "pokeemerald.vpk",
   galleryFilter: "all",
-  lightboxIndex: -1
+  lightboxIndex: -1,
+  heroMode: "hd2d"
 };
 
 const els = {
+  navToggle: document.getElementById("nav-toggle"),
+  mobileDrawer: document.getElementById("mobile-nav-drawer"),
+  heroPreviewWebp: document.getElementById("hero-preview-webp"),
+  heroPreviewImg: document.getElementById("hero-preview-img"),
+  heroShowcaseCaption: document.getElementById("hero-showcase-caption"),
   payloadDot: document.getElementById("payload-dot"),
   payloadText: document.getElementById("payload-status-text"),
   payloadBtn: document.getElementById("payload-load-btn"),
@@ -459,6 +487,73 @@ function bindGalleryEvents() {
   }
 }
 
+function refreshHeroShowcase() {
+  const spec = HERO_PREVIEW_MODES[state.heroMode] || HERO_PREVIEW_MODES.hd2d;
+  if (els.heroPreviewWebp) {
+    els.heroPreviewWebp.setAttribute("srcset", spec.webp);
+  }
+  const label = t(state.lang, spec.capKey);
+  if (els.heroPreviewImg) {
+    els.heroPreviewImg.setAttribute("src", spec.jpg);
+    els.heroPreviewImg.setAttribute("alt", label);
+  }
+  if (els.heroShowcaseCaption) {
+    els.heroShowcaseCaption.setAttribute("data-i18n", spec.capKey);
+    els.heroShowcaseCaption.textContent = label;
+  }
+  for (const tab of document.querySelectorAll("[data-hero-mode]")) {
+    const isSelected = tab.getAttribute("data-hero-mode") === state.heroMode;
+    tab.setAttribute("aria-selected", isSelected ? "true" : "false");
+  }
+}
+
+function bindHeroShowcaseEvents() {
+  for (const tab of document.querySelectorAll("[data-hero-mode]")) {
+    tab.addEventListener("click", () => {
+      const mode = tab.getAttribute("data-hero-mode");
+      if (mode && HERO_PREVIEW_MODES[mode]) {
+        state.heroMode = mode;
+        refreshHeroShowcase();
+      }
+    });
+  }
+}
+
+function setMobileDrawerOpen(isOpen) {
+  if (!els.navToggle || !els.mobileDrawer) {
+    return;
+  }
+  els.mobileDrawer.hidden = !isOpen;
+  els.navToggle.setAttribute("aria-expanded", isOpen ? "true" : "false");
+  els.navToggle.setAttribute(
+    "aria-label",
+    t(state.lang, isOpen ? "nav_menu_close" : "nav_menu_open")
+  );
+}
+
+function bindNavDrawerEvents() {
+  if (!els.navToggle || !els.mobileDrawer) {
+    return;
+  }
+  els.navToggle.addEventListener("click", () => {
+    const nextOpen = els.mobileDrawer.hidden;
+    setMobileDrawerOpen(nextOpen);
+  });
+  for (const link of els.mobileDrawer.querySelectorAll("[data-drawer-link]")) {
+    link.addEventListener("click", () => setMobileDrawerOpen(false));
+  }
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape" && !els.mobileDrawer.hidden) {
+      setMobileDrawerOpen(false);
+    }
+  });
+  window.addEventListener("resize", () => {
+    if (window.innerWidth > 900 && !els.mobileDrawer.hidden) {
+      setMobileDrawerOpen(false);
+    }
+  });
+}
+
 function bindEvents() {
   for (const btn of document.querySelectorAll("[data-lang-btn]")) {
     btn.addEventListener("click", () => {
@@ -469,10 +564,14 @@ function bindEvents() {
         refreshRomBadge();
         refreshBuildButton();
         refreshLightboxCaption();
+        refreshHeroShowcase();
+        setMobileDrawerOpen(Boolean(els.mobileDrawer && !els.mobileDrawer.hidden));
       });
     });
   }
 
+  bindNavDrawerEvents();
+  bindHeroShowcaseEvents();
   bindGalleryEvents();
 
   els.payloadBtn.addEventListener("click", () => els.payloadInput.click());
@@ -534,6 +633,7 @@ function bindEvents() {
 function init() {
   state.lang = applyLanguage(detectInitialLang());
   bindEvents();
+  refreshHeroShowcase();
   refreshPayloadBar();
   refreshBuildButton();
   probeHostedManifest();

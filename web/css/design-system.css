@@ -49,14 +49,11 @@ code, pre { font-family: 'JetBrains Mono', monospace; }
 .hero-header {
   position: relative;
   isolation: isolate;
-  background-image: url('../assets/web/media/hero-header-21x9.png');
-  background-image: image-set(
-    url('../assets/web/media/hero-header-21x9.webp') type('image/webp'),
-    url('../assets/web/media/hero-header-21x9.png') type('image/png')
-  );
-  background-size: cover;
-  background-position: right center;
-  background-repeat: no-repeat;
+  overflow: clip;
+  background-color: var(--bg-base);
+  background-image:
+    radial-gradient(ellipse 68% 58% at 18% 12%, rgba(16, 185, 129, 0.16), transparent 68%),
+    radial-gradient(ellipse 56% 52% at 86% 24%, rgba(0, 194, 255, 0.12), transparent 64%);
 }
 
 .hero-header::before {
@@ -65,9 +62,12 @@ code, pre { font-family: 'JetBrains Mono', monospace; }
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background:
-    linear-gradient(90deg, #07100D 0%, rgba(7, 16, 13, 0.88) 44%, rgba(7, 16, 13, 0.22) 100%),
-    linear-gradient(180deg, rgba(7, 16, 13, 0.28) 0%, transparent 55%, #07100D 100%);
+  background-image:
+    linear-gradient(rgba(52, 211, 153, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(52, 211, 153, 0.045) 1px, transparent 1px);
+  background-size: 36px 36px;
+  mask-image: radial-gradient(ellipse 92% 85% at 50% 42%, #000 35%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 92% 85% at 50% 42%, #000 35%, transparent 100%);
 }
 
 .hero-header > * { position: relative; z-index: 1; }

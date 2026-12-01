@@ -25,20 +25,53 @@
         </picture>
       </a>
 
-      <nav aria-label="Primary">
+      <nav class="primary-nav" aria-label="Primary">
         <ul class="nav-links">
           <li><a href="#builder" data-i18n="nav_builder">Web Builder</a></li>
           <li><a href="#features" data-i18n="nav_features">Features</a></li>
           <li><a href="#gallery" data-i18n="nav_gallery">Captures</a></li>
           <li><a href="#install" data-i18n="nav_install">Install</a></li>
-          <li><a href="https://github.com/HctrRB/pokeemerald-vita-3ds" target="_blank" rel="noopener noreferrer" data-i18n="nav_github">GitHub</a></li>
         </ul>
       </nav>
 
       <div class="nav-actions">
+        <a class="nav-gh-btn" href="https://github.com/HctrRB/pokeemerald-vita-3ds" target="_blank" rel="noopener noreferrer">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55v-1.95c-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.23-1.28-5.23-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a10.98 10.98 0 0 1 5.77 0c2.2-1.49 3.16-1.18 3.16-1.18.63 1.58.24 2.75.12 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/>
+          </svg>
+          <span data-i18n="nav_github">GitHub</span>
+        </a>
+
         <div class="lang-switch" role="group" aria-label="Language / Idioma">
           <button type="button" class="lang-btn" data-lang-btn="en" aria-pressed="true">EN</button>
           <button type="button" class="lang-btn" data-lang-btn="es" aria-pressed="false">ES</button>
+        </div>
+
+        <a class="btn btn-nav-cta" href="#builder" data-i18n="nav_cta">Build VPK</a>
+
+        <button type="button" id="nav-toggle" class="nav-toggle" aria-expanded="false" aria-controls="mobile-nav-drawer" data-i18n-aria="nav_menu_open" aria-label="Open navigation menu">
+          <svg class="icon-menu" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <line x1="4" y1="7" x2="20" y2="7"></line>
+            <line x1="4" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="17" x2="20" y2="17"></line>
+          </svg>
+          <svg class="icon-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="mobile-nav-drawer" class="mobile-drawer" hidden>
+      <div class="container mobile-drawer-inner">
+        <a href="#builder" data-i18n="nav_builder" data-drawer-link>Web Builder</a>
+        <a href="#features" data-i18n="nav_features" data-drawer-link>Features</a>
+        <a href="#gallery" data-i18n="nav_gallery" data-drawer-link>Captures</a>
+        <a href="#install" data-i18n="nav_install" data-drawer-link>Install</a>
+        <div class="mobile-drawer-actions">
+          <a class="btn btn-secondary" href="https://github.com/HctrRB/pokeemerald-vita-3ds" target="_blank" rel="noopener noreferrer" data-i18n="nav_github">GitHub</a>
+          <a class="btn btn-primary" href="#builder" data-i18n="hero_cta_build" data-drawer-link>Build Your VPK Now</a>
         </div>
       </div>
     </div>
@@ -46,39 +79,69 @@
 
   <main id="top">
     <section class="hero-header">
-      <div class="container hero-inner">
-        <div class="vita-pill-row">
-          <span class="badge-vita" data-i18n="hero_badge_vita">PS VITA HOMEBREW · 960×544</span>
-          <span class="badge-emerald" data-i18n="hero_badge_clean">100% CLIENT-SIDE · ZERO ROM UPLOADS</span>
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="vita-pill-row">
+            <span class="badge-vita" data-i18n="hero_badge_vita">PS VITA HOMEBREW · 960×544</span>
+            <span class="badge-emerald" data-i18n="hero_badge_clean">100% CLIENT-SIDE · ZERO ROM UPLOADS</span>
+          </div>
+
+          <div class="hero-logo-wrap">
+            <picture>
+              <source data-logo-source="full-webp" srcset="assets/web/logos/logo-full-en.webp" type="image/webp">
+              <img class="brand-logo-hero" data-logo-img="full" src="assets/web/logos/logo-full-en.png" width="644" height="462" alt="POKÉMON EMERALD VITA full logo">
+            </picture>
+          </div>
+
+          <h1 class="hero-title" data-i18n="hero_title">Native 3D Voxel Port for PlayStation Vita</h1>
+          <p class="hero-lead" data-i18n="hero_lead">
+            Build your installable PS Vita VPK directly in your browser from your own English (BPEE) or Spanish (BPES) Pokémon Emerald cartridge dump. Powered by ARMv7 native C code, vitaGL HD-2D shaders, and a touch-first 960×544 UI.
+          </p>
+
+          <div class="cta-row">
+            <a class="btn btn-primary" href="#builder" data-i18n="hero_cta_build">Build Your VPK Now</a>
+            <a class="btn btn-secondary" href="#features" data-i18n="hero_cta_features">Explore Features</a>
+          </div>
+
+          <div class="hero-steps-strip">
+            <span class="hero-step-chip"><span class="hero-step-num">01</span> <span data-i18n="hero_step_1">Drop clean .gba / .zip</span></span>
+            <span class="hero-step-chip"><span class="hero-step-num">02</span> <span data-i18n="hero_step_2">Pyodide packs VPK in RAM</span></span>
+            <span class="hero-step-chip"><span class="hero-step-num">03</span> <span data-i18n="hero_step_3">Install on Vita via VitaShell</span></span>
+          </div>
         </div>
 
-        <div class="hero-logo-wrap">
-          <picture>
-            <source data-logo-source="full-webp" srcset="assets/web/logos/logo-full-en.webp" type="image/webp">
-            <img class="brand-logo-hero" data-logo-img="full" src="assets/web/logos/logo-full-en.png" width="644" height="462" alt="POKÉMON EMERALD VITA full logo">
-          </picture>
-        </div>
+        <aside class="hero-showcase" aria-label="PS Vita Preview">
+          <div class="showcase-card">
+            <div class="showcase-topbar">
+              <span class="showcase-device-pill">
+                <span class="showcase-led" aria-hidden="true"></span>
+                <span>PS VITA OLED · 960×544</span>
+              </span>
+              <span class="showcase-tech-tag">ARMv7 · vitaGL</span>
+            </div>
 
-        <h1 class="hero-title" data-i18n="hero_title">Native 3D Voxel Port for PlayStation Vita</h1>
-        <p class="hero-lead" data-i18n="hero_lead">
-          Build your installable PS Vita VPK directly in your browser from your own English (BPEE) or Spanish (BPES) Pokémon Emerald cartridge dump. Powered by ARMv7 native C code, vitaGL HD-2D shaders, and a touch-first 960×544 UI.
-        </p>
+            <div class="hero-stage-viewport">
+              <picture>
+                <source id="hero-preview-webp" srcset="assets/web/captures/01-mode-3d-hd2d.webp" type="image/webp">
+                <img id="hero-preview-img" src="assets/web/captures/01-mode-3d-hd2d.jpg" width="960" height="544" alt="3D HD-2D · Rustboro Sun &amp; DoF">
+              </picture>
+            </div>
 
-        <div class="cta-row">
-          <a class="btn btn-primary" href="#builder" data-i18n="hero_cta_build">Build Your VPK Now</a>
-          <a class="btn btn-secondary" href="https://github.com/HctrRB/pokeemerald-vita-3ds" target="_blank" rel="noopener noreferrer" data-i18n="hero_cta_repo">View Source on GitHub</a>
-        </div>
+            <div class="showcase-tabs" role="tablist" aria-label="Render mode preview">
+              <button type="button" class="showcase-tab" role="tab" aria-selected="true" data-hero-mode="hd2d" data-i18n="hero_tab_hd2d">HD-2D</button>
+              <button type="button" class="showcase-tab" role="tab" aria-selected="false" data-hero-mode="voxel" data-i18n="hero_tab_voxel">Voxel 3D</button>
+              <button type="button" class="showcase-tab" role="tab" aria-selected="false" data-hero-mode="classic" data-i18n="hero_tab_classic">2D 16:9</button>
+              <button type="button" class="showcase-tab" role="tab" aria-selected="false" data-hero-mode="ui" data-i18n="hero_tab_ui">Touch UI</button>
+            </div>
+
+            <div class="showcase-footer">
+              <span id="hero-showcase-caption" class="showcase-caption" data-i18n="gal_cap_1">3D HD-2D · Rustboro Sun &amp; DoF</span>
+              <a class="showcase-more-link" href="#gallery" data-i18n="hero_showcase_all">All 11 captures →</a>
+            </div>
+          </div>
+        </aside>
       </div>
     </section>
-
-    <div class="meta-strip">
-      <div class="container meta-strip-inner">
-        <span class="meta-item"><span data-i18n="meta_title_id">Title ID</span> <code>PKEM00001</code></span>
-        <span class="meta-item"><span data-i18n="meta_clocks">Clocks</span> <code>444 / 222 MHz</code></span>
-        <span class="meta-item"><span data-i18n="meta_saves">Data Path</span> <code>ux0:data/POKEVITA/</code></span>
-        <span class="meta-item"><span data-i18n="meta_roms">Supported ROMs</span> <code>BPEE · BPES</code></span>
-      </div>
-    </div>
 
     <!-- Web VPK Builder -->
     <section id="builder" class="section">
@@ -213,6 +276,16 @@
                 <span class="rom-spec-sha">SHA-1: fe1558a3dcb0360ab558969e09b690888b846dd9</span>
               </li>
             </ul>
+
+            <div class="side-pipeline">
+              <h4 data-i18n="side_flow_title">Local Packaging Pipeline</h4>
+              <ol class="side-flow-list">
+                <li data-i18n="side_flow_1">Verifies cartridge header &amp; clean SHA-1 in your browser.</li>
+                <li data-i18n="side_flow_2">Extracts assets &amp; rebuilds 3D scenery and UI inside Pyodide WASM.</li>
+                <li data-i18n="side_flow_3">Outputs a signed-ready pokeemerald.vpk ready for VitaShell.</li>
+              </ol>
+            </div>
+
             <p class="privacy-note" data-i18n="side_privacy">
               Zero Nintendo assets are hosted or transmitted. Your cartridge bytes stay strictly inside a local WebAssembly worker and are cleared from memory once your VPK finishes.
             </p>
@@ -234,27 +307,134 @@
 
         <div class="features-grid">
           <article class="feature-card">
-            <span class="feature-tag" data-i18n="feat_1_tag">VOXEL + HD-2D</span>
+            <div class="feature-card-head">
+              <div class="feature-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 2L3 7l9 5 9-5-9-5z"></path>
+                  <path d="M3 12l9 5 9-5"></path>
+                  <path d="M3 17l9 5 9-5"></path>
+                </svg>
+              </div>
+              <span class="feature-tag" data-i18n="feat_1_tag">3D VOXEL · MULTI-CORE</span>
+            </div>
             <h3 data-i18n="feat_1_title">Live 3D Voxel Overworld</h3>
             <p data-i18n="feat_1_desc">
-              Real-time 3D relief, buildings, water reflections, sun/moon light shafts, night street lamps, swaying foliage, and optional 30/60 FPS HD-2D post-processing.
+              Real-time 3D relief, buildings, water reflections, and asynchronous chunk streaming across three CPU cores with 30/60 FPS or instant Classic 2D 16:9 switching.
             </p>
+            <ul class="feature-chips">
+              <li data-i18n="feat_1_c1">30 / 60 FPS</li>
+              <li data-i18n="feat_1_c2">Core 2 Streaming</li>
+              <li data-i18n="feat_1_c3">Classic 2D 16:9</li>
+            </ul>
           </article>
 
           <article class="feature-card">
-            <span class="feature-tag" data-i18n="feat_2_tag">960×544 TOUCH UI</span>
-            <h3 data-i18n="feat_2_title">Native OLED Touch Interface</h3>
+            <div class="feature-card-head">
+              <div class="feature-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="4"></circle>
+                  <path d="M12 2v2"></path><path d="M12 20v2"></path>
+                  <path d="M4.93 4.93l1.41 1.41"></path><path d="M17.66 17.66l1.41 1.41"></path>
+                  <path d="M2 12h2"></path><path d="M20 12h2"></path>
+                  <path d="M6.34 17.66l-1.41 1.41"></path><path d="M19.07 4.93l-1.41 1.41"></path>
+                </svg>
+              </div>
+              <span class="feature-tag" data-i18n="feat_hd2d_tag">HD-2D · CG SHADERS</span>
+            </div>
+            <h3 data-i18n="feat_hd2d_title">HD-2D Post-Processing &amp; 25° Camera</h3>
+            <p data-i18n="feat_hd2d_desc">
+              Custom vitaGL shader pipeline: tilt-shift depth of field, Kawase bloom &amp; sky bloom, sun/moon light shafts, night street lamps, swaying foliage, and 25° diorama tilt.
+            </p>
+            <ul class="feature-chips">
+              <li data-i18n="feat_hd2d_c1">Tilt-Shift DoF</li>
+              <li data-i18n="feat_hd2d_c2">Bloom &amp; Shafts</li>
+              <li data-i18n="feat_hd2d_c3">25° / 35° Camera</li>
+            </ul>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-card-head">
+              <div class="feature-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path>
+                </svg>
+              </div>
+              <span class="feature-tag" data-i18n="feat_fly_tag">3D FLY · AERIAL</span>
+            </div>
+            <h3 data-i18n="feat_fly_title">3D Aerial Fly Cinematic</h3>
+            <p data-i18n="feat_fly_desc">
+              Using Fly lifts the camera above the 3D overworld through layered drifting clouds along your route while Core 2 streams landing terrain chunks seamlessly underneath.
+            </p>
+            <ul class="feature-chips">
+              <li data-i18n="feat_fly_c1">Aerial Climb</li>
+              <li data-i18n="feat_fly_c2">Layered Clouds</li>
+              <li data-i18n="feat_fly_c3">Zero Pop-In</li>
+            </ul>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-card-head">
+              <div class="feature-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="5" width="20" height="14" rx="3"></rect>
+                  <line x1="6" y1="12" x2="10" y2="12"></line>
+                  <circle cx="16.5" cy="10.5" r="1"></circle>
+                  <circle cx="18.5" cy="13.5" r="1"></circle>
+                </svg>
+              </div>
+              <span class="feature-tag" data-i18n="feat_2_tag">960×544 TOUCH UI</span>
+            </div>
+            <h3 data-i18n="feat_2_title">Native OLED Touch UI &amp; 6 Themes</h3>
             <p data-i18n="feat_2_desc">
-              Full 16:9 touch &amp; button UI for Party, Pokédex, Bag, PC Boxes, PokéNav, Marts, and Battle HUD with 6 selectable themes including classic GBA.
+              Full 16:9 touch &amp; button UI for START Hub, Party, Pokédex, Bag, PC Boxes, PokéNav, Marts, and Battle HUD with 6 hot-switchable skins including GBA Classic.
             </p>
+            <ul class="feature-chips">
+              <li data-i18n="feat_2_c1">6 UI Themes</li>
+              <li data-i18n="feat_2_c2">Touch + Buttons</li>
+              <li data-i18n="feat_2_c3">PC &amp; Battle HUD</li>
+            </ul>
           </article>
 
           <article class="feature-card">
-            <span class="feature-tag" data-i18n="feat_3_tag">3D BATTLES &amp; QOL</span>
+            <div class="feature-card-head">
+              <div class="feature-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="9"></circle>
+                  <line x1="3" y1="12" x2="21" y2="12"></line>
+                  <circle cx="12" cy="12" r="3" fill="var(--surface-card)"></circle>
+                </svg>
+              </div>
+              <span class="feature-tag" data-i18n="feat_3_tag">3D BATTLES · HGSS</span>
+            </div>
             <h3 data-i18n="feat_3_title">3D Battles, Wilds &amp; Followers</h3>
             <p data-i18n="feat_3_desc">
-              Dynamic 3D battle stages from the surrounding map, visible wandering wild Pokémon, HGSS followers, physical/special split, and Nuzlocke suite.
+              Camera glides into dynamic 3D stages built from the surrounding map, with wandering wild Pokémon using extended palettes and 419 optional HGSS followers.
             </p>
+            <ul class="feature-chips">
+              <li data-i18n="feat_3_c1">3D Arenas</li>
+              <li data-i18n="feat_3_c2">Visible Wilds</li>
+              <li data-i18n="feat_3_c3">419 Followers</li>
+            </ul>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-card-head">
+              <div class="feature-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+                </svg>
+              </div>
+              <span class="feature-tag" data-i18n="feat_qol_tag">CYCLE · AUDIO · QOL</span>
+            </div>
+            <h3 data-i18n="feat_qol_title">Day/Night, Ambient Audio &amp; QoL</h3>
+            <p data-i18n="feat_qol_desc">
+              Time-based encounters, procedural stereo ambient audio (rain, wind, caves, crickets), Physical/Special split, Infinite TMs, Fast-Forward 2×–5×, IV/EV pages, and Nuzlocke mode.
+            </p>
+            <ul class="feature-chips">
+              <li data-i18n="feat_qol_c1">Ambient Audio</li>
+              <li data-i18n="feat_qol_c2">Phys/Spec Split</li>
+              <li data-i18n="feat_qol_c3">Nuzlocke &amp; 3 Saves</li>
+            </ul>
           </article>
         </div>
       </div>
@@ -516,6 +696,9 @@
 
         <div class="footer-links">
           <a href="#builder" data-i18n="nav_builder">Web Builder</a>
+          <a href="#features" data-i18n="nav_features">Features</a>
+          <a href="#gallery" data-i18n="nav_gallery">Captures</a>
+          <a href="#install" data-i18n="nav_install">Install</a>
           <a href="https://github.com/HctrRB/pokeemerald-vita-3ds" target="_blank" rel="noopener noreferrer">GitHub</a>
           <a href="https://github.com/HctrRB/pokeemerald-vita-3ds/blob/main/NOTICE.md" target="_blank" rel="noopener noreferrer">NOTICE.md</a>
           <a href="https://github.com/Rinnegatamante/ShaRKBR33D" target="_blank" rel="noopener noreferrer">ShaRKBR33D</a>
