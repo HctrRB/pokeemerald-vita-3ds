@@ -95,6 +95,7 @@ and `web-manifest.json` from a GitHub Release (`gh release download`), validates
 against `web-manifest.json`, and publishes `_site/` to GitHub Pages so `app.js` fetches the payload
 same-origin without CORS redirects.
 
-When GitHub Pages environment protection rules restrict deployment to `main`, trigger
-`.github/workflows/pages.yml` manually on `main` (passing the release tag input that holds the
-payload assets).
+The `github-pages` environment allows deployments from `main` and `v*` release tags. On `release`
+events targeting `main` (non-draft, non-prerelease) or `push` to `main`, `.github/workflows/pages.yml`
+always checks out `main` for `web/` and attaches `EmeraldVita-WebPayload.zip` and `web-manifest.json`
+from the latest published `main` release that carries both assets.
