@@ -347,5 +347,130 @@ class RealBuildParityTests(unittest.TestCase):
         self.assertEqual(packed, (BUILD_EN / "followers.pak").read_bytes())
 
 
+class WebFrontendTests(unittest.TestCase):
+    def test_web_manifest_and_assets_integrity(self) -> None:
+        web_root = ROOT / "web"
+        manifest = json.loads((web_root / "manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["i18n"]["storageKey"], "emerald_vita_lang")
+        self.assertEqual(manifest["i18n"]["supportedLanguages"], ["en", "es"])
+
+        design_css = (web_root / "css" / "design-system.css").read_text(encoding="utf-8")
+        for token_name, token_val in manifest["tokens"].items():
+            self.assertIn(f"{token_name}: {token_val};", design_css)
+
+        logos = manifest["assets"]["web"]["logos"]
+        self.assertEqual(logos["compact"]["en"]["height"], logos["compact"]["es"]["height"])
+        self.assertEqual(logos["full"]["en"]["height"], logos["full"]["es"]["height"])
+
+        for group in ("compact", "full"):
+            for lang in ("en", "es"):
+                spec = logos[group][lang]
+                png_bytes = (web_root / spec["png"]).read_bytes()
+                self.assertEqual(png_bytes[:8], b"\x89PNG\r\n\x1a\n")
+                w, h = struct.unpack(">II", png_bytes[16:24])
+                self.assertEqual((w, h), (spec["width"], spec["height"]))
+                webp_bytes = (web_root / spec["webp"]).read_bytes()
+                self.assertEqual(webp_bytes[:4], b"RIFF")
+                self.assertEqual(webp_bytes[8:12], b"WEBP")
+
+        for key in ("heroHeader21x9", "favicon512", "favicon32"):
+            spec = manifest["assets"]["web"]["media"][key]
+            png_bytes = (web_root / spec["png"]).read_bytes()
+            w, h = struct.unpack(">II", png_bytes[16:24])
+            self.assertEqual((w, h), (spec["width"], spec["height"]))
+
+        for rel, want_wh in (
+            ("vita/sce_sys/icon0.png", (128, 128)),
+            ("vita/sce_sys/pic0.png", (960, 544)),
+            ("vita/sce_sys/livearea/contents/bg.png", (840, 500)),
+            ("vita/sce_sys/livearea/contents/startup.png", (280, 158)),
+        ):
+            raw = (ROOT / rel).read_bytes()
+            w, h, bd, ct = struct.unpack(">IIBB", raw[16:26])
+            self.assertEqual((w, h), want_wh, rel)
+            self.assertEqual((bd, ct), (8, 3), f"{rel} must be 8-bit indexed PNG")
+            self.assertNotIn(b"tRNS", raw, f"{rel} must not carry transparency chunk")
+
+    def test_html_design_rules_and_i18n_parity(self) -> None:
+        from html.parser import HTMLParser
+        import re
+
+        web_root = ROOT / "web"
+        html_text = (web_root / "index.html").read_text(encoding="utf-8")
+        i18n_js = (web_root / "js" / "i18n.js").read_text(encoding="utf-8")
+        app_css = (web_root / "css" / "app.css").read_text(encoding="utf-8")
+
+        self.assertIn('STORAGE_KEY = "emerald_vita_lang"', i18n_js)
+
+        en_body = i18n_js.split("  en: {", 1)[1].split("  es: {", 1)[0]
+        es_body = i18n_js.split("  es: {", 1)[1].split("});", 1)[0]
+        en_keys = set(re.findall(r"^\s{4}([a-z0-9_]+):", en_body, flags=re.M))
+        es_keys = set(re.findall(r"^\s{4}([a-z0-9_]+):", es_body, flags=re.M))
+        self.assertEqual(en_keys, es_keys, f"EN/ES key mismatch: {en_keys ^ es_keys}")
+
+        class Inspector(HTMLParser):
+            def __init__(self) -> None:
+                super().__init__()
+                self.i18n_keys: list[str] = []
+                self.in_capture_slot = 0
+                self.capture_slot_count = 0
+                self.capture_slot_imgs = 0
+
+            def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+                ad = dict(attrs)
+                if ad.get("data-i18n"):
+                    self.i18n_keys.append(ad["data-i18n"] or "")
+                cls = (ad.get("class") or "").split()
+                if "vita-capture-slot" in cls:
+                    self.capture_slot_count += 1
+                    self.in_capture_slot += 1
+                elif self.in_capture_slot > 0 and tag == "img":
+                    self.capture_slot_imgs += 1
+
+            def handle_endtag(self, tag: str) -> None:
+                if self.in_capture_slot > 0 and tag == "div":
+                    self.in_capture_slot -= 1
+
+        ins = Inspector()
+        ins.feed(html_text)
+        self.assertGreaterEqual(ins.capture_slot_count, 4)
+        self.assertEqual(ins.capture_slot_imgs, 0, ".vita-capture-slot must stay empty by default")
+        for key in ins.i18n_keys:
+            self.assertIn(key, en_keys, f"HTML data-i18n={key!r} missing from i18n.js")
+
+        # Verify --accent-pokeball is strictly isolated to invalid/error states
+        for block in app_css.split("}"):
+            if "--accent-pokeball" in block or "225, 29, 72" in block:
+                selector = block.split("{", 1)[0].strip()
+                self.assertTrue(
+                    "invalid" in selector or "alert-error" in selector,
+                    f"--accent-pokeball leaked outside error state: {selector!r}",
+                )
+
+    def test_worker_and_serve_web_contract(self) -> None:
+        import serve_web as sw
+
+        worker_js = (ROOT / "web" / "js" / "builder-worker.js").read_text(encoding="utf-8")
+        self.assertIn('loadPackage("lzma")', worker_js)
+        self.assertIn("EmeraldVita-WebPayload.zip", worker_js)
+        self.assertIn("web-manifest.json", worker_js)
+        self.assertIn("pokeemerald.vpk", worker_js)
+        self.assertIn("prep.entrypoint.module", worker_js)
+        self.assertIn("prep.entrypoint.function", worker_js)
+
+        dummy = sw.WebBuilderRequestHandler.__new__(sw.WebBuilderRequestHandler)
+        dummy.directory = str((ROOT / "web").resolve())
+        dummy._dist_dir = (ROOT / "dist").resolve()
+
+        self.assertEqual(Path(dummy.translate_path("/index.html")).resolve(), (ROOT / "web" / "index.html").resolve())
+        self.assertEqual(Path(dummy.translate_path("/manifest.json")).resolve(), (ROOT / "web" / "manifest.json").resolve())
+        if (ROOT / "dist" / "web-manifest.json").is_file():
+            self.assertEqual(
+                Path(dummy.translate_path("/web-manifest.json?v=1")).resolve(),
+                (ROOT / "dist" / "web-manifest.json").resolve(),
+            )
+            wm.validate(json.loads((ROOT / "dist" / "web-manifest.json").read_text(encoding="utf-8")))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

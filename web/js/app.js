@@ -1,0 +1,440 @@
+/**
+ * Main UI controller for the Pokémon Emerald Vita / Esmeralda Vita landing page
+ * and browser-based VPK generator.
+ */
+
+import { applyLanguage, detectInitialLang, t } from "./i18n.js";
+import { inspectRomFile } from "./rom-check.js";
+
+const DEFAULT_MANIFEST_URL = "./web-manifest.json";
+const DEFAULT_PAYLOAD_URL = "./EmeraldVita-WebPayload.zip";
+const STAGE_ORDER = Object.freeze(["rom", "data", "scenery", "verify"]);
+
+const state = {
+  lang: "en",
+  manifest: null,
+  payloadBuffer: null,
+  payloadSourceLabel: null,
+  payloadReady: false,
+  romInfo: null,
+  building: false,
+  worker: null,
+  builtBlobUrl: null,
+  builtFilename: "pokeemerald.vpk"
+};
+
+const els = {
+  payloadDot: document.getElementById("payload-dot"),
+  payloadText: document.getElementById("payload-status-text"),
+  payloadBtn: document.getElementById("payload-load-btn"),
+  payloadInput: document.getElementById("payload-file-input"),
+  dropzone: document.getElementById("rom-dropzone"),
+  romInput: document.getElementById("rom-file-input"),
+  romDetected: document.getElementById("rom-detected"),
+  romDetectedCode: document.getElementById("rom-detected-code"),
+  romDetectedLang: document.getElementById("rom-detected-lang"),
+  romDetectedSha: document.getElementById("rom-detected-sha"),
+  errorBox: document.getElementById("builder-error"),
+  errorTitle: document.getElementById("builder-error-title"),
+  errorMsg: document.getElementById("builder-error-msg"),
+  errorHint: document.getElementById("builder-error-hint"),
+  optFollowers: document.getElementById("opt-followers"),
+  buildBtn: document.getElementById("btn-build"),
+  downloadBtn: document.getElementById("btn-download-again"),
+  progressPanel: document.getElementById("progress-panel"),
+  progressLabel: document.getElementById("progress-label"),
+  progressPct: document.getElementById("progress-pct"),
+  progressFill: document.getElementById("progress-fill"),
+  resultPanel: document.getElementById("result-panel"),
+  statSize: document.getElementById("stat-size"),
+  statLang: document.getElementById("stat-lang"),
+  statAbi: document.getElementById("stat-abi"),
+  statEntries: document.getElementById("stat-entries"),
+  statFollowers: document.getElementById("stat-followers")
+};
+
+function formatMiB(bytes) {
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function clearError() {
+  els.errorBox.hidden = true;
+  els.errorTitle.textContent = "";
+  els.errorMsg.textContent = "";
+  els.errorHint.textContent = "";
+  els.errorHint.hidden = true;
+}
+
+function showError(titleKey, message, hint = "") {
+  els.errorBox.hidden = false;
+  els.errorTitle.textContent = t(state.lang, titleKey);
+  els.errorMsg.textContent = message;
+  if (hint) {
+    els.errorHint.textContent = hint;
+    els.errorHint.hidden = false;
+  } else {
+    els.errorHint.textContent = "";
+    els.errorHint.hidden = true;
+  }
+}
+
+function allowedSha1sFromManifest(manifest) {
+  if (!manifest) {
+    return null;
+  }
+  const out = [];
+  if (Array.isArray(manifest.supportedRoms)) {
+    for (const r of manifest.supportedRoms) {
+      if (r && r.sha1) {
+        out.push(r.sha1);
+      }
+    }
+  }
+  if (Array.isArray(manifest.variants)) {
+    for (const v of manifest.variants) {
+      if (v && v.rom && v.rom.sha1) {
+        out.push(v.rom.sha1);
+      }
+    }
+  }
+  return out.length > 0 ? out : null;
+}
+
+function refreshPayloadBar() {
+  if (state.payloadBuffer && state.payloadSourceLabel) {
+    els.payloadDot.className = "status-dot";
+    els.payloadText.textContent = t(state.lang, "payload_custom", { name: state.payloadSourceLabel });
+  } else if (state.manifest) {
+    els.payloadDot.className = "status-dot";
+    els.payloadText.textContent = t(state.lang, "payload_ready", { version: state.manifest.version });
+  } else if (state.payloadReady === false) {
+    els.payloadDot.className = "status-dot offline";
+    els.payloadText.textContent = t(state.lang, "payload_missing");
+  } else {
+    els.payloadDot.className = "status-dot pending";
+    els.payloadText.textContent = t(state.lang, "payload_loading");
+  }
+}
+
+function refreshRomBadge() {
+  if (!state.romInfo) {
+    els.romDetected.hidden = true;
+    return;
+  }
+  els.romDetected.hidden = false;
+  els.romDetectedCode.textContent = `${state.romInfo.code} · ${state.romInfo.name}`;
+  els.romDetectedLang.textContent =
+    state.romInfo.language === "es" ? t(state.lang, "rom_lang_es") : t(state.lang, "rom_lang_en");
+  els.romDetectedSha.textContent = `SHA-1 ${state.romInfo.sha1}`;
+}
+
+function refreshBuildButton() {
+  const hasPayload = Boolean(state.payloadBuffer || state.manifest);
+  const canBuild = Boolean(!state.building && state.romInfo && hasPayload);
+  els.buildBtn.disabled = !canBuild;
+  els.buildBtn.textContent = state.building
+    ? t(state.lang, "btn_building")
+    : t(state.lang, "btn_build_vpk");
+}
+
+function updateStagePills(activeStage, doneAll = false) {
+  const activeIdx = STAGE_ORDER.indexOf(activeStage);
+  for (let i = 0; i < STAGE_ORDER.length; i += 1) {
+    const pill = document.querySelector(`[data-stage-pill="${STAGE_ORDER[i]}"]`);
+    if (!pill) {
+      continue;
+    }
+    pill.classList.remove("active", "done");
+    if (doneAll || (activeIdx > i && activeIdx !== -1)) {
+      pill.classList.add("done");
+    } else if (activeIdx === i) {
+      pill.classList.add("active");
+    }
+  }
+}
+
+async function probeHostedManifest() {
+  try {
+    const resp = await fetch(DEFAULT_MANIFEST_URL, { cache: "no-cache" });
+    if (!resp.ok) {
+      state.payloadReady = false;
+      refreshPayloadBar();
+      refreshBuildButton();
+      return;
+    }
+    const json = await resp.json();
+    if (json && json.kind === "emeraldvita-web-payload") {
+      state.manifest = json;
+      state.payloadReady = true;
+    } else {
+      state.payloadReady = false;
+    }
+  } catch (_err) {
+    state.payloadReady = false;
+  }
+  refreshPayloadBar();
+  refreshBuildButton();
+}
+
+async function handlePayloadFile(file) {
+  if (!file) {
+    return;
+  }
+  clearError();
+  const ab = await file.arrayBuffer();
+  state.payloadBuffer = ab;
+  state.payloadSourceLabel = file.name;
+  state.payloadReady = true;
+  refreshPayloadBar();
+  refreshBuildButton();
+}
+
+async function handleRomSelection(file) {
+  if (!file || state.building) {
+    return;
+  }
+  clearError();
+  els.resultPanel.hidden = true;
+
+  const check = await inspectRomFile(file, allowedSha1sFromManifest(state.manifest));
+  if (!check.ok) {
+    state.romInfo = null;
+    els.dropzone.classList.remove("valid");
+    els.dropzone.classList.add("invalid");
+    refreshRomBadge();
+    refreshBuildButton();
+
+    const titleKey =
+      check.code === "rom_wrong_game"
+        ? "err_rom_wrong_game_title"
+        : check.code === "rom_modified"
+          ? "err_rom_modified_title"
+          : "err_rom_generic_title";
+    showError(titleKey, check.message, check.hint || "");
+    return;
+  }
+
+  state.romInfo = check;
+  els.dropzone.classList.remove("invalid");
+  els.dropzone.classList.add("valid");
+  refreshRomBadge();
+  refreshBuildButton();
+}
+
+async function fetchPayloadBufferIfNeeded() {
+  if (state.payloadBuffer) {
+    return state.payloadBuffer.slice(0);
+  }
+  els.progressLabel.textContent = "Downloading EmeraldVita-WebPayload.zip…";
+  const resp = await fetch(DEFAULT_PAYLOAD_URL);
+  if (!resp.ok) {
+    throw new Error(`Could not fetch ${DEFAULT_PAYLOAD_URL} (HTTP ${resp.status}).`);
+  }
+  const ab = await resp.arrayBuffer();
+  state.payloadBuffer = ab;
+  return ab.slice(0);
+}
+
+function triggerBlobDownload(blobUrl, filename) {
+  const link = document.createElement("a");
+  link.href = blobUrl;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+}
+
+function getWorker() {
+  if (!state.worker) {
+    state.worker = new Worker("js/builder-worker.js");
+  }
+  return state.worker;
+}
+
+async function startBuild() {
+  if (state.building || !state.romInfo) {
+    return;
+  }
+  clearError();
+  els.resultPanel.hidden = true;
+  els.downloadBtn.hidden = true;
+  if (state.builtBlobUrl) {
+    URL.revokeObjectURL(state.builtBlobUrl);
+    state.builtBlobUrl = null;
+  }
+
+  state.building = true;
+  refreshBuildButton();
+  els.progressPanel.hidden = false;
+  els.progressFill.style.width = "1%";
+  els.progressPct.textContent = "1%";
+  updateStagePills("rom", false);
+
+  let payloadCopy;
+  try {
+    payloadCopy = await fetchPayloadBufferIfNeeded();
+  } catch (err) {
+    state.building = false;
+    els.progressPanel.hidden = true;
+    refreshBuildButton();
+    showError(
+      "err_build_failed_title",
+      err && err.message ? err.message : String(err),
+      t(state.lang, "payload_missing")
+    );
+    return;
+  }
+
+  const romCopy = state.romInfo.normalizedBytes.slice().buffer;
+  const worker = getWorker();
+
+  worker.onmessage = (event) => {
+    const msg = event.data;
+    if (!msg) {
+      return;
+    }
+    if (msg.type === "progress") {
+      const pct = Math.round(msg.fraction * 100);
+      els.progressFill.style.width = `${pct}%`;
+      els.progressPct.textContent = `${pct}%`;
+      els.progressLabel.textContent = msg.message || "";
+      updateStagePills(msg.stage || "data", false);
+      return;
+    }
+    if (msg.type === "error") {
+      state.building = false;
+      refreshBuildButton();
+      const err = msg.error || {};
+      showError("err_build_failed_title", err.message || "Build failed.", err.hint || "");
+      return;
+    }
+    if (msg.type === "done") {
+      state.building = false;
+      refreshBuildButton();
+      els.progressFill.style.width = "100%";
+      els.progressPct.textContent = "100%";
+      updateStagePills("verify", true);
+
+      const res = msg.result;
+      const blob = new Blob([msg.vpkBuffer], { type: "application/octet-stream" });
+      state.builtBlobUrl = URL.createObjectURL(blob);
+      state.builtFilename = "pokeemerald.vpk";
+
+      els.statSize.textContent = formatMiB(res.vpkBytes);
+      els.statLang.textContent = (res.language || state.romInfo.language).toUpperCase();
+      els.statAbi.textContent = res.abi;
+      els.statEntries.textContent = String(res.entries);
+      if (res.followers && res.followers.sprites > 0) {
+        els.statFollowers.textContent = t(state.lang, "stat_followers_included", {
+          count: res.followers.sprites
+        });
+      } else {
+        els.statFollowers.textContent = t(state.lang, "stat_followers_skipped");
+      }
+
+      els.resultPanel.hidden = false;
+      els.downloadBtn.hidden = false;
+      triggerBlobDownload(state.builtBlobUrl, state.builtFilename);
+    }
+  };
+
+  worker.onerror = (err) => {
+    state.building = false;
+    refreshBuildButton();
+    showError(
+      "err_build_failed_title",
+      err && err.message ? err.message : "Unhandled worker failure.",
+      ""
+    );
+  };
+
+  worker.postMessage(
+    {
+      type: "build",
+      romBytes: romCopy,
+      payloadBytes: payloadCopy,
+      language: state.romInfo.language,
+      fetchFollowers: Boolean(els.optFollowers.checked)
+    },
+    [romCopy, payloadCopy]
+  );
+}
+
+function bindEvents() {
+  for (const btn of document.querySelectorAll("[data-lang-btn]")) {
+    btn.addEventListener("click", () => {
+      const targetLang = btn.getAttribute("data-lang-btn") || "en";
+      applyLanguage(targetLang, (nextLang) => {
+        state.lang = nextLang;
+        refreshPayloadBar();
+        refreshRomBadge();
+        refreshBuildButton();
+      });
+    });
+  }
+
+  els.payloadBtn.addEventListener("click", () => els.payloadInput.click());
+  els.payloadInput.addEventListener("change", (ev) => {
+    const file = ev.target.files && ev.target.files[0];
+    if (file) {
+      handlePayloadFile(file);
+    }
+  });
+
+  els.dropzone.addEventListener("click", () => {
+    if (!state.building) {
+      els.romInput.click();
+    }
+  });
+  els.dropzone.addEventListener("keydown", (ev) => {
+    if ((ev.key === "Enter" || ev.key === " ") && !state.building) {
+      ev.preventDefault();
+      els.romInput.click();
+    }
+  });
+
+  els.romInput.addEventListener("change", (ev) => {
+    const file = ev.target.files && ev.target.files[0];
+    if (file) {
+      handleRomSelection(file);
+    }
+  });
+
+  els.dropzone.addEventListener("dragover", (ev) => {
+    ev.preventDefault();
+    if (!state.building) {
+      els.dropzone.classList.add("drag-over");
+    }
+  });
+  els.dropzone.addEventListener("dragleave", () => {
+    els.dropzone.classList.remove("drag-over");
+  });
+  els.dropzone.addEventListener("drop", (ev) => {
+    ev.preventDefault();
+    els.dropzone.classList.remove("drag-over");
+    if (state.building) {
+      return;
+    }
+    const file = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
+    if (file) {
+      handleRomSelection(file);
+    }
+  });
+
+  els.buildBtn.addEventListener("click", () => startBuild());
+  els.downloadBtn.addEventListener("click", () => {
+    if (state.builtBlobUrl) {
+      triggerBlobDownload(state.builtBlobUrl, state.builtFilename);
+    }
+  });
+}
+
+function init() {
+  state.lang = applyLanguage(detectInitialLang());
+  bindEvents();
+  refreshPayloadBar();
+  refreshBuildButton();
+  probeHostedManifest();
+}
+
+init();

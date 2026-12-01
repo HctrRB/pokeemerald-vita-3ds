@@ -42,6 +42,8 @@ prefabs.json
 *.sym
 *.js
 !/design/stitch/_shared/*.js
+!/web/*.js
+!/web/**/*.js
 /pokeemerald-*.png
 /pokeemerald_modern-*.png
 /pc-border-template-1280x720.png

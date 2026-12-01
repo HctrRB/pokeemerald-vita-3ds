@@ -1,0 +1,102 @@
+name: Deploy Web VPK Builder to GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "web/**"
+      - ".github/workflows/pages.yml"
+  release:
+    types:
+      - published
+      - edited
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Optional GitHub Release tag to pull EmeraldVita-WebPayload.zip from (defaults to latest)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build-site:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Stage static web directory
+        run: |
+          mkdir -p _site
+          cp -R web/. _site/
+
+      - name: Attach clean WebPayload from GitHub Releases (when published)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          if [[ -n "${TARGET_TAG}" ]]; then
+            gh release download "${TARGET_TAG}" \
+              --pattern "EmeraldVita-WebPayload.zip" \
+              --pattern "web-manifest.json" \
+              --dir _site
+          else
+            if gh release view >/dev/null 2>&1; then
+              gh release download \
+                --pattern "EmeraldVita-WebPayload.zip" \
+                --pattern "web-manifest.json" \
+                --dir _site || true
+            fi
+          fi
+
+          if [[ -f "_site/EmeraldVita-WebPayload.zip" && -f "_site/web-manifest.json" ]]; then
+            python3 - <<'PY'
+          import hashlib, json, sys, zipfile
+          sys.path.insert(0, "builder")
+          from pokeemerald_vita_builder import webmanifest
+          manifest = webmanifest.validate(json.loads(open("_site/web-manifest.json", encoding="utf-8").read()))
+          with zipfile.ZipFile("_site/EmeraldVita-WebPayload.zip", "r") as zf:
+              for item in manifest["files"]:
+                  raw = zf.read(item["path"])
+                  assert len(raw) == item["size"], item["path"]
+                  assert hashlib.sha256(raw).hexdigest() == item["sha256"], item["path"]
+          print("Verified WebPayload release bundle:", manifest["version"])
+          PY
+          else
+            rm -f _site/EmeraldVita-WebPayload.zip _site/web-manifest.json
+            echo "No WebPayload assets attached on latest release yet; deploying standalone UI."
+          fi
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build-site
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

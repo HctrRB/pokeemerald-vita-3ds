@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 1,
+  "project": {
+    "id": "pokemon-emerald-vita",
+    "titleId": "PKEM00001",
+    "dataDir": "ux0:data/POKEVITA/",
+    "shaderCompiler": "ur0:data/libshacccg.suprx",
+    "repository": "https://github.com/HctrRB/pokeemerald-vita-3ds",
+    "names": {
+      "en": "Pokémon Emerald Vita",
+      "es": "Pokémon Esmeralda Vita"
+    }
+  },
+  "i18n": {
+    "defaultLanguage": "en",
+    "supportedLanguages": ["en", "es"],
+    "storageKey": "emerald_vita_lang",
+    "detectNavigator": true
+  },
+  "tokens": {
+    "--bg-base": "#07100D",
+    "--bg-elevated": "#0C1915",
+    "--surface-card": "#10221C",
+    "--surface-nav": "rgba(7, 16, 13, 0.84)",
+    "--accent-emerald": "#10B981",
+    "--accent-mint": "#34D399",
+    "--accent-vita": "#00C2FF",
+    "--accent-pokeball": "#E11D48",
+    "--text-primary": "#ECFDF5",
+    "--text-secondary": "#94B3A8",
+    "--text-muted": "#5F7D72",
+    "--border-subtle": "rgba(52, 211, 153, 0.14)",
+    "--border-glow": "rgba(0, 194, 255, 0.42)"
+  },
+  "tokenRules": {
+    "--accent-pokeball": "Reserved strictly for critical alerts and error states; never used on primary branding, badges, or CTA buttons."
+  },
+  "typography": {
+    "headings": {
+      "family": "Space Grotesk",
+      "weights": [600, 700]
+    },
+    "body": {
+      "family": "Inter",
+      "weights": [400, 500, 600]
+    },
+    "mono": {
+      "family": "JetBrains Mono",
+      "weights": [400, 500]
+    }
+  },
+  "assets": {
+    "web": {
+      "logos": {
+        "compact": {
+          "cssHeightPx": 44,
+          "en": {
+            "png": "assets/web/logos/logo-compact-en.png",
+            "webp": "assets/web/logos/logo-compact-en.webp",
+            "width": 634,
+            "height": 458
+          },
+          "es": {
+            "png": "assets/web/logos/logo-compact-es.png",
+            "webp": "assets/web/logos/logo-compact-es.webp",
+            "width": 804,
+            "height": 458
+          }
+        },
+        "full": {
+          "cssHeight": "clamp(120px, 18vw, 220px)",
+          "en": {
+            "png": "assets/web/logos/logo-full-en.png",
+            "webp": "assets/web/logos/logo-full-en.webp",
+            "width": 644,
+            "height": 462
+          },
+          "es": {
+            "png": "assets/web/logos/logo-full-es.png",
+            "webp": "assets/web/logos/logo-full-es.webp",
+            "width": 804,
+            "height": 462
+          }
+        }
+      },
+      "media": {
+        "heroHeader21x9": {
+          "png": "assets/web/media/hero-header-21x9.png",
+          "webp": "assets/web/media/hero-header-21x9.webp",
+          "width": 1584,
+          "height": 672,
+          "aspectRatio": "21:9"
+        },
+        "favicon512": {
+          "png": "assets/web/media/favicon-512.png",
+          "width": 512,
+          "height": 512,
+          "format": "PNG-RGBA"
+        },
+        "favicon32": {
+          "png": "assets/web/media/favicon-32.png",
+          "width": 32,
+          "height": 32,
+          "format": "PNG-RGBA"
+        }
+      }
+    },
+    "vitaVpk": {
+      "icon0": {
+        "vpkPath": "sce_sys/icon0.png",
+        "width": 128,
+        "height": 128,
+        "format": "PNG8-indexed",
+        "cornerFill": "#07100D"
+      },
+      "bg": {
+        "vpkPath": "sce_sys/livearea/contents/bg.png",
+        "width": 840,
+        "height": 500,
+        "format": "PNG8-indexed"
+      },
+      "startup": {
+        "vpkPath": "sce_sys/livearea/contents/startup.png",
+        "width": 280,
+        "height": 158,
+        "format": "PNG8-indexed"
+      }
+    }
+  },
+  "gallery": {
+    "selector": ".vita-capture-slot",
+    "nativeResolution": "960x544",
+    "aspectRatio": "960 / 544",
+    "emptyByDefault": true
+  },
+  "builder": {
+    "manifestUrl": "./web-manifest.json",
+    "payloadUrl": "./EmeraldVita-WebPayload.zip",
+    "installFile": "pokeemerald.vpk",
+    "supportedCartridges": [
+      {
+        "code": "BPEE",
+        "language": "en",
+        "sha1": "f3ae088181bf583e55daf962a92bb46f4f1d07b7"
+      },
+      {
+        "code": "BPES",
+        "language": "es",
+        "sha1": "fe1558a3dcb0360ab558969e09b690888b846dd9"
+      }
+    ]
+  }
+}

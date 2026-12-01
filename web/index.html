@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pokémon Emerald Vita — Native PS Vita 3D Port &amp; Web VPK Builder</title>
+  <meta name="description" content="Unofficial native PS Vita 3D voxel port of Pokémon Emerald. Build pokeemerald.vpk directly in your browser from your own English (BPEE) or Spanish (BPES) cartridge dump.">
+  <meta name="theme-color" content="#07100D">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/web/media/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="assets/web/media/favicon-512.png">
+  <link rel="apple-touch-icon" href="assets/web/media/favicon-512.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/design-system.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header class="site-nav">
+    <div class="container nav-inner">
+      <a class="brand-link" href="#top" aria-label="Pokémon Emerald Vita">
+        <picture>
+          <source data-logo-source="compact-webp" srcset="assets/web/logos/logo-compact-en.webp" type="image/webp">
+          <img class="brand-logo-compact" data-logo-img="compact" src="assets/web/logos/logo-compact-en.png" width="634" height="458" alt="EMERALD VITA compact logo with faceted Pokéball">
+        </picture>
+      </a>
+
+      <nav aria-label="Primary">
+        <ul class="nav-links">
+          <li><a href="#builder" data-i18n="nav_builder">Web Builder</a></li>
+          <li><a href="#features" data-i18n="nav_features">Features</a></li>
+          <li><a href="#gallery" data-i18n="nav_gallery">Captures</a></li>
+          <li><a href="#install" data-i18n="nav_install">Install</a></li>
+          <li><a href="https://github.com/HctrRB/pokeemerald-vita-3ds" target="_blank" rel="noopener noreferrer" data-i18n="nav_github">GitHub</a></li>
+        </ul>
+      </nav>
+
+      <div class="nav-actions">
+        <div class="lang-switch" role="group" aria-label="Language / Idioma">
+          <button type="button" class="lang-btn" data-lang-btn="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" data-lang-btn="es" aria-pressed="false">ES</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero-header">
+      <div class="container hero-inner">
+        <div class="vita-pill-row">
+          <span class="badge-vita" data-i18n="hero_badge_vita">PS VITA HOMEBREW · 960×544</span>
+          <span class="badge-emerald" data-i18n="hero_badge_clean">100% CLIENT-SIDE · ZERO ROM UPLOADS</span>
+        </div>
+
+        <div class="hero-logo-wrap">
+          <picture>
+            <source data-logo-source="full-webp" srcset="assets/web/logos/logo-full-en.webp" type="image/webp">
+            <img class="brand-logo-hero" data-logo-img="full" src="assets/web/logos/logo-full-en.png" width="644" height="462" alt="POKÉMON EMERALD VITA full logo">
+          </picture>
+        </div>
+
+        <h1 class="hero-title" data-i18n="hero_title">Native 3D Voxel Port for PlayStation Vita</h1>
+        <p class="hero-lead" data-i18n="hero_lead">
+          Build your installable PS Vita VPK directly in your browser from your own English (BPEE) or Spanish (BPES) Pokémon Emerald cartridge dump. Powered by ARMv7 native C code, vitaGL HD-2D shaders, and a touch-first 960×544 UI.
+        </p>
+
+        <div class="cta-row">
+          <a class="btn btn-primary" href="#builder" data-i18n="hero_cta_build">Build Your VPK Now</a>
+          <a class="btn btn-secondary" href="https://github.com/HctrRB/pokeemerald-vita-3ds" target="_blank" rel="noopener noreferrer" data-i18n="hero_cta_repo">View Source on GitHub</a>
+        </div>
+      </div>
+    </section>
+
+    <div class="meta-strip">
+      <div class="container meta-strip-inner">
+        <span class="meta-item"><span data-i18n="meta_title_id">Title ID</span> <code>PKEM00001</code></span>
+        <span class="meta-item"><span data-i18n="meta_clocks">Clocks</span> <code>444 / 222 MHz</code></span>
+        <span class="meta-item"><span data-i18n="meta_saves">Data Path</span> <code>ux0:data/POKEVITA/</code></span>
+        <span class="meta-item"><span data-i18n="meta_roms">Supported ROMs</span> <code>BPEE · BPES</code></span>
+      </div>
+    </div>
+
+    <!-- Web VPK Builder -->
+    <section id="builder" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker" data-i18n="builder_kicker">BROWSER VPK GENERATOR · PYODIDE WEB WORKER</span>
+          <h2 class="section-title" data-i18n="builder_title">Build pokeemerald.vpk Locally</h2>
+          <p class="section-desc" data-i18n="builder_desc">
+            Drop your unmodified Pokémon Emerald .gba (or .zip) dump below. Every asset is extracted, verified, and packaged locally inside your browser RAM — your ROM never leaves your device.
+          </p>
+        </div>
+
+        <div class="builder-shell">
+          <div class="builder-card">
+            <div class="payload-bar">
+              <div>
+                <span id="payload-dot" class="status-dot pending" aria-hidden="true"></span>
+                <span id="payload-status-text" data-i18n="payload_loading">Checking release payload manifest…</span>
+              </div>
+              <div>
+                <button type="button" id="payload-load-btn" class="payload-manual-btn" data-i18n="payload_load_btn">Load Payload .zip</button>
+                <input type="file" id="payload-file-input" class="sr-only" accept=".zip">
+              </div>
+            </div>
+
+            <div id="rom-dropzone" class="rom-dropzone" role="button" tabindex="0" aria-describedby="dropzone-subtext">
+              <div class="dropzone-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+              </div>
+              <p class="dropzone-title" data-i18n="drop_title">Drop your Pokémon Emerald .gba or .zip here</p>
+              <p id="dropzone-subtext" class="dropzone-sub" data-i18n="drop_sub">Or click to browse · Clean 16 MB BPEE (USA/Europe) or BPES (Spain)</p>
+              <input type="file" id="rom-file-input" class="sr-only" accept=".gba,.agb,.bin,.zip">
+            </div>
+
+            <div id="rom-detected" class="rom-detected" hidden aria-live="polite">
+              <div>
+                <strong id="rom-detected-code" class="rom-detected-code"></strong>
+                <div id="rom-detected-sha" class="rom-detected-sha"></div>
+              </div>
+              <span id="rom-detected-lang" class="badge-vita"></span>
+            </div>
+
+            <div id="builder-error" class="alert-error" role="alert" hidden>
+              <div class="alert-error-title">
+                <span aria-hidden="true">▲</span>
+                <span id="builder-error-title"></span>
+              </div>
+              <div id="builder-error-msg"></div>
+              <p id="builder-error-hint" class="alert-error-hint" hidden></p>
+            </div>
+
+            <div class="builder-options">
+              <label class="check-label" for="opt-followers">
+                <input type="checkbox" id="opt-followers" checked>
+                <span>
+                  <strong data-i18n="opt_followers_title">Include HeartGold/SoulSilver Follower Pokémon (followers.pak)</strong>
+                  <span class="check-sub" data-i18n="opt_followers_sub">Downloads and converts 419 pinned overworld follower sprites + localized dialogue directly from jsDelivr / GitHub.</span>
+                </span>
+              </label>
+            </div>
+
+            <div class="builder-actions">
+              <button type="button" id="btn-build" class="btn btn-primary" disabled data-i18n="btn_build_vpk">Build pokeemerald.vpk</button>
+              <button type="button" id="btn-download-again" class="btn btn-secondary" hidden data-i18n="btn_download_again">Download pokeemerald.vpk</button>
+            </div>
+
+            <div id="progress-panel" class="progress-panel" hidden aria-live="polite">
+              <div class="progress-top">
+                <span id="progress-label" class="progress-stage-label"></span>
+                <span id="progress-pct" class="progress-pct">0%</span>
+              </div>
+              <div class="progress-track">
+                <div id="progress-fill" class="progress-fill"></div>
+              </div>
+              <div class="stage-pills">
+                <div class="stage-pill" data-stage-pill="rom" data-i18n="stage_rom">1 · ROM</div>
+                <div class="stage-pill" data-stage-pill="data" data-i18n="stage_data">2 · Data Pak</div>
+                <div class="stage-pill" data-stage-pill="scenery" data-i18n="stage_scenery">3 · 3D &amp; UI</div>
+                <div class="stage-pill" data-stage-pill="verify" data-i18n="stage_verify">4 · VPK</div>
+              </div>
+            </div>
+
+            <div id="result-panel" class="result-panel" hidden aria-live="polite">
+              <div class="result-head">
+                <h3 class="result-title" data-i18n="result_ready_title">pokeemerald.vpk Ready to Install</h3>
+                <code>PKEM00001</code>
+              </div>
+              <div class="result-stats">
+                <div class="stat-box">
+                  <span class="stat-k" data-i18n="stat_vpk_size">VPK Size</span>
+                  <span id="stat-size" class="stat-v">—</span>
+                </div>
+                <div class="stat-box">
+                  <span class="stat-k" data-i18n="stat_language">Build Language</span>
+                  <span id="stat-lang" class="stat-v">—</span>
+                </div>
+                <div class="stat-box">
+                  <span class="stat-k" data-i18n="stat_data_abi">Engine ABI</span>
+                  <span id="stat-abi" class="stat-v">—</span>
+                </div>
+                <div class="stat-box">
+                  <span class="stat-k" data-i18n="stat_pak_entries">Pak Entries</span>
+                  <span id="stat-entries" class="stat-v">—</span>
+                </div>
+                <div class="stat-box">
+                  <span class="stat-k" data-i18n="stat_followers">Followers</span>
+                  <span id="stat-followers" class="stat-v">—</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <aside class="side-card">
+            <h3 data-i18n="side_roms_title">Supported Cartridges</h3>
+            <ul class="rom-spec-list">
+              <li class="rom-spec-item">
+                <div class="rom-spec-head">
+                  <span data-i18n="side_rom_en_label">USA / Europe (English)</span>
+                  <span class="badge-emerald">BPEE</span>
+                </div>
+                <span class="rom-spec-sha">SHA-1: f3ae088181bf583e55daf962a92bb46f4f1d07b7</span>
+              </li>
+              <li class="rom-spec-item">
+                <div class="rom-spec-head">
+                  <span data-i18n="side_rom_es_label">Spain (Español)</span>
+                  <span class="badge-vita">BPES</span>
+                </div>
+                <span class="rom-spec-sha">SHA-1: fe1558a3dcb0360ab558969e09b690888b846dd9</span>
+              </li>
+            </ul>
+            <p class="privacy-note" data-i18n="side_privacy">
+              Zero Nintendo assets are hosted or transmitted. Your cartridge bytes stay strictly inside a local WebAssembly worker and are cleared from memory once your VPK finishes.
+            </p>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section id="features" class="section section-elevated">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker" data-i18n="feat_kicker">ENGINE ARCHITECTURE · CORTEX-A9 × SGX543MP4+</span>
+          <h2 class="section-title" data-i18n="feat_title">Built Natively for PS Vita Hardware</h2>
+          <p class="section-desc" data-i18n="feat_desc">
+            Not a GBA emulator: compiled straight to native ARMv7 machine code across all three user CPU cores with custom CG shaders.
+          </p>
+        </div>
+
+        <div class="features-grid">
+          <article class="feature-card">
+            <span class="feature-tag" data-i18n="feat_1_tag">VOXEL + HD-2D</span>
+            <h3 data-i18n="feat_1_title">Live 3D Voxel Overworld</h3>
+            <p data-i18n="feat_1_desc">
+              Real-time 3D relief, buildings, water reflections, sun/moon light shafts, night street lamps, swaying foliage, and optional 30/60 FPS HD-2D post-processing.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <span class="feature-tag" data-i18n="feat_2_tag">960×544 TOUCH UI</span>
+            <h3 data-i18n="feat_2_title">Native OLED Touch Interface</h3>
+            <p data-i18n="feat_2_desc">
+              Full 16:9 touch &amp; button UI for Party, Pokédex, Bag, PC Boxes, PokéNav, Marts, and Battle HUD with 6 selectable themes including classic GBA.
+            </p>
+          </article>
+
+          <article class="feature-card">
+            <span class="feature-tag" data-i18n="feat_3_tag">3D BATTLES &amp; QOL</span>
+            <h3 data-i18n="feat_3_title">3D Battles, Wilds &amp; Followers</h3>
+            <p data-i18n="feat_3_desc">
+              Dynamic 3D battle stages from the surrounding map, visible wandering wild Pokémon, HGSS followers, physical/special split, and Nuzlocke suite.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- PS Vita 960x544 Capture Gallery (strictly empty slots by default per visual spec) -->
+    <section id="gallery" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker" data-i18n="gal_kicker">NATIVE FRAMEBUFFER · 960×544</span>
+          <h2 class="section-title" data-i18n="gal_title">PS Vita Hardware Captures</h2>
+          <p class="section-desc" data-i18n="gal_desc">
+            Native 960×544 OLED resolution slots reserved for direct PS Vita hardware captures without synthetic upscaling or mockups.
+          </p>
+        </div>
+
+        <div class="gallery-grid">
+          <figure class="capture-figure">
+            <div class="vita-capture-slot"></div>
+            <figcaption class="capture-caption">
+              <span data-i18n="gal_cap_1">3D Overworld &amp; HD-2D Lighting</span>
+              <code>960×544</code>
+            </figcaption>
+          </figure>
+
+          <figure class="capture-figure">
+            <div class="vita-capture-slot"></div>
+            <figcaption class="capture-caption">
+              <span data-i18n="gal_cap_2">Native 960×544 Touch Interface</span>
+              <code>960×544</code>
+            </figcaption>
+          </figure>
+
+          <figure class="capture-figure">
+            <div class="vita-capture-slot"></div>
+            <figcaption class="capture-caption">
+              <span data-i18n="gal_cap_3">3D Stage Battles &amp; HUD</span>
+              <code>960×544</code>
+            </figcaption>
+          </figure>
+
+          <figure class="capture-figure">
+            <div class="vita-capture-slot"></div>
+            <figcaption class="capture-caption">
+              <span data-i18n="gal_cap_4">Followers &amp; Visible Wild Pokémon</span>
+              <code>960×544</code>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- Install Guide -->
+    <section id="install" class="section section-elevated">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker" data-i18n="inst_kicker">SETUP &amp; MEMORY CARD · PKEM00001</span>
+          <h2 class="section-title" data-i18n="inst_title">PS Vita Installation Guide</h2>
+          <p class="section-desc" data-i18n="inst_desc">
+            Requires a PS Vita on HENkaku / Ensō with VitaShell and the libshacccg.suprx shader compiler.
+          </p>
+        </div>
+
+        <div class="install-grid">
+          <ol class="steps-list">
+            <li class="step-card">
+              <div class="step-num">01</div>
+              <div>
+                <h3 data-i18n="step_1_title">Verify libshacccg.suprx</h3>
+                <p data-i18n="step_1_desc">
+                  Ensure ur0:data/libshacccg.suprx is installed on your console. If missing, run ShaRKBR33D once on your Vita before launching.
+                </p>
+              </div>
+            </li>
+
+            <li class="step-card">
+              <div class="step-num">02</div>
+              <div>
+                <h3 data-i18n="step_2_title">Transfer &amp; Install via VitaShell</h3>
+                <p data-i18n="step_2_desc">
+                  Copy pokeemerald.vpk over USB or FTP in VitaShell and press Cross (✕) to install (keep Enable unsafe homebrew active in HENkaku settings).
+                </p>
+              </div>
+            </li>
+
+            <li class="step-card">
+              <div class="step-num">03</div>
+              <div>
+                <h3 data-i18n="step_3_title">Launch Emerald Vita</h3>
+                <p data-i18n="step_3_desc">
+                  Open the Emerald Vita bubble from LiveArea. Saves, configuration, and optional telemetry logs are stored in ux0:data/POKEVITA/.
+                </p>
+              </div>
+            </li>
+          </ol>
+
+          <div class="tree-card">
+            <h3 data-i18n="tree_title">Memory Card Layout</h3>
+            <pre class="ux0-tree"><code><span class="hl-vita">ur0:data/</span>
+└── libshacccg.suprx          # Vita CG shader compiler
+
+<span class="hl-path">ux0:app/PKEM00001/</span>
+├── eboot.bin                 # Native ARMv7 executable
+├── emeraldvita.pak           # Rebuilt ROM data archive
+├── engine/abi.bin            # Data ABI lock
+├── ui2/ui_atlas.bin          # Rebuilt native UI atlas
+├── voxel/*.bin               # Precompiled 3D scenery
+└── followers/followers.pak   # Optional HGSS followers
+
+<span class="hl-path">ux0:data/POKEVITA/</span>
+├── saves/pokeemerald*.sav    # 128 KB Flash saves (slots 1-3)
+├── pokeemerald.cfg           # Controls, filter &amp; 3D config
+└── settings.txt              # HD-2D, FPS, extras &amp; UI theme</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-top">
+        <picture>
+          <source data-logo-source="compact-webp" srcset="assets/web/logos/logo-compact-en.webp" type="image/webp">
+          <img class="brand-logo-compact" data-logo-img="compact" src="assets/web/logos/logo-compact-en.png" width="634" height="458" alt="EMERALD VITA compact logo with faceted Pokéball">
+        </picture>
+
+        <div class="footer-links">
+          <a href="#builder" data-i18n="nav_builder">Web Builder</a>
+          <a href="https://github.com/HctrRB/pokeemerald-vita-3ds" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a href="https://github.com/HctrRB/pokeemerald-vita-3ds/blob/main/NOTICE.md" target="_blank" rel="noopener noreferrer">NOTICE.md</a>
+          <a href="https://github.com/Rinnegatamante/ShaRKBR33D" target="_blank" rel="noopener noreferrer">ShaRKBR33D</a>
+        </div>
+      </div>
+
+      <p class="footer-legal" data-i18n="footer_legal">
+        Pokémon and Pokémon Emerald are trademarks and © of Nintendo, Creatures Inc., and GAME FREAK inc. Unofficial non-commercial fan port; not affiliated with or endorsed by rights holders. No ROMs, extracted game graphics, audio, or prebuilt VPKs are hosted or distributed here. Multiplatform/Vita layer licensed under MIT; code derived from Emerald 3DS licensed under CC BY-NC-SA 4.0.
+      </p>
+    </div>
+  </footer>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -197,7 +197,8 @@ src/platform/ui/                     the new interface (screens, widgets, themes
 src/platform/vita/                   Vita-specific features (clock, encounters, extras, stage)
 assets/                              port data packed into the VPK (voxel, UI atlas, followers)
 tools/                               pret host tools, UI atlas builder (tools/ui2), follower packer,
-                                     generators, build checks (tools/core_boundary, tools/doc_check)
+                                     generators, web pak tools (tools/vita_pak), build checks
+builder/, web/                       clean ROM-to-VPK Python builder and browser Pyodide web app
 design/stitch/                       HTML mocks of the new interface
 docs/                                documentation: guides (docs/guides) and reference (docs/reference)
 ```
