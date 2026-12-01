@@ -31,6 +31,11 @@ maps/layouts.bin
 core_boundary.ok
 core_boundary_report.txt
 doc_check_report.txt
+emeraldvita.recipe
+ui2/ui_atlas_clean.bin
+ui_atlas_clean.bin
+EmeraldVita-WebPayload.zip
+web-manifest.json
 # A translated build's UI catalog and its report (tools/locales/compile_ui.py, build-vita-<code>/ui2/)
 ui2/locale.bin
 locale.bin

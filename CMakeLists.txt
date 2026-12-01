@@ -63,6 +63,37 @@ option(VITA_DRAW_SELFCHECK "Periodically compare parallel drawing against sequen
 if(VITA_DRAW_SELFCHECK)
     list(APPEND GAME_DEFINES -DVITA_DRAW_SELFCHECK)
 endif()
+set(VITA_ROM_PATH "" CACHE FILEPATH "Optional source GBA ROM for recording ROM SHA-1 and VITA_ROM_AUDIO")
+option(VITA_ROM_AUDIO "Extract authentic GBA ROM samples for DirectSoundWaveData instead of HQ samples" OFF)
+set(VITA_ROM_AUDIO_SED "")
+set(VITA_ROM_AUDIO_MODE_STAMP "${CMAKE_BINARY_DIR}/generated/rom_audio_mode.txt")
+file(GENERATE OUTPUT "${VITA_ROM_AUDIO_MODE_STAMP}" CONTENT "${VITA_ROM_AUDIO}\n")
+if(VITA_ROM_AUDIO)
+    if(NOT VITA_ROM_PATH AND EXISTS "${ROOT}/.assets_rom")
+        file(READ "${ROOT}/.assets_rom" _vita_assets_rom)
+        string(STRIP "${_vita_assets_rom}" VITA_ROM_PATH)
+    endif()
+    if(NOT VITA_ROM_PATH OR NOT EXISTS "${VITA_ROM_PATH}")
+        message(FATAL_ERROR "VITA_ROM_AUDIO=ON requires VITA_ROM_PATH pointing to a valid Emerald GBA ROM")
+    endif()
+    set(VITA_ROM_AUDIO_DIR "${CMAKE_BINARY_DIR}/rom_audio")
+    set(VITA_ROM_AUDIO_INC "${VITA_ROM_AUDIO_DIR}/direct_sound_data.inc")
+    set(VITA_ROM_AUDIO_SED "${VITA_ROM_AUDIO_DIR}/rewrite.sed")
+    add_custom_command(
+        OUTPUT "${VITA_ROM_AUDIO_INC}" "${VITA_ROM_AUDIO_SED}"
+        COMMAND "${Python3_EXECUTABLE}" "${ROOT}/tools/vita_pak/extract_rom_audio.py"
+                --rom "${VITA_ROM_PATH}"
+                --manifest "${ROOT}/tools/vita_pak/rom_audio_hashes.json"
+                --inc "${ROOT}/sound/direct_sound_data.inc"
+                --out-dir "${VITA_ROM_AUDIO_DIR}"
+                --rel-base "${ROOT}"
+        DEPENDS "${VITA_ROM_PATH}"
+                "${ROOT}/tools/vita_pak/extract_rom_audio.py"
+                "${ROOT}/tools/vita_pak/rom_audio_hashes.json"
+                "${ROOT}/sound/direct_sound_data.inc"
+        COMMENT "Extracting authentic ROM WaveData samples (VITA_ROM_AUDIO=ON)"
+        VERBATIM)
+endif()
 # Language of the build (docs/reference/VITA_UI.md, "Languages"): one code of
 # tools/locales/languages.json, the only list of languages. It sets the game's GAME_LANGUAGE and,
 # for any language but English, the native UI's catalog (ui2/locale.bin) and its atlas.
@@ -188,16 +219,32 @@ foreach(SOURCE IN LISTS DATA_ASM SCRIPT_ASM SONG_ASM)
     else()
         if(SOURCE STREQUAL VITA_MAPS_S)
             set(EXTRA_ASM_DEPS "${VITA_MAP_LAYOUTS_INC}")
+        elseif(SOURCE MATCHES "/data/sound_data\\.s$")
+            if(VITA_ROM_AUDIO)
+                set(EXTRA_ASM_DEPS "${VITA_ROM_AUDIO_SED}" "${VITA_ROM_AUDIO_MODE_STAMP}")
+            else()
+                set(EXTRA_ASM_DEPS "${VITA_ROM_AUDIO_MODE_STAMP}")
+            endif()
         else()
             set(EXTRA_ASM_DEPS "")
         endif()
-        add_custom_command(
-            OUTPUT "${OUTPUT}"
-            COMMAND "${CMAKE_COMMAND}" -E make_directory "${OUTPUT_DIR}"
-            # special_ids.inc and vita_maps/map_layouts.inc are found through -I.
-            COMMAND /bin/sh -c "cd '${ROOT}' && { printf '.include \"special_ids.inc\"\\n'; '${PREPROC}' '${INPUT_ARG}' charmap.txt | '${VITA_CPP}' -I include -DMODERN=1 -DPORTABLE -DUBFIX | '${PREPROC}' -ie '${INPUT_ARG}' charmap.txt; } > '${OUTPUT}.s' && '${VITA_AS}' -march=armv7-a -I . -I sound -I '${CMAKE_BINARY_DIR}/generated' -o '${OUTPUT}' '${OUTPUT}.s'"
-            DEPENDS "${SOURCE}" "${PREPROC}" "${ROOT}/charmap.txt" "${SPECIAL_IDS}" ${EXTRA_ASM_DEPS}
-            VERBATIM)
+        if(VITA_ROM_AUDIO AND SOURCE MATCHES "/data/sound_data\\.s$")
+            add_custom_command(
+                OUTPUT "${OUTPUT}"
+                COMMAND "${CMAKE_COMMAND}" -E make_directory "${OUTPUT_DIR}"
+                # Rewrite overridden .incbin paths to the ROM-extracted WaveData samples before assembling.
+                COMMAND /bin/sh -c "cd '${ROOT}' && { printf '.include \"special_ids.inc\"\\n'; '${PREPROC}' '${INPUT_ARG}' charmap.txt | '${VITA_CPP}' -I include -DMODERN=1 -DPORTABLE -DUBFIX | '${PREPROC}' -ie '${INPUT_ARG}' charmap.txt; } | sed -f '${VITA_ROM_AUDIO_SED}' > '${OUTPUT}.s' && '${VITA_AS}' -march=armv7-a -I . -I sound -I '${CMAKE_BINARY_DIR}/generated' -o '${OUTPUT}' '${OUTPUT}.s'"
+                DEPENDS "${SOURCE}" "${PREPROC}" "${ROOT}/charmap.txt" "${SPECIAL_IDS}" ${EXTRA_ASM_DEPS}
+                VERBATIM)
+        else()
+            add_custom_command(
+                OUTPUT "${OUTPUT}"
+                COMMAND "${CMAKE_COMMAND}" -E make_directory "${OUTPUT_DIR}"
+                # special_ids.inc and vita_maps/map_layouts.inc are found through -I.
+                COMMAND /bin/sh -c "cd '${ROOT}' && { printf '.include \"special_ids.inc\"\\n'; '${PREPROC}' '${INPUT_ARG}' charmap.txt | '${VITA_CPP}' -I include -DMODERN=1 -DPORTABLE -DUBFIX | '${PREPROC}' -ie '${INPUT_ARG}' charmap.txt; } > '${OUTPUT}.s' && '${VITA_AS}' -march=armv7-a -I . -I sound -I '${CMAKE_BINARY_DIR}/generated' -o '${OUTPUT}' '${OUTPUT}.s'"
+                DEPENDS "${SOURCE}" "${PREPROC}" "${ROOT}/charmap.txt" "${SPECIAL_IDS}" ${EXTRA_ASM_DEPS}
+                VERBATIM)
+        endif()
         if(SOURCE MATCHES "${SCRIPT_ASM_REGEX}")
             list(APPEND GENERATED_SCRIPT_O "${OUTPUT}")
         else()
@@ -426,7 +473,7 @@ add_custom_target(vita_generated_blobs DEPENDS
 add_executable(pokeemerald_image ${VITA_LINK_OBJECTS})
 add_dependencies(pokeemerald_image vita_generated_blobs)
 target_link_libraries(pokeemerald_image PRIVATE ${VITA_LINK_LIBS})
-target_link_options(pokeemerald_image PRIVATE -Wl,-z,max-page-size=0x10000 -Wl,-z,common-page-size=0x10000 "-Wl,-T,${CMAKE_BINARY_DIR}/vita_image.lds")
+target_link_options(pokeemerald_image PRIVATE -Wl,-z,max-page-size=0x10000 -Wl,-z,common-page-size=0x10000 "-Wl,-T,${CMAKE_BINARY_DIR}/vita_image.lds" "-Wl,-Map,${CMAKE_BINARY_DIR}/image/pokeemerald_image.map")
 set_target_properties(pokeemerald_image PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/image"
     LINK_DEPENDS "${CMAKE_BINARY_DIR}/vita_image.lds")
@@ -598,7 +645,6 @@ if(NOT VITA_LOCALE STREQUAL "en")
 endif()
 
 # --- External bundles, INCBIN index, engine ABI, and emeraldvita.pak ---
-set(VITA_ROM_PATH "" CACHE FILEPATH "Optional source GBA ROM for recording ROM SHA-1 in emeraldvita.pak")
 set(VITA_GAMEDATA_BIN "${VITA_STAGING_GAME}/gamedata/gamedata.bin")
 set(VITA_GAMEDATA_REL "${VITA_STAGING_ENGINE}/gamedata/gamedata.rel")
 add_custom_command(

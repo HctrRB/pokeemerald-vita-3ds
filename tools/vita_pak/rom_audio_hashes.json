@@ -1,0 +1,832 @@
+{
+  "samples": {
+    "sound/direct_sound_samples/sc88pro_glockenspiel.bin": {
+      "hdr": [
+        0,
+        16384,
+        3425024,
+        699,
+        1682
+      ],
+      "len": 1699,
+      "sha1": "ad2c6258082f5b3dfee90fcb41a8b68f720ab17f"
+    },
+    "sound/direct_sound_samples/sc88pro_organ2.bin": {
+      "hdr": [
+        0,
+        16384,
+        6850048,
+        1150,
+        2023
+      ],
+      "len": 2040,
+      "sha1": "d5ba49df9ffd5ddb33ac87fe3d17fc241eaf65a7"
+    },
+    "sound/direct_sound_samples/sc88pro_fretless_bass.bin": {
+      "hdr": [
+        0,
+        16384,
+        54800384,
+        1154,
+        3000
+      ],
+      "len": 3017,
+      "sha1": "34a3d0f3dec4162016332dc4a856ebe23419143c"
+    },
+    "sound/direct_sound_samples/sc88pro_slap_bass.bin": {
+      "hdr": [
+        0,
+        16384,
+        45158400,
+        2524,
+        3878
+      ],
+      "len": 3895,
+      "sha1": "c29a89c34bfc79ee9f327336aa034660afe69d9f"
+    },
+    "sound/direct_sound_samples/sc88pro_synth_bass.bin": {
+      "hdr": [
+        0,
+        16384,
+        22579200,
+        1818,
+        3169
+      ],
+      "len": 3186,
+      "sha1": "fe885061106f16b9bc873ea1bd2decaaa5f87591"
+    },
+    "sound/direct_sound_samples/sc88pro_timpani.bin": {
+      "hdr": [
+        0,
+        16384,
+        27400192,
+        3797,
+        5309
+      ],
+      "len": 5326,
+      "sha1": "391d22d9c3c7f43cd6a0ba73741e96c614f55111"
+    },
+    "sound/direct_sound_samples/classical_choir_voice_ahhs.bin": {
+      "hdr": [
+        0,
+        16384,
+        13700096,
+        4001,
+        5788
+      ],
+      "len": 5805,
+      "sha1": "470c68090e50a46aa1dc9e259496fca895b34707"
+    },
+    "sound/direct_sound_samples/ethnic_flavours_ohtsuzumi.bin": {
+      "hdr": [
+        0,
+        0,
+        13700096,
+        0,
+        6345
+      ],
+      "len": 6362,
+      "sha1": "7e00d22d42705daf4aaedfc70d8daecaf6224138"
+    },
+    "sound/direct_sound_samples/ethnic_flavours_hyoushigi.bin": {
+      "hdr": [
+        0,
+        0,
+        13700096,
+        0,
+        4885
+      ],
+      "len": 4902,
+      "sha1": "9994e81561482382e0c20c23d9eae136b6c086e7"
+    },
+    "sound/direct_sound_samples/sc88pro_rnd_kick.bin": {
+      "hdr": [
+        0,
+        0,
+        13700096,
+        0,
+        1166
+      ],
+      "len": 1183,
+      "sha1": "05d79027fb3e4a81a96f22b82bb78401963e3737"
+    },
+    "sound/direct_sound_samples/sc88pro_rnd_snare.bin": {
+      "hdr": [
+        0,
+        0,
+        11289600,
+        0,
+        1761
+      ],
+      "len": 1778,
+      "sha1": "35fe5043b3ae6c79f0f49b97bda9177527094826"
+    },
+    "sound/direct_sound_samples/sc88pro_tr909_hand_clap.bin": {
+      "hdr": [
+        0,
+        0,
+        13700096,
+        0,
+        2175
+      ],
+      "len": 2192,
+      "sha1": "cc67bc4372a29dc17b26ce44fa95aff11dfab2fe"
+    },
+    "sound/direct_sound_samples/sc88pro_orchestra_snare.bin": {
+      "hdr": [
+        0,
+        0,
+        13700096,
+        0,
+        2148
+      ],
+      "len": 2165,
+      "sha1": "75f23594bbc31d064dea7485632123a56f7f417d"
+    },
+    "sound/direct_sound_samples/unused_sc55_tom.bin": {
+      "hdr": [
+        0,
+        16384,
+        11289600,
+        2246,
+        4141
+      ],
+      "len": 4158,
+      "sha1": "3014dcf47e087a5c29d9caf5f895b6f1e3e656ec"
+    },
+    "sound/direct_sound_samples/unknown_close_hihat.bin": {
+      "hdr": [
+        0,
+        0,
+        13700096,
+        0,
+        1024
+      ],
+      "len": 1041,
+      "sha1": "6bcc4168420772a40e21b05b9d4549e0e951a009"
+    },
+    "sound/direct_sound_samples/unknown_open_hihat.bin": {
+      "hdr": [
+        0,
+        16384,
+        13700096,
+        2247,
+        3613
+      ],
+      "len": 3630,
+      "sha1": "14bbc40b664155548531618df36cfe7beaa99139"
+    },
+    "sound/direct_sound_samples/unknown_bell.bin": {
+      "hdr": [
+        0,
+        16384,
+        11289600,
+        2629,
+        3971
+      ],
+      "len": 3988,
+      "sha1": "b1bd3ba4a7d37f764306d98d51f5a45dc995946e"
+    },
+    "sound/direct_sound_samples/sc88pro_tambourine.bin": {
+      "hdr": [
+        0,
+        0,
+        13700096,
+        0,
+        2211
+      ],
+      "len": 2228,
+      "sha1": "e120abd3a6c610aa757eefe90fa2c7a32f10eea2"
+    },
+    "sound/direct_sound_samples/trinity_cymbal_crash.bin": {
+      "hdr": [
+        0,
+        16384,
+        11289600,
+        1576,
+        2257
+      ],
+      "len": 2274,
+      "sha1": "b3112d9eaf2613982f295454413ed0fcab9fef45"
+    },
+    "sound/direct_sound_samples/sc88pro_orchestra_cymbal_crash.bin": {
+      "hdr": [
+        0,
+        16384,
+        13700096,
+        2261,
+        3864
+      ],
+      "len": 3881,
+      "sha1": "948c78da87cc6e1d0980cc071b57909cfb37a8ee"
+    },
+    "sound/direct_sound_samples/sc88pro_mute_high_conga.bin": {
+      "hdr": [
+        0,
+        0,
+        13700096,
+        0,
+        1287
+      ],
+      "len": 1304,
+      "sha1": "38ab59e3bd61ab6ac521627593ec4e81347abdcc"
+    },
+    "sound/direct_sound_samples/sc88pro_open_low_conga.bin": {
+      "hdr": [
+        0,
+        0,
+        13700096,
+        0,
+        1463
+      ],
+      "len": 1480,
+      "sha1": "a750a9b424f3d7bce05934369029f4d7ac81f6f2"
+    },
+    "sound/direct_sound_samples/drum_and_percussion_kick.bin": {
+      "hdr": [
+        0,
+        0,
+        13700096,
+        0,
+        3846
+      ],
+      "len": 3863,
+      "sha1": "8265c45d683eea532292041b890a043576fe80d9"
+    },
+    "sound/direct_sound_samples/sd90_solo_snare.bin": {
+      "hdr": [
+        0,
+        0,
+        13700096,
+        0,
+        6496
+      ],
+      "len": 6513,
+      "sha1": "d3dce0ee04e2cba6d858dce0a35e01464a8f6d2d"
+    },
+    "sound/direct_sound_samples/sd90_ambient_tom.bin": {
+      "hdr": [
+        0,
+        0,
+        13700096,
+        0,
+        8394
+      ],
+      "len": 8411,
+      "sha1": "52548c6f3af1f47222a529eb07bdd08c6b3323c1"
+    },
+    "sound/direct_sound_samples/dance_drums_ride_bell.bin": {
+      "hdr": [
+        0,
+        0,
+        13700096,
+        0,
+        30750
+      ],
+      "len": 30767,
+      "sha1": "5c592eaabe6e73395783ef25173590e130e27acd"
+    },
+    "sound/direct_sound_samples/sd90_cowbell.bin": {
+      "hdr": [
+        0,
+        0,
+        13700096,
+        0,
+        2470
+      ],
+      "len": 2487,
+      "sha1": "5f443becdd2d0038f906eeb0b35f32d041ec7300"
+    },
+    "sound/direct_sound_samples/unused_heart_of_asia_indian_drum.bin": {
+      "hdr": [
+        0,
+        0,
+        13700096,
+        0,
+        3695
+      ],
+      "len": 3712,
+      "sha1": "d4912fc0e45c186d8335ecf1ab84e29a2cd9863a"
+    },
+    "sound/direct_sound_samples/sd90_open_triangle.bin": {
+      "hdr": [
+        0,
+        0,
+        13700096,
+        0,
+        3682
+      ],
+      "len": 3699,
+      "sha1": "d7f2141e4d183c1ce8c214f321536522d7c6402f"
+    },
+    "sound/direct_sound_samples/sc88pro_jingle_bell.bin": {
+      "hdr": [
+        0,
+        0,
+        13700096,
+        0,
+        6145
+      ],
+      "len": 6162,
+      "sha1": "7d25bcf6fcc5528dee88c16dba64566b23fc423f"
+    },
+    "sound/direct_sound_samples/ethnic_flavours_atarigane.bin": {
+      "hdr": [
+        0,
+        0,
+        13700096,
+        0,
+        5520
+      ],
+      "len": 5537,
+      "sha1": "465a5f565a5ecbdf2b180bcd72fc4f395c8c4611"
+    },
+    "sound/direct_sound_samples/sc88pro_taiko.bin": {
+      "hdr": [
+        0,
+        0,
+        13700096,
+        0,
+        5586
+      ],
+      "len": 5603,
+      "sha1": "8d330cf89deef685713e5b8a1fe9fb1db4d298cc"
+    },
+    "sound/direct_sound_samples/ethnic_flavours_kotsuzumi.bin": {
+      "hdr": [
+        0,
+        0,
+        13700096,
+        0,
+        4321
+      ],
+      "len": 4338,
+      "sha1": "c9a9e958435c9005b00ad094851b546be697eb56"
+    },
+    "sound/direct_sound_samples/sc88pro_piano1_48.bin": {
+      "hdr": [
+        0,
+        16384,
+        27400192,
+        2484,
+        3916
+      ],
+      "len": 3933,
+      "sha1": "be9deef95eb2b9301498c87aeff593099e2752d4"
+    },
+    "sound/direct_sound_samples/sc88pro_piano1_60.bin": {
+      "hdr": [
+        0,
+        16384,
+        13700096,
+        3152,
+        5709
+      ],
+      "len": 5726,
+      "sha1": "efeddf719d5cad3c1588290b0a3ae8e72298b415"
+    },
+    "sound/direct_sound_samples/sc88pro_piano1_72.bin": {
+      "hdr": [
+        0,
+        16384,
+        6850048,
+        2792,
+        5449
+      ],
+      "len": 5466,
+      "sha1": "a769d352c162cdfb55a310fd5b8b0d0f4dcc6a5c"
+    },
+    "sound/direct_sound_samples/sc88pro_piano1_84.bin": {
+      "hdr": [
+        0,
+        16384,
+        1712512,
+        1536,
+        2937
+      ],
+      "len": 2954,
+      "sha1": "7edafb142600f77aa3386447a1abfd5da4c2f4e9"
+    },
+    "sound/direct_sound_samples/sc88pro_string_ensemble_60.bin": {
+      "hdr": [
+        0,
+        16384,
+        13700096,
+        4301,
+        13715
+      ],
+      "len": 13732,
+      "sha1": "96ff79ab1a88c6a0c67bee50f0dd09f58a75e2c1"
+    },
+    "sound/direct_sound_samples/sc88pro_string_ensemble_72.bin": {
+      "hdr": [
+        0,
+        16384,
+        6850048,
+        4433,
+        8970
+      ],
+      "len": 8987,
+      "sha1": "2f2b8f33ee14df858b22f5c451fec6b67f47cc94"
+    },
+    "sound/direct_sound_samples/sc88pro_string_ensemble_84.bin": {
+      "hdr": [
+        0,
+        16384,
+        3425024,
+        8091,
+        14008
+      ],
+      "len": 14025,
+      "sha1": "74b8de0a527bfe7d83b6b2d40c6926ff742fbf4f"
+    },
+    "sound/direct_sound_samples/sc88pro_trumpet_60.bin": {
+      "hdr": [
+        0,
+        16384,
+        13700096,
+        3851,
+        4925
+      ],
+      "len": 4942,
+      "sha1": "2fbc54f01e8d7bb324347165d19ffa4ce0279192"
+    },
+    "sound/direct_sound_samples/sc88pro_trumpet_72.bin": {
+      "hdr": [
+        0,
+        16384,
+        6850048,
+        3636,
+        5374
+      ],
+      "len": 5391,
+      "sha1": "3cdda0e5e6e45e6cd372686f602651accc2a2a83"
+    },
+    "sound/direct_sound_samples/sc88pro_trumpet_84.bin": {
+      "hdr": [
+        0,
+        16384,
+        3425024,
+        4634,
+        5132
+      ],
+      "len": 5149,
+      "sha1": "66096f2e73401fa1642b97bf368f532f77d39d61"
+    },
+    "sound/direct_sound_samples/sc88pro_tuba_39.bin": {
+      "hdr": [
+        0,
+        16384,
+        45158400,
+        3724,
+        4232
+      ],
+      "len": 4249,
+      "sha1": "448d1bb8e8e982347443ada4c827a259c6363054"
+    },
+    "sound/direct_sound_samples/sc88pro_tuba_51.bin": {
+      "hdr": [
+        0,
+        16384,
+        22579200,
+        1885,
+        4168
+      ],
+      "len": 4185,
+      "sha1": "618e8215169548abf0517e892bf64895b9a086ec"
+    },
+    "sound/direct_sound_samples/sc88pro_french_horn_60.bin": {
+      "hdr": [
+        0,
+        16384,
+        13700096,
+        8558,
+        28547
+      ],
+      "len": 28564,
+      "sha1": "07af8b3677738c226222f24a74120bd45df8a30d"
+    },
+    "sound/direct_sound_samples/sc88pro_french_horn_72.bin": {
+      "hdr": [
+        0,
+        16384,
+        6850048,
+        9764,
+        17777
+      ],
+      "len": 17794,
+      "sha1": "1c07394ace5834e4b565ed257b3b3bac316e60e5"
+    },
+    "sound/direct_sound_samples/sc88pro_flute.bin": {
+      "hdr": [
+        0,
+        16384,
+        3425024,
+        1312,
+        1874
+      ],
+      "len": 1891,
+      "sha1": "0cb6008b5c4c9b97249eb4b525eac220f16aa480"
+    },
+    "sound/direct_sound_samples/sc88pro_fingered_bass.bin": {
+      "hdr": [
+        0,
+        16384,
+        54800384,
+        4151,
+        7229
+      ],
+      "len": 7246,
+      "sha1": "eac019212fd087fac8432e3469f56d44b24496a6"
+    },
+    "sound/direct_sound_samples/unknown_koto_high.bin": {
+      "hdr": [
+        0,
+        16384,
+        13700096,
+        5415,
+        6131
+      ],
+      "len": 6148,
+      "sha1": "7b2d01a76104ebf6be175fc26f813480d88e947f"
+    },
+    "sound/direct_sound_samples/sd90_classical_shakuhachi.bin": {
+      "hdr": [
+        0,
+        16384,
+        13700096,
+        14249,
+        15268
+      ],
+      "len": 15285,
+      "sha1": "4969cad65c360a360f78181ff1c020a4889bdfe8"
+    },
+    "sound/direct_sound_samples/unknown_koto_low.bin": {
+      "hdr": [
+        0,
+        16384,
+        13700096,
+        7875,
+        8741
+      ],
+      "len": 8758,
+      "sha1": "51262e1c522c1b44cc2eb670bc54cb4022bf5ce4"
+    },
+    "sound/direct_sound_samples/sd90_classical_overdrive_guitar.bin": {
+      "hdr": [
+        0,
+        16384,
+        13700096,
+        3270,
+        7772
+      ],
+      "len": 7789,
+      "sha1": "08633250e2451c9137bb31cbca0d95ab76ac2c8f"
+    },
+    "sound/direct_sound_samples/sd90_classical_distortion_guitar_high.bin": {
+      "hdr": [
+        0,
+        16384,
+        13700096,
+        4373,
+        12255
+      ],
+      "len": 12272,
+      "sha1": "964356c02bffba94a22564065e9851e0c2da9453"
+    },
+    "sound/direct_sound_samples/sd90_classical_distortion_guitar_low.bin": {
+      "hdr": [
+        0,
+        16384,
+        13700096,
+        7612,
+        11328
+      ],
+      "len": 11345,
+      "sha1": "d4526b855c13de0cecc6f38db24f0e2c83ca15a5"
+    },
+    "sound/direct_sound_samples/heart_of_asia_gamelan.bin": {
+      "hdr": [
+        0,
+        16384,
+        13700096,
+        4507,
+        17775
+      ],
+      "len": 17792,
+      "sha1": "68a0e8ab939240e2bef1825fd6d028f3eb21b855"
+    },
+    "sound/direct_sound_samples/sc88pro_church_organ3_low.bin": {
+      "hdr": [
+        0,
+        16384,
+        13700096,
+        7098,
+        10548
+      ],
+      "len": 10565,
+      "sha1": "2c4123b7939ebc6026b0a144cd0cf7c28a7c7089"
+    },
+    "sound/direct_sound_samples/sc88pro_church_organ3_high.bin": {
+      "hdr": [
+        0,
+        16384,
+        13700096,
+        3984,
+        5965
+      ],
+      "len": 5982,
+      "sha1": "34c8894bda28737bdfa703f013f2fda8f9db118e"
+    },
+    "sound/direct_sound_samples/sd90_classical_detuned_ep1_low.bin": {
+      "hdr": [
+        0,
+        16384,
+        13700096,
+        9406,
+        9814
+      ],
+      "len": 9831,
+      "sha1": "4eecbc8c727bae78f1a987d1c3c8f003ce392977"
+    },
+    "sound/direct_sound_samples/sd90_classical_detuned_ep1_high.bin": {
+      "hdr": [
+        0,
+        16384,
+        13700096,
+        4401,
+        5015
+      ],
+      "len": 5032,
+      "sha1": "8e21b96dbbacd2fd8d486c79f80cc8b8a5496c87"
+    },
+    "sound/direct_sound_samples/sc88pro_timpani_with_snare.bin": {
+      "hdr": [
+        0,
+        16384,
+        27400192,
+        3797,
+        5309
+      ],
+      "len": 5326,
+      "sha1": "9e4c2454bba13f7604d7cf501b6e2cad1f9833a1"
+    },
+    "sound/direct_sound_samples/sc88pro_square_wave.bin": {
+      "hdr": [
+        0,
+        16384,
+        6850048,
+        3249,
+        7171
+      ],
+      "len": 7188,
+      "sha1": "ad8f8348f20c40a7acf2511e8104aff6307a0e91"
+    },
+    "sound/direct_sound_samples/bicycle_bell.bin": {
+      "hdr": [
+        0,
+        0,
+        13700096,
+        0,
+        6478
+      ],
+      "len": 6495,
+      "sha1": "5a617a7bcc4316941b3dc3a680bd6b7bd11bec6e"
+    },
+    "sound/direct_sound_samples/sc88pro_pizzicato_strings.bin": {
+      "hdr": [
+        0,
+        16384,
+        6850048,
+        777,
+        1832
+      ],
+      "len": 1849,
+      "sha1": "c90bee233e5366d41d606a57d672161e270c88ac"
+    },
+    "sound/direct_sound_samples/sc88pro_bubbles.bin": {
+      "hdr": [
+        0,
+        0,
+        13700096,
+        0,
+        4095
+      ],
+      "len": 4112,
+      "sha1": "e0416d968f56023305aaf4573254e01c52e755ef"
+    },
+    "sound/direct_sound_samples/sc88pro_tubular_bell.bin": {
+      "hdr": [
+        0,
+        16384,
+        6850048,
+        4218,
+        6495
+      ],
+      "len": 6512,
+      "sha1": "34b19ef3531effd9427d86f1b58a8fc23503e88e"
+    },
+    "sound/direct_sound_samples/trinity_big_boned.bin": {
+      "hdr": [
+        0,
+        16384,
+        27400192,
+        5495,
+        13006
+      ],
+      "len": 13023,
+      "sha1": "18b01f46a71e918409f2014ff414fc9f05f10325"
+    },
+    "sound/direct_sound_samples/sc88pro_harp.bin": {
+      "hdr": [
+        0,
+        16384,
+        3425024,
+        1121,
+        2591
+      ],
+      "len": 2608,
+      "sha1": "29d046ea930694b83868cd0793bc14f21a2446d4"
+    },
+    "sound/direct_sound_samples/sc88pro_xylophone.bin": {
+      "hdr": [
+        0,
+        16384,
+        3425024,
+        1457,
+        2594
+      ],
+      "len": 2611,
+      "sha1": "78833e4f9adf1fb7e3c5cb822c3b87f1b10c9999"
+    },
+    "sound/direct_sound_samples/sc88pro_accordion.bin": {
+      "hdr": [
+        0,
+        16384,
+        6850048,
+        1986,
+        5054
+      ],
+      "len": 5071,
+      "sha1": "3c3f6dba1dda59f40ababb63599f1f0d3e3ff7a0"
+    },
+    "sound/direct_sound_samples/sc88pro_nylon_str_guitar.bin": {
+      "hdr": [
+        0,
+        16384,
+        6850048,
+        5779,
+        8029
+      ],
+      "len": 8046,
+      "sha1": "4aa83fc80e51dd148f0dd5848b0583a29f164829"
+    },
+    "sound/direct_sound_samples/sd90_special_scream_drive.bin": {
+      "hdr": [
+        0,
+        16384,
+        13700096,
+        5288,
+        6183
+      ],
+      "len": 6200,
+      "sha1": "060f375efd6e83cd9e7ac356e5991b59658527e3"
+    },
+    "sound/direct_sound_samples/steinway_b_piano.bin": {
+      "hdr": [
+        0,
+        16384,
+        13700096,
+        3301,
+        4528
+      ],
+      "len": 4545,
+      "sha1": "309af60a3cffb1e6b7aa6b18fca8d3d666cda855"
+    },
+    "sound/direct_sound_samples/sd90_classical_whistle.bin": {
+      "hdr": [
+        0,
+        16384,
+        13700096,
+        1306,
+        2636
+      ],
+      "len": 2653,
+      "sha1": "6ff3d78f2667b4d651af0429cba76e8d758196ab"
+    },
+    "sound/direct_sound_samples/sd90_enhanced_delay_shaku.bin": {
+      "hdr": [
+        0,
+        16384,
+        13700096,
+        6691,
+        8430
+      ],
+      "len": 8447,
+      "sha1": "4c2bb93f63099dd32f60b338507adc416d18285f"
+    }
+  },
+  "aliases": {
+    "sound/direct_sound_samples/sc88pro_accordion_duplicate.bin": "sound/direct_sound_samples/sc88pro_accordion.bin"
+  }
+}

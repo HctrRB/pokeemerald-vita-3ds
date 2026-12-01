@@ -3,7 +3,8 @@
 # -Probe builds the measuring build (GPU probes + automatic bench) into build-vita-probe\.
 # -Locale <code> builds in that language (tools/locales/languages.json) into build-vita-<code>\;
 # a language made from its official ROM also needs -Rom <your ROM of that language>.
-param([switch]$Probe, [string]$Locale = "en", [string]$Rom = "")
+# -RomAudio uses authentic GBA ROM samples instead of HQ audio (needs -Rom or .assets_rom).
+param([switch]$Probe, [switch]$RomAudio, [string]$Locale = "en", [string]$Rom = "")
 $ErrorActionPreference = "Stop"
 
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -29,6 +30,9 @@ if ($Probe) {
 if ($Locale -ne "en") {
     $env:VITA_LOCALE = $Locale
 }
+if ($RomAudio) {
+    $env:VITA_ROM_AUDIO = "1"
+}
 if ($Rom -ne "") {
     # MSYS2 path of the ROM, passed through the environment (no quotes in the command)
     $env:VITA_ROM = (& "C:\msys64\usr\bin\cygpath.exe" -u (Resolve-Path -LiteralPath $Rom).Path)
@@ -38,6 +42,9 @@ $outDir = if ($env:BUILD_DIR) { $env:BUILD_DIR } elseif ($Locale -ne "en") { "bu
 $buildExit = $LASTEXITCODE
 if ($Probe) {
     Remove-Item Env:BUILD_DIR, Env:EXTRA_CMAKE_ARGS -ErrorAction SilentlyContinue
+}
+if ($RomAudio) {
+    Remove-Item Env:VITA_ROM_AUDIO -ErrorAction SilentlyContinue
 }
 if ($Locale -ne "en") {
     Remove-Item Env:VITA_LOCALE -ErrorAction SilentlyContinue

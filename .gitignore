@@ -53,6 +53,10 @@ build-vita/
 build-vita-probe/
 build-vita-telemetry/
 build-vita-*/
+dist/
+dist-autotest/
+EmeraldVita-WebPayload.zip
+web-manifest.json
 *.vpk
 *.velf
 *.self

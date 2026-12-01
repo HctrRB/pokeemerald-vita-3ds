@@ -32,7 +32,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 LANGUAGES = os.path.join(HERE, "languages.json")
 # Copied into the staging tree: everything the build reads, nothing it writes or ignores
-SKIP_TOP = {".git", ".trail", "logs", "releases", "imagenes", "voxelgen", "rom esp", "node_modules"}
+SKIP_TOP = {".git", ".trail", ".codex", ".gemini", ".assets_src", "logs", "releases", "imagenes", "voxelgen", "rom esp", "rom us", "node_modules"}
 SKIP_PREFIX = ("build", "cmake-build")
 # Easy Chat's move and species groups: bare ID lists in the alphabetical order of their names
 ID_LISTS = (

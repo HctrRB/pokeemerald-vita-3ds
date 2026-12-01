@@ -24,6 +24,20 @@ PATCH = 8
 TILES: bytes | None = None
 MAPS: list[list[int]] | None = None
 PICS: dict[int, list[list[tuple[int, int] | None]]] = {}
+# With PROVENANCE (tools/vita_pak/voxel_precompile.py), every pixel read off
+# the picture is a Pixel: the same (bank, index) carrying (tile, pixel).
+PROVENANCE = False
+
+
+class Pixel(tuple):
+    """(bank, index) carrying the (tile, pixel) inside scene_1/bg.4bpp."""
+
+    tile_pixel: tuple[int, int]
+
+    def __new__(cls, bank: int, index: int, tile: int, pixel: int) -> "Pixel":
+        self = super().__new__(cls, (bank, index))
+        self.tile_pixel = (tile, pixel)
+        return self
 
 
 def load_scene() -> tuple[bytes, list[list[int]]]:
@@ -53,7 +67,9 @@ def pic(L: int) -> list[list[tuple[int, int] | None]]:
                         v = (b >> ((x & 1) * 4)) & 15
                         sx = 7 - x if e & 0x400 else x
                         sy = 7 - y if e & 0x800 else y
-                        if v:
+                        if v and PROVENANCE:
+                            out[r * 8 + sy][c * 8 + sx] = Pixel(bank, v, e & 1023, y * 8 + x)
+                        elif v:
                             out[r * 8 + sy][c * 8 + sx] = (bank, v)
         PICS[L] = out
     return PICS[L]

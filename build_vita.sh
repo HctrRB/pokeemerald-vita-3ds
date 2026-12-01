@@ -84,8 +84,16 @@ if [ "$VITA_LOCALE" != "en" ]; then
     "$PYPIL" tools/ui2/build_atlas.py --locale "$VITA_LOCALE" --out "$BUILD_DIR/ui2/ui_atlas.bin"
 fi
 
+CMAKE_ROM_ARGS=()
+if [ -n "${VITA_ROM:-}" ]; then
+    CMAKE_ROM_ARGS+=("-DVITA_ROM_PATH=$VITA_ROM")
+fi
+if [ "${VITA_ROM_AUDIO:-0}" = "1" ]; then
+    CMAKE_ROM_ARGS+=("-DVITA_ROM_AUDIO=ON")
+fi
+
 echo "=== Configuring CMake in $SCRIPT_DIR/$BUILD_DIR ==="
-cmake -S "$SRC_DIR" -B "$BUILD_DIR" -DCMAKE_BUILD_TYPE=Release -DVITA_LOCALE="$VITA_LOCALE" ${EXTRA_CMAKE_ARGS:-}
+cmake -S "$SRC_DIR" -B "$BUILD_DIR" -DCMAKE_BUILD_TYPE=Release -DVITA_LOCALE="$VITA_LOCALE" "${CMAKE_ROM_ARGS[@]}" ${EXTRA_CMAKE_ARGS:-}
 
 echo "=== Building pokeemerald.vpk ==="
 cmake --build "$BUILD_DIR" -j4
