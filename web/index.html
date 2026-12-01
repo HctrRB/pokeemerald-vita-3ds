@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Pokémon Emerald Vita — Native PS Vita 3D Port &amp; Web VPK Builder</title>
-  <meta name="description" content="Unofficial native PS Vita 3D voxel port of Pokémon Emerald. Build pokeemerald.vpk directly in your browser from your own English (BPEE) or Spanish (BPES) cartridge dump.">
+  <title>Pokémon Emerald Vita — Hoenn in 3D Voxels for PS Vita &amp; Web VPK Builder</title>
+  <meta name="description" content="Explore Hoenn in 3D voxels, HD-2D lighting, 3D battles, roaming wild Pokémon, and HGSS followers on PS Vita. Build pokeemerald.vpk locally in your browser from your own English (BPEE) or Spanish (BPES) Pokémon Emerald cartridge dump.">
   <meta name="theme-color" content="#07100D">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/web/media/favicon-32.png">
   <link rel="icon" type="image/png" sizes="512x512" href="assets/web/media/favicon-512.png">
@@ -83,8 +83,8 @@
       <div class="container hero-grid">
         <div class="hero-copy">
           <div class="vita-pill-row">
-            <span class="badge-vita" data-i18n="hero_badge_vita">PS VITA HOMEBREW · 960×544</span>
-            <span class="badge-emerald" data-i18n="hero_badge_clean">100% CLIENT-SIDE · ZERO ROM UPLOADS</span>
+            <span class="badge-vita" data-i18n="hero_badge_vita">HOENN REIMAGINED IN 3D · PS VITA</span>
+            <span class="badge-emerald" data-i18n="hero_badge_clean">100% LOCAL · NO ROM UPLOADS</span>
           </div>
 
           <div class="hero-logo-wrap">
@@ -94,49 +94,49 @@
             </picture>
           </div>
 
-          <h1 class="hero-title" data-i18n="hero_title">Native 3D Voxel Port for PlayStation Vita</h1>
+          <h1 class="hero-title" data-i18n="hero_title">Return to Hoenn in Living 3D</h1>
           <p class="hero-lead" data-i18n="hero_lead">
-            Build your installable PS Vita VPK directly in your browser from your own English (BPEE) or Spanish (BPES) Pokémon Emerald cartridge dump. Powered by ARMv7 native C code, vitaGL HD-2D shaders, and a touch-first 960×544 UI.
+            Explore Pokémon Emerald's tropical region like never before: sunlit 3D voxel cities, rain-swept routes, roaming wild Pokémon, 3D battles, and your partner walking right behind you. Package your own English (BPEE) or Spanish (BPES) cartridge into a PS Vita VPK right in your browser.
           </p>
 
           <div class="cta-row">
             <a class="btn btn-primary" href="#builder" data-i18n="hero_cta_build">Build Your VPK Now</a>
-            <a class="btn btn-secondary" href="#features" data-i18n="hero_cta_features">Explore Features</a>
+            <a class="btn btn-secondary" href="#features" data-i18n="hero_cta_features">Explore Hoenn</a>
           </div>
 
           <div class="hero-steps-strip">
-            <span class="hero-step-chip"><span class="hero-step-num">01</span> <span data-i18n="hero_step_1">Drop clean .gba / .zip</span></span>
-            <span class="hero-step-chip"><span class="hero-step-num">02</span> <span data-i18n="hero_step_2">Pyodide packs VPK in RAM</span></span>
+            <span class="hero-step-chip"><span class="hero-step-num">01</span> <span data-i18n="hero_step_1">Drop your clean .gba / .zip</span></span>
+            <span class="hero-step-chip"><span class="hero-step-num">02</span> <span data-i18n="hero_step_2">Build VPK in your browser</span></span>
             <span class="hero-step-chip"><span class="hero-step-num">03</span> <span data-i18n="hero_step_3">Install on Vita via VitaShell</span></span>
           </div>
         </div>
 
-        <aside class="hero-showcase" aria-label="PS Vita Preview">
+        <aside class="hero-showcase" aria-label="Hoenn 3D Preview">
           <div class="showcase-card">
             <div class="showcase-topbar">
               <span class="showcase-device-pill">
                 <span class="showcase-led" aria-hidden="true"></span>
-                <span>PS VITA OLED · 960×544</span>
+                <span data-i18n="showcase_pill">HOENN · PS VITA</span>
               </span>
-              <span class="showcase-tech-tag">ARMv7 · vitaGL</span>
+              <span class="showcase-tech-tag" data-i18n="showcase_tag">3D · HD-2D · 2D</span>
             </div>
 
             <div class="hero-stage-viewport">
               <picture>
                 <source id="hero-preview-webp" srcset="assets/web/captures/01-mode-3d-hd2d.webp" type="image/webp">
-                <img id="hero-preview-img" src="assets/web/captures/01-mode-3d-hd2d.jpg" width="960" height="544" alt="3D HD-2D · Rustboro Sun &amp; DoF">
+                <img id="hero-preview-img" src="assets/web/captures/01-mode-3d-hd2d.jpg" width="960" height="544" alt="HD-2D · Sunlit Rustboro City">
               </picture>
             </div>
 
             <div class="showcase-tabs" role="tablist" aria-label="Render mode preview">
               <button type="button" class="showcase-tab" role="tab" aria-selected="true" data-hero-mode="hd2d" data-i18n="hero_tab_hd2d">HD-2D</button>
               <button type="button" class="showcase-tab" role="tab" aria-selected="false" data-hero-mode="voxel" data-i18n="hero_tab_voxel">Voxel 3D</button>
-              <button type="button" class="showcase-tab" role="tab" aria-selected="false" data-hero-mode="classic" data-i18n="hero_tab_classic">2D 16:9</button>
+              <button type="button" class="showcase-tab" role="tab" aria-selected="false" data-hero-mode="classic" data-i18n="hero_tab_classic">Classic 2D</button>
               <button type="button" class="showcase-tab" role="tab" aria-selected="false" data-hero-mode="ui" data-i18n="hero_tab_ui">Touch UI</button>
             </div>
 
             <div class="showcase-footer">
-              <span id="hero-showcase-caption" class="showcase-caption" data-i18n="gal_cap_1">3D HD-2D · Rustboro Sun &amp; DoF</span>
+              <span id="hero-showcase-caption" class="showcase-caption" data-i18n="gal_cap_1">HD-2D · Sunlit Rustboro City</span>
               <a class="showcase-more-link" href="#gallery" data-i18n="hero_showcase_all">All 11 captures →</a>
             </div>
           </div>
@@ -299,10 +299,10 @@
     <section id="features" class="section section-elevated">
       <div class="container">
         <div class="section-head">
-          <span class="section-kicker" data-i18n="feat_kicker">ENGINE ARCHITECTURE · CORTEX-A9 × SGX543MP4+</span>
-          <h2 class="section-title" data-i18n="feat_title">Built Natively for PS Vita Hardware</h2>
+          <span class="section-kicker" data-i18n="feat_kicker">THE HOENN EXPERIENCE · POKÉMON EMERALD</span>
+          <h2 class="section-title" data-i18n="feat_title">A Classic Adventure Rebuilt in 3D</h2>
           <p class="section-desc" data-i18n="feat_desc">
-            Not a GBA emulator: compiled straight to native ARMv7 machine code across all three user CPU cores with custom CG shaders.
+            Every town, route, cave, and sea lane of Hoenn comes alive as a 3D voxel diorama—faithful to Pokémon Emerald at heart, enriched with modern visual modes, touch menus, and quality-of-life extras.
           </p>
         </div>
 
@@ -316,16 +316,16 @@
                   <path d="M3 17l9 5 9-5"></path>
                 </svg>
               </div>
-              <span class="feature-tag" data-i18n="feat_1_tag">3D VOXEL · MULTI-CORE</span>
+              <span class="feature-tag" data-i18n="feat_1_tag">VOXEL WORLD · HOENN</span>
             </div>
-            <h3 data-i18n="feat_1_title">Live 3D Voxel Overworld</h3>
+            <h3 data-i18n="feat_1_title">Hoenn Built in 3D Voxels</h3>
             <p data-i18n="feat_1_desc">
-              Real-time 3D relief, buildings, water reflections, and asynchronous chunk streaming across three CPU cores with 30/60 FPS or instant Classic 2D 16:9 switching.
+              Walk through Littleroot, Rustboro, and Sootopolis with real depth, 3D buildings, shimmering water reflections, and smooth exploration—or switch anytime to Classic 2D widescreen.
             </p>
             <ul class="feature-chips">
-              <li data-i18n="feat_1_c1">30 / 60 FPS</li>
-              <li data-i18n="feat_1_c2">Core 2 Streaming</li>
-              <li data-i18n="feat_1_c3">Classic 2D 16:9</li>
+              <li data-i18n="feat_1_c1">3D Voxel Cities</li>
+              <li data-i18n="feat_1_c2">Water Reflections</li>
+              <li data-i18n="feat_1_c3">Classic 2D Mode</li>
             </ul>
           </article>
 
@@ -340,15 +340,15 @@
                   <path d="M6.34 17.66l-1.41 1.41"></path><path d="M19.07 4.93l-1.41 1.41"></path>
                 </svg>
               </div>
-              <span class="feature-tag" data-i18n="feat_hd2d_tag">HD-2D · CG SHADERS</span>
+              <span class="feature-tag" data-i18n="feat_hd2d_tag">HD-2D · ATMOSPHERE</span>
             </div>
-            <h3 data-i18n="feat_hd2d_title">HD-2D Post-Processing &amp; 25° Camera</h3>
+            <h3 data-i18n="feat_hd2d_title">HD-2D Lighting &amp; Diorama Camera</h3>
             <p data-i18n="feat_hd2d_desc">
-              Custom vitaGL shader pipeline: tilt-shift depth of field, Kawase bloom &amp; sky bloom, sun/moon light shafts, night street lamps, swaying foliage, and 25° diorama tilt.
+              Golden sunlight through tall grass, soft miniature depth of field, glowing night street lamps, fireflies, swaying trees, and an angled 25° camera that turns Hoenn into a living tabletop world.
             </p>
             <ul class="feature-chips">
-              <li data-i18n="feat_hd2d_c1">Tilt-Shift DoF</li>
-              <li data-i18n="feat_hd2d_c2">Bloom &amp; Shafts</li>
+              <li data-i18n="feat_hd2d_c1">Miniature DoF</li>
+              <li data-i18n="feat_hd2d_c2">Sun &amp; Night Glow</li>
               <li data-i18n="feat_hd2d_c3">25° / 35° Camera</li>
             </ul>
           </article>
@@ -360,16 +360,16 @@
                   <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path>
                 </svg>
               </div>
-              <span class="feature-tag" data-i18n="feat_fly_tag">3D FLY · AERIAL</span>
+              <span class="feature-tag" data-i18n="feat_fly_tag">HM FLY · SKIES OF HOENN</span>
             </div>
-            <h3 data-i18n="feat_fly_title">3D Aerial Fly Cinematic</h3>
+            <h3 data-i18n="feat_fly_title">Soar Above Hoenn with 3D Fly</h3>
             <p data-i18n="feat_fly_desc">
-              Using Fly lifts the camera above the 3D overworld through layered drifting clouds along your route while Core 2 streams landing terrain chunks seamlessly underneath.
+              Take to the skies whenever you use Fly: the camera rises above rooftops and forests, gliding through drifting clouds all the way to your next city or Pokémon Center.
             </p>
             <ul class="feature-chips">
-              <li data-i18n="feat_fly_c1">Aerial Climb</li>
-              <li data-i18n="feat_fly_c2">Layered Clouds</li>
-              <li data-i18n="feat_fly_c3">Zero Pop-In</li>
+              <li data-i18n="feat_fly_c1">Aerial Ascent</li>
+              <li data-i18n="feat_fly_c2">Drifting Clouds</li>
+              <li data-i18n="feat_fly_c3">Seamless Landing</li>
             </ul>
           </article>
 
@@ -383,14 +383,14 @@
                   <circle cx="18.5" cy="13.5" r="1"></circle>
                 </svg>
               </div>
-              <span class="feature-tag" data-i18n="feat_2_tag">960×544 TOUCH UI</span>
+              <span class="feature-tag" data-i18n="feat_2_tag">TOUCH MENUS · 6 THEMES</span>
             </div>
-            <h3 data-i18n="feat_2_title">Native OLED Touch UI &amp; 6 Themes</h3>
+            <h3 data-i18n="feat_2_title">Redesigned Touch UI &amp; 6 Skins</h3>
             <p data-i18n="feat_2_desc">
-              Full 16:9 touch &amp; button UI for START Hub, Party, Pokédex, Bag, PC Boxes, PokéNav, Marts, and Battle HUD with 6 hot-switchable skins including GBA Classic.
+              Manage your Party, Hoenn Pokédex, Bag, PC Boxes, PokéNav, Marts, and Battle HUD with touch or buttons—styled with 6 switchable themes including the nostalgic GBA Classic skin.
             </p>
             <ul class="feature-chips">
-              <li data-i18n="feat_2_c1">6 UI Themes</li>
+              <li data-i18n="feat_2_c1">6 Visual Themes</li>
               <li data-i18n="feat_2_c2">Touch + Buttons</li>
               <li data-i18n="feat_2_c3">PC &amp; Battle HUD</li>
             </ul>
@@ -405,15 +405,15 @@
                   <circle cx="12" cy="12" r="3" fill="var(--surface-card)"></circle>
                 </svg>
               </div>
-              <span class="feature-tag" data-i18n="feat_3_tag">3D BATTLES · HGSS</span>
+              <span class="feature-tag" data-i18n="feat_3_tag">POKÉMON · 3D BATTLES</span>
             </div>
-            <h3 data-i18n="feat_3_title">3D Battles, Wilds &amp; Followers</h3>
+            <h3 data-i18n="feat_3_title">3D Battles, Wild Pokémon &amp; Followers</h3>
             <p data-i18n="feat_3_desc">
-              Camera glides into dynamic 3D stages built from the surrounding map, with wandering wild Pokémon using extended palettes and 419 optional HGSS followers.
+              Spot wild Pokémon roaming routes and waterways before battle, glide into 3D battle arenas built from your surroundings, and travel Hoenn with 419 optional HeartGold/SoulSilver followers at your heels.
             </p>
             <ul class="feature-chips">
-              <li data-i18n="feat_3_c1">3D Arenas</li>
-              <li data-i18n="feat_3_c2">Visible Wilds</li>
+              <li data-i18n="feat_3_c1">3D Battle Stages</li>
+              <li data-i18n="feat_3_c2">Roaming Wilds</li>
               <li data-i18n="feat_3_c3">419 Followers</li>
             </ul>
           </article>
@@ -425,14 +425,14 @@
                   <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
                 </svg>
               </div>
-              <span class="feature-tag" data-i18n="feat_qol_tag">CYCLE · AUDIO · QOL</span>
+              <span class="feature-tag" data-i18n="feat_qol_tag">DAY &amp; NIGHT · EXTRAS</span>
             </div>
-            <h3 data-i18n="feat_qol_title">Day/Night, Ambient Audio &amp; QoL</h3>
+            <h3 data-i18n="feat_qol_title">Living Clock, Weather &amp; Trainer Extras</h3>
             <p data-i18n="feat_qol_desc">
-              Time-based encounters, procedural stereo ambient audio (rain, wind, caves, crickets), Physical/Special split, Infinite TMs, Fast-Forward 2×–5×, IV/EV pages, and Nuzlocke mode.
+              Experience Hoenn from dawn to starlit night with time-based encounters, ambient rain, wind, caves, and crickets—plus Physical/Special split, Infinite TMs, Fast-Forward, IV/EV stats, and Nuzlocke mode.
             </p>
             <ul class="feature-chips">
-              <li data-i18n="feat_qol_c1">Ambient Audio</li>
+              <li data-i18n="feat_qol_c1">Ambient Sound</li>
               <li data-i18n="feat_qol_c2">Phys/Spec Split</li>
               <li data-i18n="feat_qol_c3">Nuzlocke &amp; 3 Saves</li>
             </ul>
@@ -441,14 +441,14 @@
       </div>
     </section>
 
-    <!-- PS Vita 960x544 Capture Gallery -->
+    <!-- Hoenn Capture Gallery -->
     <section id="gallery" class="section">
       <div class="container">
         <div class="section-head">
-          <span class="section-kicker" data-i18n="gal_kicker">NATIVE FRAMEBUFFER · 960×544</span>
-          <h2 class="section-title" data-i18n="gal_title">PS Vita Hardware Captures</h2>
+          <span class="section-kicker" data-i18n="gal_kicker">POSTCARDS FROM HOENN</span>
+          <h2 class="section-title" data-i18n="gal_title">See Hoenn in Action</h2>
           <p class="section-desc" data-i18n="gal_desc">
-            Direct 960×544 captures comparing 3D HD-2D, 3D Normal, and Classic 2D modes alongside the live 3D voxel overworld and native OLED touch menus.
+            In-game screenshots comparing HD-2D, Voxel 3D, and Classic 2D visual modes alongside rain-soaked routes, roaming Pokémon, and the redesigned touch menus.
           </p>
         </div>
 
@@ -464,12 +464,12 @@
             <div class="vita-capture-slot">
               <picture>
                 <source srcset="assets/web/captures/01-mode-3d-hd2d.webp" type="image/webp">
-                <img src="assets/web/captures/01-mode-3d-hd2d.jpg" width="960" height="544" alt="3D HD-2D · Rustboro Sun &amp; DoF" data-i18n-alt="gal_cap_1" loading="lazy">
+                <img src="assets/web/captures/01-mode-3d-hd2d.jpg" width="960" height="544" alt="HD-2D · Sunlit Rustboro City" data-i18n-alt="gal_cap_1" loading="lazy">
               </picture>
             </div>
             <figcaption class="capture-caption">
-              <span data-i18n="gal_cap_1">3D HD-2D · Rustboro Sun &amp; DoF</span>
-              <code>960×544</code>
+              <span data-i18n="gal_cap_1">HD-2D · Sunlit Rustboro City</span>
+              <code>HD-2D</code>
             </figcaption>
           </figure>
 
@@ -477,12 +477,12 @@
             <div class="vita-capture-slot">
               <picture>
                 <source srcset="assets/web/captures/02-mode-3d-normal.webp" type="image/webp">
-                <img src="assets/web/captures/02-mode-3d-normal.jpg" width="960" height="544" alt="3D Normal · Rustboro Voxel City" data-i18n-alt="gal_cap_2" loading="lazy">
+                <img src="assets/web/captures/02-mode-3d-normal.jpg" width="960" height="544" alt="Voxel 3D · Rustboro City" data-i18n-alt="gal_cap_2" loading="lazy">
               </picture>
             </div>
             <figcaption class="capture-caption">
-              <span data-i18n="gal_cap_2">3D Normal · Rustboro Voxel City</span>
-              <code>960×544</code>
+              <span data-i18n="gal_cap_2">Voxel 3D · Rustboro City</span>
+              <code>3D</code>
             </figcaption>
           </figure>
 
@@ -490,12 +490,12 @@
             <div class="vita-capture-slot">
               <picture>
                 <source srcset="assets/web/captures/03-mode-2d-classic.webp" type="image/webp">
-                <img src="assets/web/captures/03-mode-2d-classic.jpg" width="960" height="544" alt="Classic 2D · Native 16:9 View" data-i18n-alt="gal_cap_3" loading="lazy">
+                <img src="assets/web/captures/03-mode-2d-classic.jpg" width="960" height="544" alt="Classic 2D · Widescreen View" data-i18n-alt="gal_cap_3" loading="lazy">
               </picture>
             </div>
             <figcaption class="capture-caption">
-              <span data-i18n="gal_cap_3">Classic 2D · Native 16:9 View</span>
-              <code>960×544</code>
+              <span data-i18n="gal_cap_3">Classic 2D · Widescreen View</span>
+              <code>2D</code>
             </figcaption>
           </figure>
 
@@ -508,7 +508,7 @@
             </div>
             <figcaption class="capture-caption">
               <span data-i18n="gal_cap_4">25° Camera · Water &amp; Wild Tentacool</span>
-              <code>960×544</code>
+              <code>HOENN</code>
             </figcaption>
           </figure>
 
@@ -521,7 +521,7 @@
             </div>
             <figcaption class="capture-caption">
               <span data-i18n="gal_cap_5">Route 119 · Rain, Bridge &amp; Waterfall</span>
-              <code>960×544</code>
+              <code>HOENN</code>
             </figcaption>
           </figure>
 
@@ -534,7 +534,7 @@
             </div>
             <figcaption class="capture-caption">
               <span data-i18n="gal_cap_6">Route 102 · 3D Forest &amp; Wild Torchic</span>
-              <code>960×544</code>
+              <code>HOENN</code>
             </figcaption>
           </figure>
 
@@ -547,7 +547,7 @@
             </div>
             <figcaption class="capture-caption">
               <span data-i18n="gal_cap_7">START Hub · Route 102 Overworld</span>
-              <code>960×544</code>
+              <code>UI</code>
             </figcaption>
           </figure>
 
@@ -560,7 +560,7 @@
             </div>
             <figcaption class="capture-caption">
               <span data-i18n="gal_cap_8">START Hub · Rustboro City</span>
-              <code>960×544</code>
+              <code>UI</code>
             </figcaption>
           </figure>
 
@@ -573,7 +573,7 @@
             </div>
             <figcaption class="capture-caption">
               <span data-i18n="gal_cap_9">Pokémon Party · Profile &amp; Moves</span>
-              <code>960×544</code>
+              <code>UI</code>
             </figcaption>
           </figure>
 
@@ -586,7 +586,7 @@
             </div>
             <figcaption class="capture-caption">
               <span data-i18n="gal_cap_10">Bag · Pockets &amp; Item Preview</span>
-              <code>960×544</code>
+              <code>UI</code>
             </figcaption>
           </figure>
 
@@ -599,7 +599,7 @@
             </div>
             <figcaption class="capture-caption">
               <span data-i18n="gal_cap_11">Hoenn Pokédex · Entry &amp; Cry Meter</span>
-              <code>960×544</code>
+              <code>UI</code>
             </figcaption>
           </figure>
         </div>
@@ -670,7 +670,7 @@
 └── libshacccg.suprx          # Vita CG shader compiler
 
 <span class="hl-path">ux0:app/PKEM00001/</span>
-├── eboot.bin                 # Native ARMv7 executable
+├── eboot.bin                 # Game executable
 ├── emeraldvita.pak           # Rebuilt ROM data archive
 ├── engine/abi.bin            # Data ABI lock
 ├── ui2/ui_atlas.bin          # Rebuilt native UI atlas
