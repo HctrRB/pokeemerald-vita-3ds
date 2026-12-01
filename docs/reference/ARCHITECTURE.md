@@ -61,8 +61,10 @@ only time Core 0 may set up game state):
 2. When `PORT_EXTERNAL_ASSETS` is enabled, mounts `emeraldvita.pak` (`VitaData_Init`, checked against `engine/abi.bin`), loads and relocates the externalized game bundles (`VitaBundles_Init`), loads wait-free map layouts (`VitaMaps_Init`), and loads `assets/asset_index.bin` (`VitaAssets_Init`).
 3. `ModManager_Init` initializes the wild encounter RAM table from `gWildMonHeaders_ROM`, then reads `pokeemerald.cfg` and the save file of the chosen slot.
 4. Checks that the shader compiler `libshacccg.suprx` is installed (`ShaderCompilerPresent`; if
-   not, an SDL message box says so and the boot stops), then initialises vitaGL with
-   `vglInitWithCustomSizes` at 960×544 (pool sizes: the call in `MainThread_Boot`). Its return
+   not, an SDL message box says so and the boot stops), queries free memory via
+   `sceKernelGetFreeMemorySize` (`PlanVitaGlPools`, clamping target pools to available headroom or
+   exiting with an SDL message box below the minimum viable thresholds), then initialises vitaGL
+   with `vglInitWithCustomSizes` at 960×544 (pool constants in `src/platform/sdl2.c`). Its return
    value only says whether the resolution was clamped, not whether vitaGL started.
 5. `VoxelRenderer_Init()`, the platform settings, the GBA frame textures and `Ui_Init()` decode the
    heavy assets once.

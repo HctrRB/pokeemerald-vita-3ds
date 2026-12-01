@@ -35,6 +35,7 @@
 #ifdef PLATFORM_VITA
 #include <vitaGL.h>
 #include <psp2/power.h>
+#include <psp2/kernel/sysmem.h>
 #include <psp2/kernel/threadmgr.h>
 #include "vita/vita_audio.h"
 #include "vita/vita_stage.h"
@@ -470,6 +471,58 @@ static bool ShaderCompilerPresent(void)
 {
     return FileExists("ur0:data/libshacccg.suprx") || FileExists("ur0:data/external/libshacccg.suprx");
 }
+
+#define VITA_BYTES_PER_MB               (1024 * 1024)
+#define VITA_GL_LEGACY_POOL_BYTES       (8 * VITA_BYTES_PER_MB)
+#define VITA_GL_RAM_TARGET_BYTES        (48 * VITA_BYTES_PER_MB)
+#define VITA_GL_RAM_MIN_BYTES           (40 * VITA_BYTES_PER_MB)
+#define VITA_GL_RAM_HEADROOM_BYTES      (16 * VITA_BYTES_PER_MB)
+#define VITA_GL_CDRAM_TARGET_BYTES      (88 * VITA_BYTES_PER_MB)
+#define VITA_GL_CDRAM_MIN_BYTES         (64 * VITA_BYTES_PER_MB)
+#define VITA_GL_CDRAM_HEADROOM_BYTES    (16 * VITA_BYTES_PER_MB)
+#define VITA_GL_PHYCONT_TARGET_BYTES    (2 * VITA_BYTES_PER_MB)
+#define VITA_GL_PHYCONT_HEADROOM_BYTES  (2 * VITA_BYTES_PER_MB)
+
+typedef struct {
+    int32_t ramBytes;
+    int32_t cdramBytes;
+    int32_t phycontBytes;
+    int32_t freeRamMb;
+    int32_t freeCdramMb;
+    int32_t freePhycontMb;
+} VitaGlPoolPlan;
+
+static int32_t ClampPoolBytes(int32_t targetBytes, int32_t freeBytes, int32_t headroomBytes)
+{
+    const int32_t budgetBytes = (freeBytes > headroomBytes) ? (freeBytes - headroomBytes) : 0;
+    const int32_t clamped = (budgetBytes < targetBytes) ? budgetBytes : targetBytes;
+    return (clamped / VITA_BYTES_PER_MB) * VITA_BYTES_PER_MB;
+}
+
+static bool PlanVitaGlPools(VitaGlPoolPlan *const out)
+{
+    out->ramBytes = VITA_GL_RAM_TARGET_BYTES;
+    out->cdramBytes = VITA_GL_CDRAM_TARGET_BYTES;
+    out->phycontBytes = VITA_GL_PHYCONT_TARGET_BYTES;
+    out->freeRamMb = -1;
+    out->freeCdramMb = -1;
+    out->freePhycontMb = -1;
+
+    SceKernelFreeMemorySizeInfo freeInfo;
+    memset(&freeInfo, 0, sizeof(freeInfo));
+    freeInfo.size = (int)sizeof(freeInfo);
+    if (sceKernelGetFreeMemorySize(&freeInfo) < 0 || freeInfo.size_cdram <= 0 || freeInfo.size_user <= 0)
+        return true;
+
+    out->freeRamMb = freeInfo.size_user / VITA_BYTES_PER_MB;
+    out->freeCdramMb = freeInfo.size_cdram / VITA_BYTES_PER_MB;
+    out->freePhycontMb = freeInfo.size_phycont / VITA_BYTES_PER_MB;
+    out->ramBytes = ClampPoolBytes(VITA_GL_RAM_TARGET_BYTES, freeInfo.size_user, VITA_GL_RAM_HEADROOM_BYTES);
+    out->cdramBytes = ClampPoolBytes(VITA_GL_CDRAM_TARGET_BYTES, freeInfo.size_cdram, VITA_GL_CDRAM_HEADROOM_BYTES);
+    out->phycontBytes = ClampPoolBytes(VITA_GL_PHYCONT_TARGET_BYTES, freeInfo.size_phycont, VITA_GL_PHYCONT_HEADROOM_BYTES);
+
+    return out->ramBytes >= VITA_GL_RAM_MIN_BYTES && out->cdramBytes >= VITA_GL_CDRAM_MIN_BYTES;
+}
 #endif
 
 static bool MainThread_Boot(void)
@@ -513,25 +566,40 @@ static bool MainThread_Boot(void)
                                  "Run ShaRKBR33D once to extract it, then start the game again.", NULL);
         return false;
     }
+    VitaGlPoolPlan poolPlan;
+    if (!PlanVitaGlPools(&poolPlan))
+    {
+        char memMsg[320];
+        snprintf(memMsg, sizeof(memMsg),
+                 "Not enough free graphics memory to start vitaGL.\n\n"
+                 "Free: RAM %d MB, CDRAM %d MB, PHYCONT %d MB.\n"
+                 "Disable heavy overlays/plugins in ur0:tai/config.txt and try again.",
+                 poolPlan.freeRamMb, poolPlan.freeCdramMb, poolPlan.freePhycontMb);
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Pokemon Emerald", memMsg, NULL);
+        return false;
+    }
     vglSetupGarbageCollector(127, SCE_KERNEL_CPU_MASK_USER_2);
     vglSetupRuntimeShaderCompiler(SHARK_OPT_FAST, GL_TRUE, GL_FALSE, GL_TRUE);
     vglUseLowPrecision(GL_TRUE);
     vglUseVramForUSSE(GL_TRUE);
     vglUseCachedMem(GL_TRUE);
     vglUseTripleBuffering(GL_TRUE);
-    // Pool sizes. vitaGL's circular vertex pool (32 MB, one third per display buffer) is
-    // placed RAM first: with a 16 MB RAM pool two thirds spilled into CDRAM (~21 MB), and
-    // CDRAM was left with 2-3 MB free in play. Every chunk build reallocates its VBO there, so
-    // over a long session it fragmented; when nothing fits, vitaGL waits on the GPU and sleeps
-    // 1 s per retry (gpu_utils.c, gpu_alloc_mapped_aligned_unsafe_for_gpu). 40 MB of RAM hold
-    // the whole circular pool plus vitaGL's ~2.5 MB of other buffers; 88 MB of CDRAM of the
-    // 112 MB the console gives the app (user measurement 2026-11-14: 64/112 in use before).
+    // Pool sizes: vitaGL's circular vertex pool (32 MB, one third per display buffer) stays in RAM
+    // with 48 MB target (peak measured 35.9 MB), PHYCONT uses 2 MB target (0.0 MB measured), and
+    // CDRAM keeps an 88 MB target (peak measured 61.7 MB) clamped dynamically via
+    // sceKernelGetFreeMemorySize so consoles with resident plugins do not crash inside SceGxm.
     // Not a success flag: the installed vitaGL returns GL_TRUE only when it had to shrink the
     // requested resolution to sceDisplayGetMaximumFrameBufResolution, and GL_FALSE on a normal
     // 960x544 start (checked in the disassembly of libvitaGL.a, vgl.o). It reports nothing else.
-    const GLboolean clamped = vglInitWithCustomSizes(8 * 1024 * 1024, 960, 544, 64 * 1024 * 1024, 88 * 1024 * 1024,
-                                                     8 * 1024 * 1024, 0, SCE_GXM_MULTISAMPLE_NONE);
-    VITA_LOG("vitaGL started (8MB pool, 64MB RAM, 88MB CDRAM, 8MB PHYCONT)%s\n",
+    const GLboolean clamped = vglInitWithCustomSizes(VITA_GL_LEGACY_POOL_BYTES, 960, 544,
+                                                     poolPlan.ramBytes, poolPlan.cdramBytes,
+                                                     poolPlan.phycontBytes, 0, SCE_GXM_MULTISAMPLE_NONE);
+    VITA_LOG("vitaGL started (%dMB pool, %dMB RAM, %dMB CDRAM, %dMB PHYCONT; free before: %d/%d/%d MB)%s\n",
+             VITA_GL_LEGACY_POOL_BYTES / VITA_BYTES_PER_MB,
+             poolPlan.ramBytes / VITA_BYTES_PER_MB,
+             poolPlan.cdramBytes / VITA_BYTES_PER_MB,
+             poolPlan.phycontBytes / VITA_BYTES_PER_MB,
+             poolPlan.freeRamMb, poolPlan.freeCdramMb, poolPlan.freePhycontMb,
              clamped ? ", resolution clamped to the display maximum" : "");
     (void)clamped;   // VITA_LOG is empty without VITA_LOGGING
     VitaPerf_LogMemory("after vglInit");
