@@ -287,6 +287,16 @@ function getWorker() {
   return state.worker;
 }
 
+function trackAnalyticsEvent(eventName, data) {
+  try {
+    if (window.umami && typeof window.umami.track === "function") {
+      window.umami.track(eventName, data);
+    }
+  } catch (_err) {
+    // Ignore blocked or unavailable analytics scripts.
+  }
+}
+
 async function startBuild() {
   if (state.building || !state.romInfo) {
     return;
@@ -341,6 +351,7 @@ async function startBuild() {
       state.building = false;
       refreshBuildButton();
       const err = msg.error || {};
+      trackAnalyticsEvent("vpk_build_error", { code: err.code || "unknown" });
       showError("err_build_failed_title", err.message || "Build failed.", err.hint || "");
       return;
     }
@@ -370,6 +381,11 @@ async function startBuild() {
 
       els.resultPanel.hidden = false;
       els.downloadBtn.hidden = false;
+      trackAnalyticsEvent("vpk_built", {
+        language: (res.language || state.romInfo.language || "en").toUpperCase(),
+        followers: Boolean(res.followers && res.followers.sprites > 0),
+        version: (state.manifest && state.manifest.version) || "custom"
+      });
       triggerBlobDownload(state.builtBlobUrl, state.builtFilename);
     }
   };
@@ -383,6 +399,11 @@ async function startBuild() {
       ""
     );
   };
+
+  trackAnalyticsEvent("vpk_build_start", {
+    language: (state.romInfo.language || "en").toUpperCase(),
+    followers: Boolean(els.optFollowers.checked)
+  });
 
   worker.postMessage(
     {
