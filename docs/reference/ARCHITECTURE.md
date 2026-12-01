@@ -1,7 +1,7 @@
 # Architecture
 
 Type: reference · Audience: developers · Status: current
-Verified against: `55868979`
+Verified against: `72713b86`
 
 How the port is put together and what happens in one frame. Thread rules are in
 [THREADS.md](THREADS.md), the GPU passes in [RENDERING.md](RENDERING.md).
@@ -119,6 +119,7 @@ computes from the field callbacks, the shop's buy menu and `BattleMainCB2`.
 | User interface | `src/platform/ui/` | [VITA_UI.md](VITA_UI.md) |
 | Build and packaging | `CMakeLists.txt`, `build_vita.*`, `vita/` | [BUILD.md](../guides/BUILD.md) |
 | Data files | `assets/`, `tools/ui2/`, `tools/ui_gen/gen_intro_margins.py` | [ASSETS.md](ASSETS.md) |
+| Externalized game data (`PORT_EXTERNAL_ASSETS`) and Web VPK Builder | `src/platform/vita/vita_{data,bundles,maps,assets}.c`, `tools/vita_pak/`, `builder/`, `web/`, `.github/workflows/pages.yml` | [WEB_BUILDER.md](WEB_BUILDER.md) |
 | Logs, telemetry, crash dumps | `src/platform/vita/vita_perf.c`, `src/platform/vita/vita_platform.c` | [DEBUGGING.md](../guides/DEBUGGING.md) |
 
 ## Runtime files

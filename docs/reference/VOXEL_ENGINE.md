@@ -1,7 +1,7 @@
 # Voxel engine
 
 Type: reference · Audience: developers · Status: current
-Verified against: `55868979`
+Verified against: `72713b86`
 
 The 3D overworld ("diorama") is drawn from the live GBA map state: the game still runs its
 2D field logic, and `src/platform/voxel/` turns the current map and its neighbours into 3D
@@ -64,8 +64,10 @@ Emerald 3DS (see [NOTICE.md](../../NOTICE.md)); the GPU code is written for vita
   so neighbouring maps with other tilesets keep their textures. A slot used by a chunk on screen
   is marked used every frame, so the LRU never recomposes it for another tileset while visible.
 - When the current map changes during play (a crossing), its slot is extended over several frames
-  (`AtlasExtend_*`, `VOXEL_ATLAS_EXTEND_BUDGET_MS` a frame): the slot keeps serving meanwhile, since an extension keeps
-  every metatile where it was, and its tile animation waits until the end. Warps extend at once.
+  (`AtlasExtend_*`, `VOXEL_ATLAS_EXTEND_BUDGET_MS` a frame) via scratch staging so the slot keeps
+  serving cleanly meanwhile, since an extension keeps every metatile where it was, and its tile
+  animation waits until the end. Warps extend at once. Compose or GL upload failures are counted
+  under `VITA_PERF_C_ATLAS_FAILURES` and leave the slot intact for retry.
 - Animated tiles (water, flowers, shores) are re-read from BG VRAM and the dirty rows of
   the active slot and visible same-primary neighbours are written directly (`WriteAtlasRowsDirect`)
   on the same frame so animations stay synchronised across map borders (`sSlotPendingPrimary`

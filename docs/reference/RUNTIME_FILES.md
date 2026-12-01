@@ -1,7 +1,7 @@
 # Runtime files
 
 Type: reference · Audience: players and developers · Status: current
-Verified against: `55868979`
+Verified against: `72713b86`
 
 What the game reads from the VPK and reads or writes on the memory card.
 

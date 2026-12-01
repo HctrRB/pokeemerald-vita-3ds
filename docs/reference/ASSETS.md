@@ -1,7 +1,7 @@
 # Assets
 
 Type: reference · Audience: developers · Status: current
-Verified against: `55868979`
+Verified against: `72713b86`
 
 Three kinds of data end up in the VPK.
 
@@ -22,9 +22,9 @@ git-ignored.
 With `PORT_EXTERNAL_ASSETS` enabled in `CMakeLists.txt`, the game data is not embedded in `eboot.bin`:
 
 - A reference link (`pokeemerald_image`) keeps all game `.rodata` and relocations intact so Python tools under `tools/vita_pak/` can extract `.vita_gamedata` (`gen_gamedata_bundle.py`), scripts (`gen_script_bundle.py`), songs (`gen_sound_bundle.py`), map layouts (`gen_map_data.py`), and an `INCBIN` stub index (`gen_asset_table.py`).
-- `eboot.bin` reserves `.vita_gamedata`, `.vita_scripts`, and `.vita_songs` as NOLOAD BSS and replaces externalized `INCBIN` assets with 4-byte stubs (`Port_ResolveAssetPointer`, `VitaAssets_Init`). Code consuming externalized `INCBIN` symbols resolves stubs before pointer arithmetic or size checks: `DmaCopyLarge` resolves via `DmaCopyLarge_ResolveSrc` before advancing blocks, multi-row palettes use `LoadPaletteWithOffset` / `Port_ResolveAssetPointerSized` / `Port_GetAssetSizeExact` (`CopyPaletteIntoBufferUnfaded`, `Task_NewGameBirchSpeech_FadePlatformIn`, `Task_NewGameBirchSpeech_FadePlatformOut`, `Menu_GetStdPal`), unused fallback table slots stay inside stub bounds (`gMonIconPaletteTable`), and `InitFlowerFrames` resolves flower tiles via `Port_ResolveAssetPointer`.
+- `eboot.bin` reserves `.vita_gamedata`, `.vita_scripts`, and `.vita_songs` as NOLOAD BSS and replaces externalized `INCBIN` assets with small stubs (`Port_ResolveAssetPointer`, `Port_IsAssetStub`, `VitaAssets_Init`). Code consuming externalized `INCBIN` symbols resolves stubs before pointer arithmetic or size checks: `DmaCopyLarge` resolves via `DmaCopyLarge_ResolveSrc` before advancing blocks, multi-row palettes use `LoadPaletteWithOffset` / `Port_ResolveAssetPointerSized` / `Port_GetAssetSizeExact` (`CopyPaletteIntoBufferUnfaded`, `Task_NewGameBirchSpeech_FadePlatformIn`, `Task_NewGameBirchSpeech_FadePlatformOut`, `Menu_GetStdPal`), unused fallback table slots stay inside stub bounds (`gMonIconPaletteTable`), `InitFlowerFrames` and `InitAshGrassTexel` resolve tiles via `Port_ResolveAssetPointer`, and `PortDoor_Get` resolves `sPortDoor.gfx->tiles` before adding `sPortDoor.offset` while validating against `Port_GetAssetSizeExact` on the raw stub pointer.
 - All extracted game payloads and `data/` / `graphics/` assets are packed into `emeraldvita.pak` (`tools/vita_pak/pak.py`, `VITA_PAK_MAGIC`), validated at boot against `engine/abi.bin` (`VitaData_Init`, `VitaBundles_Init`, `VitaMaps_Init`).
-- For the clean web VPK builder (`builder/pokeemerald_vita_builder/`), `tools/vita_pak/gen_recipe.py` encodes every entry of `emeraldvita.pak` as ROM byte/remap/LZ77 operations in `emeraldvita.recipe`, `tools/vita_pak/voxel_precompile.py` precompiles the voxel and intro binaries into ROM-backed bytecode programs, `strip_ui_atlas` zeroes the GBA UI sprites into `ui2/ui_atlas_clean.bin`, `tools/vita_pak/build_web_payload.py` packages `EmeraldVita-WebPayload.zip` and `web-manifest.json`, and `tools/vita_pak/release_audit.py` verifies that zero game bytes leak into the payload.
+- For the clean web VPK builder (`builder/pokeemerald_vita_builder/`, see [WEB_BUILDER.md](WEB_BUILDER.md)), `tools/vita_pak/gen_recipe.py` encodes every entry of `emeraldvita.pak` as ROM byte/remap/LZ77 operations in `emeraldvita.recipe`, `tools/vita_pak/voxel_precompile.py` precompiles the voxel and intro binaries into ROM-backed bytecode programs, `strip_ui_atlas` zeroes the GBA UI sprites into `ui2/ui_atlas_clean.bin`, `tools/vita_pak/build_web_payload.py` packages `EmeraldVita-WebPayload.zip` and `web-manifest.json`, and `tools/vita_pak/release_audit.py` verifies that zero game bytes leak into the payload.
 
 ## 2. Port data (`assets/`)
 

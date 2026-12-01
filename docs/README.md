@@ -1,7 +1,7 @@
 # Documentation
 
 Type: index · Audience: everyone · Status: current
-Verified against: `55868979`
+Verified against: `72713b86`
 
 Start with [reference/ARCHITECTURE.md](reference/ARCHITECTURE.md), then read the document for the
 area you are changing. Contribution rules are in [../CONTRIBUTING.md](../CONTRIBUTING.md).
@@ -27,6 +27,7 @@ area you are changing. Contribution rules are in [../CONTRIBUTING.md](../CONTRIB
 | [reference/VITA_UI.md](reference/VITA_UI.md) | The native 16:9 touch interface (`src/platform/ui/`), its menu themes, battle HUD, and the Vita features behind it |
 | [reference/SCENES_16_9.md](reference/SCENES_16_9.md) | How GBA screens fill 960×544 |
 | [reference/ASSETS.md](reference/ASSETS.md) | Where every data file comes from and how it is generated |
+| [reference/WEB_BUILDER.md](reference/WEB_BUILDER.md) | Externalized game data (`PORT_EXTERNAL_ASSETS`), clean web payload packaging, browser Pyodide VPK builder and Pages deployment |
 | [reference/RUNTIME_FILES.md](reference/RUNTIME_FILES.md) | Files the game reads and writes on the memory card, and which build writes them |
 
 The design mocks of the new UI are in [../design/stitch/](../design/stitch/README.md).

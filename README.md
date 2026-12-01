@@ -24,11 +24,12 @@ The full list is under [Features](#features).
 
 > **Legal notice.** Pokémon and Pokémon Emerald are © Nintendo, Creatures Inc. and GAME FREAK inc.
 > This project is not affiliated with or endorsed by them. This repository does not contain the
-> game's graphics, sounds or binary data, nor any ROM: to build, you check a dump of **your own
-> cartridge** and the game files are downloaded from the public decompilation
-> ([docs/guides/BUILD_YOUR_OWN.md](docs/guides/BUILD_YOUR_OWN.md)). Like every decompilation, the tree still
-> holds the game's code and text in decompiled form. A built VPK contains Nintendo's data:
-> **do not distribute builds**.
+> game's graphics, sounds or binary data, nor any ROM: you build your own VPK from a dump of
+> **your own cartridge** either directly in the browser with the
+> [Web VPK Builder](https://hctrrb.github.io/pokeemerald-vita-3ds/) (100% client-side, nothing
+> uploaded) or from source on Windows ([docs/guides/BUILD_YOUR_OWN.md](docs/guides/BUILD_YOUR_OWN.md)).
+> Like every decompilation, the tree still holds the game's code and text in decompiled form. A
+> built VPK contains Nintendo's data: **do not distribute builds**.
 
 ## Screenshots
 
@@ -206,11 +207,28 @@ docs/                                documentation: guides (docs/guides) and ref
 ## Build your own VPK
 
 No builds are distributed: you make your own from your Pokémon Emerald cartridge. Full guide,
-with every command and the common errors: [docs/guides/BUILD_YOUR_OWN.md](docs/guides/BUILD_YOUR_OWN.md)
+with both methods and common errors: [docs/guides/BUILD_YOUR_OWN.md](docs/guides/BUILD_YOUR_OWN.md)
 (en español: [docs/guides/BUILD_YOUR_OWN.es.md](docs/guides/BUILD_YOUR_OWN.es.md)).
 
-You need a Windows 10/11 PC, your Pokémon Emerald dump (`.gba`, any language, 16 MB) and a
-PS Vita with HENkaku or Ensō. Nothing else has to be installed by hand:
+### Option A: Online Web VPK Builder (recommended, any OS)
+
+Build directly in your browser at **[hctrrb.github.io/pokeemerald-vita-3ds](https://hctrrb.github.io/pokeemerald-vita-3ds/)**
+— no VitaSDK, vitaGL, MSYS2 or Python installation required:
+
+1. Open the [Web VPK Builder](https://hctrrb.github.io/pokeemerald-vita-3ds/) and select your clean
+   Pokémon Emerald `.gba` dump (English `BPEE` or Spanish `BPES`, 16 MB). The ROM stays 100% local
+   in your browser and is never uploaded.
+2. Click **Build VPK**. Pyodide (Python in WebAssembly) reconstructs `emeraldvita.pak`, voxel
+   world assets, native UI sprites and optional HGSS followers from your ROM and packages
+   `pokeemerald.vpk` locally for download.
+3. **Install `pokeemerald.vpk`** on your PS Vita with VitaShell (*Enable unsafe homebrew* on in
+   HENkaku settings). The game appears as **Emerald Vita** (title ID `PKEM00001`); saves and
+   settings live in `ux0:data/POKEVITA/`. It needs the shader compiler `ur0:data/libshacccg.suprx`:
+   if you do not have it, run [ShaRKBR33D](https://github.com/Rinnegatamante/ShaRKBR33D) once.
+
+### Option B: Build from source (Windows)
+
+If you want to compile from source on Windows 10/11 (requires ~5 GB free and your 16 MB `.gba` dump):
 
 1. **Get the repository** (`git clone`, or *Code > Download ZIP*) into a folder with no spaces
    or accents in its path and not synced by OneDrive, e.g. `C:\Emerald\pokeemerald-vita-3ds`.
@@ -218,16 +236,13 @@ PS Vita with HENkaku or Ensō. Nothing else has to be installed by hand:
    opens (or run `powershell.exe -ExecutionPolicy Bypass -File .\build_all.ps1 -Rom <file>`).
    It installs what is missing ([MSYS2](https://www.msys2.org) in `C:\msys64`, its packages,
    [VitaSDK](https://vitasdk.org) with vitaGL and SDL2), checks your dump, downloads the game
-   files and checks each one against [tools/assets/manifest.txt](tools/assets/manifest.txt) (nothing is copied from
-   the ROM), and builds everything. The first run takes 20–40 minutes.
-3. **Install `EmeraldVita.vpk`** with VitaShell (*Enable unsafe homebrew* on in HENkaku
-   settings). The game appears as **Emerald Vita** (title ID `PKEM00001`); saves and settings
-   live in `ux0:data/POKEVITA/`. It needs the shader compiler `ur0:data/libshacccg.suprx`: if
-   you do not have it, run [ShaRKBR33D](https://github.com/Rinnegatamante/ShaRKBR33D) once.
+   files and checks each one against [tools/assets/manifest.txt](tools/assets/manifest.txt), and
+   builds `EmeraldVita.vpk`. The first run takes 20–40 minutes.
+3. **Install `EmeraldVita.vpk`** with VitaShell as in Option A.
 
-To update: `git pull` and run `build_all.bat` again (the ROM is only asked for the first time;
-game files a new version needs are downloaded by themselves). The manual steps are in the guide
-and in [docs/guides/BUILD.md](docs/guides/BUILD.md).
+To update a source build: `git pull` and run `build_all.bat` again. Developer build steps and
+web-payload packaging are in [docs/guides/BUILD.md](docs/guides/BUILD.md) and
+[docs/reference/WEB_BUILDER.md](docs/reference/WEB_BUILDER.md).
 
 Do not share the VPK or the downloaded files: they contain Nintendo's game data.
 
@@ -262,6 +277,7 @@ Buttons can be remapped in Options. Settings and saves live in `ux0:data/POKEVIT
 | [docs/reference/VOXEL_ENGINE.md](docs/reference/VOXEL_ENGINE.md) | The 3D overworld |
 | [docs/reference/SCENES_16_9.md](docs/reference/SCENES_16_9.md) | How GBA screens fill 16:9 |
 | [docs/reference/ASSETS.md](docs/reference/ASSETS.md) | Where every data file comes from |
+| [docs/reference/WEB_BUILDER.md](docs/reference/WEB_BUILDER.md) | Externalized game data (`PORT_EXTERNAL_ASSETS`), clean payload packaging and browser Pyodide VPK builder |
 | [docs/reference/RUNTIME_FILES.md](docs/reference/RUNTIME_FILES.md) | Files the game reads and writes on the memory card |
 | [design/stitch/README.md](design/stitch/README.md) | Design mocks of the new UI (Spanish) |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Code standards and workflow |

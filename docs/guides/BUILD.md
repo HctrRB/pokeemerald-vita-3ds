@@ -1,7 +1,7 @@
 # Building
 
 Type: guide · Audience: developers · Status: current
-Verified against: `55868979`
+Verified against: `72713b86`
 
 `build_all.ps1` (Windows) or `./build_all.sh` (in MSYS2) installs everything below and runs every
 step; users should follow [BUILD_YOUR_OWN.md](BUILD_YOUR_OWN.md). This page is the detail behind
@@ -74,6 +74,7 @@ another checkout path; for a clean rebuild delete `build-vita/`.
 | `VITA_TELEMETRY` | OFF | Write `perf_frames.csv`, `perf_summary.txt` and `ui_stall.log` to `ux0:data/POKEVITA/` |
 | `VITA_GPU_PROBE` | OFF | Measuring build: telemetry plus GPU time per render target and the automatic bench ([DEBUGGING.md](DEBUGGING.md)). `build_vita.ps1 -Probe` builds it in `build-vita-probe/` |
 | `VITA_DRAW_SELFCHECK` | OFF | Testing: compare parallel and sequential drawing periodically |
+| `VITA_ROM_AUDIO` | OFF | Extract authentic GBA ROM samples for `DirectSoundWaveData` instead of HQ samples (`build_vita.ps1 -RomAudio -Rom <dump>`) |
 | `VITA_LOCALE` | `en` | Language of the build, a code of `tools/locales/languages.json`: sets `GAME_LANGUAGE` and the units and, for any other language, packs its UI catalog (`ui2/locale.bin`) and an atlas with its letters. `build_vita.ps1 -Locale <code>` builds it in `build-vita-<code>/`; a language whose game text comes from its official ROM also takes `-Rom <file>`, and is compiled from a staging tree made by `tools/locales/localize.py` ([ADDING_A_LANGUAGE.md](ADDING_A_LANGUAGE.md)). `build_all` picks it from the cartridge's game code |
 | `VITA_DOC_CHECK` | ON | Run the documentation check; a staged (translated) build turns it off, since its tree is not the git checkout |
 
@@ -119,6 +120,28 @@ another checkout path; for a clean rebuild delete `build-vita/`.
 
 Title ID `PKEM00001`. LiveArea PNGs must be 8-bit indexed; `vita/make_livearea.sh` converts
 full-colour art (needs `mingw-w64-x86_64-imagemagick`).
+
+## Packaging the Web Builder payload
+
+After building both English (`build-vita/`) and Spanish (`build-vita-es/`) VPKs, generate the clean
+`dist/` payload and verify zero ROM byte leaks and native VPK parity (architecture details in
+[WEB_BUILDER.md](../reference/WEB_BUILDER.md)):
+
+```powershell
+# 1. Recipes and zero-non-ROM-texel voxel bytecode (EN and ES)
+python tools/vita_pak/gen_recipe.py --build-dir build-vita --rom "<en.gba>" --out build-vita/emeraldvita.recipe
+python tools/vita_pak/voxel_precompile.py --recipe build-vita/emeraldvita.recipe --rom "<en.gba>"
+python tools/vita_pak/gen_recipe.py --build-dir build-vita-es --rom "<es.gba>" --out build-vita-es/emeraldvita.recipe
+python tools/vita_pak/voxel_precompile.py --recipe build-vita-es/emeraldvita.recipe --rom "<es.gba>" --voxel-dir build-vita-es/voxel
+
+# 2. Package EmeraldVita-WebPayload.zip + web-manifest.json and run strict ROM-leak audit
+python tools/vita_pak/build_web_payload.py --en-build build-vita --es-build build-vita-es --out-dir dist
+python tools/vita_pak/release_audit.py --zip dist/EmeraldVita-WebPayload.zip --web-payload --rom "<en.gba>" --rom "<es.gba>" --strict
+
+# 3. Run unit, web contract and EN/ES native parity tests, or preview locally
+python -m unittest discover -s builder/tests -v
+python tools/vita_pak/serve_web.py --host 127.0.0.1 --port 8080
+```
 
 ## Installing and testing
 

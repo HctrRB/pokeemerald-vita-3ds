@@ -1,7 +1,7 @@
 # User interface
 
 Type: reference · Audience: developers · Status: current
-Verified against: `55868979`
+Verified against: `72713b86`
 
 The port's menus, dialogue boxes, battle HUD and the scenes it replaces are the new UI
 (`src/platform/ui/`), drawn natively over the 3D world, with six menu themes (GBA by default). It is the only

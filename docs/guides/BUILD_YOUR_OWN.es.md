@@ -1,7 +1,7 @@
 # Compila tu propia VPK
 
 Type: guide · Audience: players · Status: current
-Verified against: `55868979` · In English: [BUILD_YOUR_OWN.md](BUILD_YOUR_OWN.md)
+Verified against: `72713b86` · In English: [BUILD_YOUR_OWN.md](BUILD_YOUR_OWN.md)
 
 > **En desarrollo y en pruebas.** Por favor, reporta los errores que encuentres (ver el final de esta guía).
 
@@ -22,6 +22,22 @@ distribuyen VPK compiladas. Tú haces tu propia VPK a partir de tu copia del jue
 No compartas la VPK ni los archivos descargados: contienen datos del juego de Nintendo.
 
 Versión en inglés: [BUILD_YOUR_OWN.md](BUILD_YOUR_OWN.md).
+
+## Opción 1: Builder Web Online (recomendado)
+
+Puedes generar tu VPK directamente desde cualquier navegador moderno (PC o móvil) en
+**[hctrrb.github.io/pokeemerald-vita-3ds](https://hctrrb.github.io/pokeemerald-vita-3ds/)** sin
+instalar nada (no necesitas VitaSDK, vitaGL, MSYS2 ni Python):
+
+1. Abre el [Web VPK Builder](https://hctrrb.github.io/pokeemerald-vita-3ds/) y selecciona tu volcado
+   limpio de 16 MB de Pokémon Esmeralda `.gba` (inglés `BPEE` o español `BPES`). Tu ROM se procesa
+   100 % en local dentro de tu navegador mediante WebAssembly y nunca se sube a ningún servidor.
+2. Pulsa **Build VPK**. El builder valida el paquete limpio alojado `EmeraldVita-WebPayload.zip`,
+   reconstruye los datos del juego, los assets voxel 3D, los sprites de la interfaz nativa y los
+   seguidores HGSS opcionales desde tu ROM, y descarga `pokeemerald.vpk`.
+3. Instala `pokeemerald.vpk` en tu PS Vita siguiendo el paso 3 de abajo.
+
+Si prefieres compilar desde el código fuente en Windows, sigue los pasos de abajo.
 
 ## Qué necesitas
 
