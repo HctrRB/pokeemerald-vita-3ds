@@ -1397,7 +1397,7 @@ void RemoveObjectEventByLocalIdAndMap(u8 localId, u8 mapNum, u8 mapGroup)
 
 static void RemoveObjectEventInternal(struct ObjectEvent *objectEvent)
 {
-    struct SpriteFrameImage image;
+    struct SpriteFrameImage image = {0};
     image.size = GetObjectEventGraphicsInfo(objectEvent->graphicsId)->size;
     gSprites[objectEvent->spriteId].images = &image;
     DestroySprite(&gSprites[objectEvent->spriteId]);
@@ -1480,7 +1480,7 @@ static u8 TrySpawnObjectEventTemplate(const struct ObjectEventTemplate *objectEv
 {
     u8 objectEventId;
     struct SpriteTemplate spriteTemplate;
-    struct SpriteFrameImage spriteFrameImage;
+    struct SpriteFrameImage spriteFrameImage = {0};
     const struct ObjectEventGraphicsInfo *graphicsInfo;
     const struct SubspriteTable *subspriteTables = NULL;
 
@@ -1902,7 +1902,7 @@ static void SpawnObjectEventOnReturnToField(u8 objectEventId, s16 x, s16 y)
     struct Sprite *sprite;
     struct ObjectEvent *objectEvent;
     struct SpriteTemplate spriteTemplate;
-    struct SpriteFrameImage spriteFrameImage;
+    struct SpriteFrameImage spriteFrameImage = {0};
     const struct SubspriteTable *subspriteTables;
     const struct ObjectEventGraphicsInfo *graphicsInfo;
 

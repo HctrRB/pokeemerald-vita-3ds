@@ -9,9 +9,14 @@ What the game reads from the VPK and reads or writes on the memory card.
 
 | Path | Read by | Content |
 |---|---|---|
+| `eboot.bin` | System loader | Executable (ELF + Core 0/1/2 runtime; externalized sections reserved as NOLOAD) |
+| `emeraldvita.pak` | `src/platform/vita/vita_data.c` (`VitaPakFormat_OpenPath`) | `VITA_PAK_MAGIC` data pack (`gamedata/gamedata.bin`, `scripts/scripts.bin`, `sound/songs.bin`, `maps/layouts.bin`, `data/**`, `graphics/**`) |
+| `engine/abi.bin` | `src/platform/vita/vita_data.c` | 32-bit FNV-1a ABI digest checked against `emeraldvita.pak` at boot |
+| `assets/asset_index.bin` | `src/platform/vita/vita_assets.c` | Externalized `INCBIN` stub index and multi-part path table |
+| `gamedata/gamedata.rel`, `scripts/scripts.rel`, `sound/songs.rel` | `src/platform/vita/vita_data.c` (`VitaData_LoadBundle`) | ASLR relocation tables for the three loaded bundles |
 | `voxel/` | `src/platform/voxel/` | Voxel world data ([ASSETS.md](ASSETS.md)) |
 | `ui/` | `src/platform/vita/vita_stage.c` | Intro leaves margins |
-| `ui2/` | `src/platform/ui/ui_assets.c` | The new UI's fixed atlas |
+| `ui2/` | `src/platform/ui/ui_assets.c` | The new UI's fixed atlas (and `ui2/locale.bin` on non-English builds) |
 | `followers/followers.pak` | `src/follower_mon.c` (`vita_pak.c`) | Follower sprites and messages (PKF1 container) |
 
 ## On the memory card (`ux0:data/POKEVITA/`)
@@ -21,6 +26,7 @@ What the game reads from the VPK and reads or writes on the memory card.
 | `saves/pokeemerald*.sav` | `sdl2.c` | Always | Saves, 128 KB GBA flash layout; slot 1–3 (`VitaControls_GetSavePath`) |
 | `pokeemerald.cfg` | `sdl2.c` `StoreConfigFile` | Always | Platform settings (filter, buttons, 3D on/off, framerate…) |
 | `settings.txt` | `src/platform/vita/vita_extras.c` | Always | Extras, graphics and voxel options (`VitaExtras_GetFast`) |
+| `emeraldvita.pak` | — (read by `vita_data.c`) | Read only | Checked right after `app0:emeraldvita.pak` when testing/installing a pack externally |
 | `followers/followers.pak` | — (read by `vita_pak.c`) | Read only | Looked for after `app0:`, so a pack can be installed without rebuilding the VPK |
 | `thread_violations.log` | `src/platform/vita/vita_game_thread.c` | Only on a violation | Game state changed off the game thread, with the caller's address ([../guides/DEBUGGING.md](../guides/DEBUGGING.md)) |
 | `debug.log` | `VITA_LOG` | Builds with `VITA_LOGGING` | Boot and error log |

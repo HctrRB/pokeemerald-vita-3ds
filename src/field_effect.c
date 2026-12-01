@@ -2759,10 +2759,19 @@ static void LoadFieldMoveOutdoorStreaksTilemap(u16 offs)
 {
     u16 i;
     u16 *dest;
+    const u16 *tilemap = sFieldMoveStreaksOutdoors_Tilemap;
+#ifdef PORT_EXTERNAL_ASSETS
+    u32 byteSize = Port_GetAssetSizeExact(tilemap);
+    u32 count = byteSize / sizeof(u16);
+    tilemap = Port_ResolveAssetPointerSized(tilemap, byteSize);
+    dest = (u16 *)(VRAM + count + offs);
+    for (i = 0; i < count; i++, dest++)
+#else
     dest = (u16 *)(VRAM + ARRAY_COUNT(sFieldMoveStreaksOutdoors_Tilemap) + offs);
     for (i = 0; i < ARRAY_COUNT(sFieldMoveStreaksOutdoors_Tilemap); i++, dest++)
+#endif
     {
-        *dest = sFieldMoveStreaksOutdoors_Tilemap[i] | 0xF000;
+        *dest = tilemap[i] | 0xF000;
     }
 }
 
@@ -2893,6 +2902,10 @@ static bool8 SlideIndoorBannerOnscreen(struct Task *task)
     u16 srcOffs;
     u16 dstOffs;
     u16 *dest;
+    const u16 *tilemap = sFieldMoveStreaksIndoors_Tilemap;
+#ifdef PORT_EXTERNAL_ASSETS
+    tilemap = Port_ResolveAssetPointer(tilemap);
+#endif
 
     if (task->tBgOffset >= 32)
         return TRUE;
@@ -2905,10 +2918,10 @@ static bool8 SlideIndoorBannerOnscreen(struct Task *task)
         dest = (u16 *)(VRAM + 0x140 + (u16)task->data[12]);
         for (i = 0; i < 10; i++)
         {
-            dest[dstOffs + i * 32] = sFieldMoveStreaksIndoors_Tilemap[srcOffs + i * 32];
+            dest[dstOffs + i * 32] = tilemap[srcOffs + i * 32];
             dest[dstOffs + i * 32] |= 0xf000;
 
-            dest[((dstOffs + 1) & 0x1f) + i * 32] = sFieldMoveStreaksIndoors_Tilemap[((srcOffs + 1) & 0x1f) + i * 32] | 0xf000;
+            dest[((dstOffs + 1) & 0x1f) + i * 32] = tilemap[((srcOffs + 1) & 0x1f) + i * 32] | 0xf000;
             dest[((dstOffs + 1) & 0x1f) + i * 32] |= 0xf000;
         }
         task->tBgOffset += 2;
@@ -3124,6 +3137,19 @@ u8 FldEff_RayquazaSpotlight(void)
             ((u16 *)(BG_SCREEN_ADDR(31)))[i * 32 + j] = 0xBFF4 + i * 6 + j + 1;
         }
     }
+#ifdef PORT_EXTERNAL_ASSETS
+    {
+        const u8 *spotlightGfx = (const u8 *)Port_ResolveAssetPointer(sSpotlight_Gfx);
+        for (k = 0; k < 90; k++)
+        {
+            for (i = 0; i < 8; i++)
+            {
+                *(u16 *)(BG_CHAR_ADDR(2) + (k + 1) * 32 + i * 4) = (spotlightGfx[k * 32 + i * 4 + 1] << 8) + spotlightGfx[k * 32 + i * 4];
+                *(u16 *)(BG_CHAR_ADDR(2) + (k + 1) * 32 + i * 4 + 2) = (spotlightGfx[k * 32 + i * 4 + 3] << 8) + spotlightGfx[k * 32 + i * 4 + 2];
+            }
+        }
+    }
+#else
     for (k = 0; k < 90; k++)
     {
         for (i = 0; i < 8; i++)
@@ -3132,6 +3158,7 @@ u8 FldEff_RayquazaSpotlight(void)
             *(u16 *)(BG_CHAR_ADDR(2) + (k + 1) * 32 + i * 4 + 2) = (sSpotlight_Gfx[k * 32 + i * 4 + 3] << 8) + sSpotlight_Gfx[k * 32 + i * 4 + 2];
         }
     }
+#endif
     return spriteId;
 }
 

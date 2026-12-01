@@ -163,6 +163,7 @@ static const struct CompressedSpriteSheet sPokenavOptionsSpriteSheets[] =
     }
 };
 
+#ifndef PORT_EXTERNAL_ASSETS
 static const struct SpritePalette sPokenavOptionsSpritePalettes[] =
 {
     {&gPokenavOptions_Pal[0x00], PALTAG_OPTIONS_DEFAULT},
@@ -173,6 +174,7 @@ static const struct SpritePalette sPokenavOptionsSpritePalettes[] =
     {sMatchCallBlueLightPal, PALTAG_BLUE_LIGHT},
     {}
 };
+#endif
 
 // Tile number, palette tag offset
 static const u16 sOptionsLabelGfx_RegionMap[] = {0x000, PALTAG_OPTIONS_DEFAULT - PALTAG_OPTIONS_START};
@@ -797,7 +799,24 @@ static void LoadPokenavOptionPalettes(void)
 
     for (i = 0; i < ARRAY_COUNT(sPokenavOptionsSpriteSheets); i++)
         LoadCompressedSpriteSheet(&sPokenavOptionsSpriteSheets[i]);
+#ifdef PORT_EXTERNAL_ASSETS
+    {
+        const u16 *pals = (const u16 *)Port_ResolveAssetPointerSized(gPokenavOptions_Pal, 0xA0);
+        const struct SpritePalette spritePals[] =
+        {
+            {&pals[0x00], PALTAG_OPTIONS_DEFAULT},
+            {&pals[0x10], PALTAG_OPTIONS_BLUE},
+            {&pals[0x20], PALTAG_OPTIONS_PINK},
+            {&pals[0x30], PALTAG_OPTIONS_BEIGE},
+            {&pals[0x40], PALTAG_OPTIONS_RED},
+            {sMatchCallBlueLightPal, PALTAG_BLUE_LIGHT},
+            {}
+        };
+        Pokenav_AllocAndLoadPalettes(spritePals);
+    }
+#else
     Pokenav_AllocAndLoadPalettes(sPokenavOptionsSpritePalettes);
+#endif
 }
 
 static void FreeAndDestroyMainMenuSprites(void)
@@ -1266,20 +1285,36 @@ static void Task_MoveBgDots(u8 taskId)
 static void CreateBgDotPurplePalTask(void)
 {
     u8 taskId = CreateTask(Task_UpdateBgDotsPalette, 3);
+#ifdef PORT_EXTERNAL_ASSETS
+    const u16 *dotsPal = (const u16 *)Port_ResolveAssetPointer(sPokenavBgDotsPal);
+    SetWordTaskArg(taskId, 1, (uintptr_t)(dotsPal + 1));
+    SetWordTaskArg(taskId, 3, (uintptr_t)(dotsPal + 7));
+#else
     SetWordTaskArg(taskId, 1, (uintptr_t)(sPokenavBgDotsPal + 1));
     SetWordTaskArg(taskId, 3, (uintptr_t)(sPokenavBgDotsPal + 7));
+#endif
 }
 
 static void ChangeBgDotsColorToPurple(void)
 {
+#ifdef PORT_EXTERNAL_ASSETS
+    CopyPaletteIntoBufferUnfaded((const u16 *)Port_ResolveAssetPointer(sPokenavBgDotsPal) + 7, BG_PLTT_ID(3) + 1, PLTT_SIZEOF(2));
+#else
     CopyPaletteIntoBufferUnfaded(sPokenavBgDotsPal + 7, BG_PLTT_ID(3) + 1, PLTT_SIZEOF(2));
+#endif
 }
 
 static void CreateBgDotLightBluePalTask(void)
 {
     u8 taskId = CreateTask(Task_UpdateBgDotsPalette, 3);
+#ifdef PORT_EXTERNAL_ASSETS
+    const u16 *dotsPal = (const u16 *)Port_ResolveAssetPointer(sPokenavBgDotsPal);
+    SetWordTaskArg(taskId, 1, (uintptr_t)(dotsPal + 7));
+    SetWordTaskArg(taskId, 3, (uintptr_t)(dotsPal + 1));
+#else
     SetWordTaskArg(taskId, 1, (uintptr_t)(sPokenavBgDotsPal + 7));
     SetWordTaskArg(taskId, 3, (uintptr_t)(sPokenavBgDotsPal + 1));
+#endif
 }
 
 static bool32 IsTaskActive_UpdateBgDotsPalette(void)

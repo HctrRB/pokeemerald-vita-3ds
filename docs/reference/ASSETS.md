@@ -19,6 +19,12 @@ as extracted by pret. They are converted at build time; no ROM is read.
 Run by `make -f vita/assets.mk`, which reuses the decomp's `*_rules.mk` files. The outputs are
 git-ignored.
 
+With `PORT_EXTERNAL_ASSETS` enabled in `CMakeLists.txt`, the game data is not embedded in `eboot.bin`:
+
+- A reference link (`pokeemerald_image`) keeps all game `.rodata` and relocations intact so Python tools under `tools/vita_pak/` can extract `.vita_gamedata` (`gen_gamedata_bundle.py`), scripts (`gen_script_bundle.py`), songs (`gen_sound_bundle.py`), map layouts (`gen_map_data.py`), and an `INCBIN` stub index (`gen_asset_table.py`).
+- `eboot.bin` reserves `.vita_gamedata`, `.vita_scripts`, and `.vita_songs` as NOLOAD BSS and replaces externalized `INCBIN` assets with 4-byte stubs (`Port_ResolveAssetPointer`, `VitaAssets_Init`).
+- All extracted game payloads and `data/` / `graphics/` assets are packed into `emeraldvita.pak` (`tools/vita_pak/pak.py`, `VITA_PAK_MAGIC`), validated at boot against `engine/abi.bin` (`VitaData_Init`, `VitaBundles_Init`, `VitaMaps_Init`).
+
 ## 2. Port data (`assets/`)
 
 | File | Packed as | Read by | Format | Generator |

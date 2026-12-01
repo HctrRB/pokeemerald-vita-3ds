@@ -51,7 +51,18 @@ void CpuSet(const void *src, void *dst, u32 cnt)
         puts("Attempted to CpuSet to NULL\n");
         return;
     }
-    
+
+#ifdef PORT_EXTERNAL_ASSETS
+    if (!((cnt >> 24) & 1))
+    {
+        u32 maxBytes = ((cnt >> 26) & 1) ? ((cnt & 0x1FFFFFu) * 4u) : ((cnt & 0x1FFFFFu) * 2u);
+        if (Port_LoadAssetPointerToBufferSized(src, dst, maxBytes)
+         || Port_LoadAssetPointerToBuffer(src, dst, maxBytes))
+            return;
+    }
+    src = Port_ResolveAssetPointer(src);
+#endif
+
     int32_t count = cnt & 0x1FFFFF;
 
     const u8 *source = src;
@@ -116,7 +127,18 @@ void CpuFastSet(const void *src, void *dst, u32 cnt)
         puts("Attempted to CpuFastSet to NULL\n");
         return;
     }
-    
+
+#ifdef PORT_EXTERNAL_ASSETS
+    if (!((cnt >> 24) & 1))
+    {
+        u32 maxBytes = (cnt & 0x1FFFFFu) * 4u;
+        if (Port_LoadAssetPointerToBufferSized(src, dst, maxBytes)
+         || Port_LoadAssetPointerToBuffer(src, dst, maxBytes))
+            return;
+    }
+    src = Port_ResolveAssetPointer(src);
+#endif
+
     int32_t count = cnt & 0x1FFFFF;
 
     const u8 *source = src;
@@ -153,6 +175,11 @@ void CpuFastSet(const void *src, void *dst, u32 cnt)
 
 void LZ77UnCompVram(const u32 *src_, void *dest_)
 {
+#ifdef PORT_EXTERNAL_ASSETS
+    src_ = Port_ResolveAssetPointer(src_);
+    if (!Port_IsValidLz77Header(src_))
+        return;
+#endif
     const u8 *src = (const u8 *)src_;
     u8 *dest = (u8 *)dest_;
     int32_t destSize = (src[3] << 16) | (src[2] << 8) | src[1];
@@ -208,6 +235,11 @@ void LZ77UnCompWram(const u32 *src, void *dst)
 
 void RLUnCompWram(const u32 *src, void *dest)
 {
+#ifdef PORT_EXTERNAL_ASSETS
+    src = Port_ResolveAssetPointer(src);
+    if (src == NULL)
+        return;
+#endif
     int32_t remaining = CPUReadMemory(src) >> 8;
     int32_t padding = (4 - remaining) & 0x3;
     int32_t blockHeader;
@@ -252,6 +284,11 @@ void RLUnCompWram(const u32 *src, void *dest)
 
 void RLUnCompVram(const u32 *src, void *dest)
 {
+#ifdef PORT_EXTERNAL_ASSETS
+    src = Port_ResolveAssetPointer(src);
+    if (src == NULL)
+        return;
+#endif
     int32_t remaining = CPUReadMemory(src) >> 8;
     int32_t padding = (4 - remaining) & 0x3;
     int32_t blockHeader;

@@ -275,6 +275,16 @@ static const u8 sMonPicBg_Tilemap[]          = INCBIN_U8( "graphics/battle_front
 static const u16 sMonPicBg_Gfx[]             = INCBIN_U16("graphics/battle_frontier/factory_screen/mon_pic_bg.4bpp");
 static const u16 sMonPicBg_Pal[]             = INCBIN_U16("graphics/battle_frontier/factory_screen/mon_pic_bg.gbapal");
 
+#ifdef PORT_EXTERNAL_ASSETS
+#define MON_PIC_BG_GFX_SIZE 0x60
+#define FRONTIER_FACTORY_MENU_GFX_SIZE Port_GetAssetSizeExact(gFrontierFactoryMenu_Gfx)
+#define FADE_TEXT_COLOR     (((const u16 *)Port_ResolveAssetPointerSized(sInterface_Pal, 0x40))[5])
+#else
+#define MON_PIC_BG_GFX_SIZE (sizeof(sMonPicBg_Gfx))
+#define FRONTIER_FACTORY_MENU_GFX_SIZE (sizeof(gFrontierFactoryMenu_Gfx))
+#define FADE_TEXT_COLOR     (sPokeballGray_Pal[37])
+#endif
+
 static const struct SpriteSheet sSelect_SpriteSheets[] =
 {
     {sArrow_Gfx,              sizeof(sArrow_Gfx),              GFXTAG_ARROW},
@@ -1150,11 +1160,11 @@ static void CB2_InitSelectScreen(void)
         gMain.state++;
         break;
     case 1:
-        sSelectMenuTilesetBuffer = Alloc(sizeof(gFrontierFactoryMenu_Gfx));
+        sSelectMenuTilesetBuffer = Alloc(FRONTIER_FACTORY_MENU_GFX_SIZE);
 #ifdef BUGFIX
-        sSelectMonPicBgTilesetBuffer = AllocZeroed(sizeof(sMonPicBg_Gfx));
+        sSelectMonPicBgTilesetBuffer = AllocZeroed(MON_PIC_BG_GFX_SIZE);
 #else
-        sSelectMonPicBgTilesetBuffer = AllocZeroed(sizeof(gFrontierFactoryMenu_Gfx)); // Incorrect size
+        sSelectMonPicBgTilesetBuffer = AllocZeroed(FRONTIER_FACTORY_MENU_GFX_SIZE); // Incorrect size
 #endif
         sSelectMenuTilemapBuffer = Alloc(BG_SCREEN_SIZE);
         sSelectMonPicBgTilemapBuffer = AllocZeroed(BG_SCREEN_SIZE);
@@ -1181,10 +1191,10 @@ static void CB2_InitSelectScreen(void)
         ResetSpriteData();
         ResetTasks();
         FreeAllSpritePalettes();
-        CpuCopy16(gFrontierFactoryMenu_Gfx, sSelectMenuTilesetBuffer, sizeof(gFrontierFactoryMenu_Gfx));
-        CpuCopy16(sMonPicBg_Gfx, sSelectMonPicBgTilesetBuffer, sizeof(sMonPicBg_Gfx));
-        LoadBgTiles(1, sSelectMenuTilesetBuffer, sizeof(gFrontierFactoryMenu_Gfx), 0);
-        LoadBgTiles(3, sSelectMonPicBgTilesetBuffer, sizeof(sMonPicBg_Gfx), 0);
+        CpuCopy16(gFrontierFactoryMenu_Gfx, sSelectMenuTilesetBuffer, FRONTIER_FACTORY_MENU_GFX_SIZE);
+        CpuCopy16(sMonPicBg_Gfx, sSelectMonPicBgTilesetBuffer, MON_PIC_BG_GFX_SIZE);
+        LoadBgTiles(1, sSelectMenuTilesetBuffer, FRONTIER_FACTORY_MENU_GFX_SIZE, 0);
+        LoadBgTiles(3, sSelectMonPicBgTilesetBuffer, MON_PIC_BG_GFX_SIZE, 0);
         CpuCopy16(gFrontierFactoryMenu_Tilemap, sSelectMenuTilemapBuffer, BG_SCREEN_SIZE);
         LoadBgTilemap(1, sSelectMenuTilemapBuffer, BG_SCREEN_SIZE, 0);
         LoadPalette(gFrontierFactoryMenu_Pal, 0, 2 * PLTT_SIZE_4BPP);
@@ -3028,7 +3038,7 @@ static void Swap_Task_ScreenInfoTransitionOut(u8 taskId)
         gTasks[taskId].tState++;
         break;
     case 2:
-        BeginNormalPaletteFade(1 << PALNUM_FADE_TEXT, 0, 0, 16, sPokeballGray_Pal[37]);
+        BeginNormalPaletteFade(1 << PALNUM_FADE_TEXT, 0, 0, 16, FADE_TEXT_COLOR);
         gTasks[taskId].tState++;
         break;
     case 3:
@@ -3153,14 +3163,14 @@ static void Swap_Task_ScreenInfoTransitionIn(u8 taskId)
         if (gTasks[taskId].tSlideFinishedPkmn == TRUE
          && gTasks[taskId].tSlideFinishedCancel == TRUE)
         {
-            gPlttBufferFaded[BG_PLTT_ID(PALNUM_FADE_TEXT) + 2] = sPokeballGray_Pal[37];
+            gPlttBufferFaded[BG_PLTT_ID(PALNUM_FADE_TEXT) + 2] = FADE_TEXT_COLOR;
             Swap_PrintActionStrings();
             PutWindowTilemap(SWAP_WIN_ACTION_FADE);
             gTasks[taskId].tState++;
         }
         break;
     case 3:
-        BeginNormalPaletteFade(1 << PALNUM_FADE_TEXT, 0, 16, 0, sPokeballGray_Pal[37]);
+        BeginNormalPaletteFade(1 << PALNUM_FADE_TEXT, 0, 16, 0, FADE_TEXT_COLOR);
         gTasks[taskId].tState++;
         break;
     case 4:
@@ -3307,11 +3317,11 @@ static void CB2_InitSwapScreen(void)
         gMain.state++;
         break;
     case 1:
-        sSwapMenuTilesetBuffer = Alloc(sizeof(gFrontierFactoryMenu_Gfx));
+        sSwapMenuTilesetBuffer = Alloc(FRONTIER_FACTORY_MENU_GFX_SIZE);
 #ifdef BUGFIX
-        sSwapMonPicBgTilesetBuffer = AllocZeroed(sizeof(sMonPicBg_Gfx));
+        sSwapMonPicBgTilesetBuffer = AllocZeroed(MON_PIC_BG_GFX_SIZE);
 #else
-        sSwapMonPicBgTilesetBuffer = AllocZeroed(sizeof(gFrontierFactoryMenu_Gfx)); // Incorrect size
+        sSwapMonPicBgTilesetBuffer = AllocZeroed(FRONTIER_FACTORY_MENU_GFX_SIZE); // Incorrect size
 #endif
         sSwapMenuTilemapBuffer = Alloc(BG_SCREEN_SIZE);
         sSwapMonPicBgTilemapBuffer = AllocZeroed(BG_SCREEN_SIZE);
@@ -3339,10 +3349,10 @@ static void CB2_InitSwapScreen(void)
         ResetTasks();
         FreeAllSpritePalettes();
         ResetAllPicSprites();
-        CpuCopy16(gFrontierFactoryMenu_Gfx, sSwapMenuTilesetBuffer, sizeof(gFrontierFactoryMenu_Gfx));
-        CpuCopy16(sMonPicBg_Gfx, sSwapMonPicBgTilesetBuffer, sizeof(sMonPicBg_Gfx));
-        LoadBgTiles(1, sSwapMenuTilesetBuffer, sizeof(gFrontierFactoryMenu_Gfx), 0);
-        LoadBgTiles(3, sSwapMonPicBgTilesetBuffer, sizeof(sMonPicBg_Gfx), 0);
+        CpuCopy16(gFrontierFactoryMenu_Gfx, sSwapMenuTilesetBuffer, FRONTIER_FACTORY_MENU_GFX_SIZE);
+        CpuCopy16(sMonPicBg_Gfx, sSwapMonPicBgTilesetBuffer, MON_PIC_BG_GFX_SIZE);
+        LoadBgTiles(1, sSwapMenuTilesetBuffer, FRONTIER_FACTORY_MENU_GFX_SIZE, 0);
+        LoadBgTiles(3, sSwapMonPicBgTilesetBuffer, MON_PIC_BG_GFX_SIZE, 0);
         CpuCopy16(gFrontierFactoryMenu_Tilemap, sSwapMenuTilemapBuffer, BG_SCREEN_SIZE);
         LoadBgTilemap(1, sSwapMenuTilemapBuffer, BG_SCREEN_SIZE, 0);
         LoadPalette(gFrontierFactoryMenu_Pal, 0, 2 * PLTT_SIZE_4BPP);

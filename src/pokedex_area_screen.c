@@ -224,7 +224,11 @@ static bool8 DrawAreaGlow(void)
     case 3:
         if (!FreeTempTileDataBuffersIfPossible())
         {
+#ifdef PORT_EXTERNAL_ASSETS
+            CpuCopy32(sAreaGlow_Pal, &gPlttBufferUnfaded[BG_PLTT_ID(GLOW_PALETTE)], Port_GetAssetSizeExact(sAreaGlow_Pal));
+#else
             CpuCopy32(sAreaGlow_Pal, &gPlttBufferUnfaded[BG_PLTT_ID(GLOW_PALETTE)], sizeof(sAreaGlow_Pal));
+#endif
             sPokedexAreaScreen->drawAreaGlowState++;
         }
         return TRUE;

@@ -869,6 +869,13 @@ static void BuyMenuDrawMapBg(void)
     u8 metatileLayerType;
 
     mapLayout = gMapHeader.mapLayout;
+#ifdef PORT_EXTERNAL_ASSETS
+    const u16 *primaryMetatiles = Port_ResolveAssetPointer(mapLayout->primaryTileset->metatiles);
+    const u16 *secondaryMetatiles = Port_ResolveAssetPointer(mapLayout->secondaryTileset->metatiles);
+#else
+    const u16 *primaryMetatiles = mapLayout->primaryTileset->metatiles;
+    const u16 *secondaryMetatiles = mapLayout->secondaryTileset->metatiles;
+#endif
     GetXYCoordsOneStepInFrontOfPlayer(&x, &y);
     x -= 4;
     y -= 4;
@@ -884,9 +891,9 @@ static void BuyMenuDrawMapBg(void)
                 metatileLayerType = METATILE_LAYER_TYPE_COVERED;
 
             if (metatile < NUM_METATILES_IN_PRIMARY)
-                BuyMenuDrawMapMetatile(i, j, mapLayout->primaryTileset->metatiles + metatile * NUM_TILES_PER_METATILE, metatileLayerType);
+                BuyMenuDrawMapMetatile(i, j, primaryMetatiles + metatile * NUM_TILES_PER_METATILE, metatileLayerType);
             else
-                BuyMenuDrawMapMetatile(i, j, mapLayout->secondaryTileset->metatiles + ((metatile - NUM_METATILES_IN_PRIMARY) * NUM_TILES_PER_METATILE), metatileLayerType);
+                BuyMenuDrawMapMetatile(i, j, secondaryMetatiles + ((metatile - NUM_METATILES_IN_PRIMARY) * NUM_TILES_PER_METATILE), metatileLayerType);
         }
     }
 }

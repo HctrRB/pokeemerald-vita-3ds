@@ -97,6 +97,10 @@ void DmaSet(int32_t dmaNum, const void *src, volatile void *dest, u32 control)
         return;
     }
 
+#ifdef PORT_EXTERNAL_ASSETS
+    src = Port_ResolveAssetPointer(src);
+#endif
+
     (&REG_DMA0SAD)[dmaNum * 3] = (vu32)(uintptr_t)src;
     (&REG_DMA0DAD)[dmaNum * 3] = (vu32)(uintptr_t)dest;
     (&REG_DMA0CNT)[dmaNum * 3] = control;

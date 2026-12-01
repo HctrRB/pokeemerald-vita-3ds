@@ -1952,7 +1952,11 @@ static void ClearPlaceDecorationGraphicsDataBuffer(struct PlaceDecorationGraphic
 
 static void CopyPalette(u16 *dest, u16 pal)
 {
+#ifdef PORT_EXTERNAL_ASSETS
+    CpuFastCopy((const u16 *)Port_ResolveAssetPointer(gTilesetPointer_SecretBase->palettes) + pal * 16, dest, PLTT_SIZE_4BPP);
+#else
     CpuFastCopy(&gTilesetPointer_SecretBase->palettes[pal], dest, PLTT_SIZE_4BPP);
+#endif
 }
 
 static void CopyTile(u8 *dest, u16 tile)
@@ -1965,7 +1969,11 @@ static void CopyTile(u8 *dest, u16 tile)
     if (tile != 0)
         tile &= 0x03FF;
 
+#ifdef PORT_EXTERNAL_ASSETS
+    CpuFastCopy((const u32 *)Port_ResolveAssetPointer(gTilesetPointer_SecretBase->tiles) + tile * TILE_SIZE_4BPP / sizeof(u32), buffer, TILE_SIZE_4BPP);
+#else
     CpuFastCopy(&gTilesetPointer_SecretBase->tiles[tile * TILE_SIZE_4BPP / sizeof(u32)], buffer, TILE_SIZE_4BPP);
+#endif
     switch (mode)
     {
     case 0:
@@ -2005,9 +2013,15 @@ static void SetDecorSelectionBoxTiles(struct PlaceDecorationGraphicsDataBuffer *
         CopyTile(&data->image[i * TILE_SIZE_4BPP], data->tiles[i]);
 }
 
+#ifdef PORT_EXTERNAL_ASSETS
+#define SECRET_BASE_METATILES ((const u16 *)Port_ResolveAssetPointer(gTilesetPointer_SecretBaseRedCave->metatiles))
+#else
+#define SECRET_BASE_METATILES (gTilesetPointer_SecretBaseRedCave->metatiles)
+#endif
+
 static u16 GetMetatile(u16 tile)
 {
-    return gTilesetPointer_SecretBaseRedCave->metatiles[tile] & 0xFFF;
+    return SECRET_BASE_METATILES[tile] & 0xFFF;
 }
 
 static void SetDecorSelectionMetatiles(struct PlaceDecorationGraphicsDataBuffer *data)
@@ -2078,7 +2092,7 @@ static u8 gpu_pal_decompress_alloc_tag_and_upload(struct PlaceDecorationGraphics
     SetDecorSelectionMetatiles(data);
     SetDecorSelectionBoxOamAttributes(data->decoration->shape);
     SetDecorSelectionBoxTiles(data);
-    CopyPalette(data->palette, gTilesetPointer_SecretBaseRedCave->metatiles[(data->decoration->tiles[0] * NUM_TILES_PER_METATILE) + 7] >> 12);
+    CopyPalette(data->palette, SECRET_BASE_METATILES[(data->decoration->tiles[0] * NUM_TILES_PER_METATILE) + 7] >> 12);
     LoadSpritePalette(&sSpritePal_PlaceDecoration);
     return CreateSprite(&sDecorationSelectorSpriteTemplate, 0, 0, 0);
 }
@@ -2134,7 +2148,7 @@ static u8 AddDecorationIconObjectFromObjectEvent(u16 tilesTag, u16 paletteTag, u
         SetDecorSelectionMetatiles(&sPlaceDecorationGraphicsDataBuffer);
         SetDecorSelectionBoxOamAttributes(sPlaceDecorationGraphicsDataBuffer.decoration->shape);
         SetDecorSelectionBoxTiles(&sPlaceDecorationGraphicsDataBuffer);
-        CopyPalette(sPlaceDecorationGraphicsDataBuffer.palette, gTilesetPointer_SecretBaseRedCave->metatiles[(sPlaceDecorationGraphicsDataBuffer.decoration->tiles[0] * NUM_TILES_PER_METATILE) + 7] >> 12);
+        CopyPalette(sPlaceDecorationGraphicsDataBuffer.palette, SECRET_BASE_METATILES[(sPlaceDecorationGraphicsDataBuffer.decoration->tiles[0] * NUM_TILES_PER_METATILE) + 7] >> 12);
         sheet.data = sPlaceDecorationGraphicsDataBuffer.image;
         sheet.size = sDecorShapeSizes[sPlaceDecorationGraphicsDataBuffer.decoration->shape] * TILE_SIZE_4BPP;
         sheet.tag = tilesTag;
@@ -2257,22 +2271,30 @@ static void ClearRearrangementNonSprites(void)
     int posY;
     u8 perm;
 
-    for (i = 0; i < sCurDecorSelectedInRearrangement; i++)
+    if (sCurDecorSelectedInRearrangement > 0)
     {
-        perm = gDecorations[sDecorationContext.items[sDecorRearrangementDataBuffer[i].idx]].permission;
-        posX = sDecorationContext.pos[sDecorRearrangementDataBuffer[i].idx] >> 4;
-        posY = sDecorationContext.pos[sDecorRearrangementDataBuffer[i].idx] & 0x0F;
-        if (perm != DECORPERM_SPRITE)
+#ifdef PORT_EXTERNAL_ASSETS
+        const u16 *layoutMap = (const u16 *)Port_ResolveMapAssetPointer(gMapHeader.mapLayout->map);
+#else
+        const u16 *layoutMap = gMapHeader.mapLayout->map;
+#endif
+        for (i = 0; i < sCurDecorSelectedInRearrangement; i++)
         {
-            for (y = 0; y < sDecorRearrangementDataBuffer[i].height; y++)
+            perm = gDecorations[sDecorationContext.items[sDecorRearrangementDataBuffer[i].idx]].permission;
+            posX = sDecorationContext.pos[sDecorRearrangementDataBuffer[i].idx] >> 4;
+            posY = sDecorationContext.pos[sDecorRearrangementDataBuffer[i].idx] & 0x0F;
+            if (perm != DECORPERM_SPRITE)
             {
-                for (x = 0; x < sDecorRearrangementDataBuffer[i].width; x++)
+                for (y = 0; y < sDecorRearrangementDataBuffer[i].height; y++)
                 {
-                    MapGridSetMetatileEntryAt(posX + MAP_OFFSET + x, posY + MAP_OFFSET - y, gMapHeader.mapLayout->map[posX + x + gMapHeader.mapLayout->width * (posY - y)] | 0x3000);
+                    for (x = 0; x < sDecorRearrangementDataBuffer[i].width; x++)
+                    {
+                        MapGridSetMetatileEntryAt(posX + MAP_OFFSET + x, posY + MAP_OFFSET - y, layoutMap[posX + x + gMapHeader.mapLayout->width * (posY - y)] | 0x3000);
+                    }
                 }
-            }
 
-            ClearDecorationContextIndex(sDecorRearrangementDataBuffer[i].idx);
+                ClearDecorationContextIndex(sDecorRearrangementDataBuffer[i].idx);
+            }
         }
     }
 }
@@ -2807,7 +2829,7 @@ bool8 Decoration_PictureForUi(u8 decor, u8 *tiles, u16 *palette, u8 *w, u8 *h)
         sBuffer.decoration = &gDecorations[decor];
         SetDecorSelectionMetatiles(&sBuffer);
         SetDecorSelectionBoxTiles(&sBuffer);
-        CopyPalette(sBuffer.palette, gTilesetPointer_SecretBaseRedCave->metatiles[(sBuffer.decoration->tiles[0] * NUM_TILES_PER_METATILE) + 7] >> 12);
+        CopyPalette(sBuffer.palette, SECRET_BASE_METATILES[(sBuffer.decoration->tiles[0] * NUM_TILES_PER_METATILE) + 7] >> 12);
         memcpy(tiles, sBuffer.image, sDecorShapeSizes[shape] * TILE_SIZE_4BPP);
         memcpy(palette, sBuffer.palette, sizeof(sBuffer.palette));
         *w = sShapeW[shape];
@@ -2824,8 +2846,13 @@ bool8 Decoration_PictureForUi(u8 decor, u8 *tiles, u16 *palette, u8 *w, u8 *h)
         pal = ObjectEvent_PaletteDataForUi(info->paletteTag);
         if (pal == NULL)
             return FALSE;
+#ifdef PORT_EXTERNAL_ASSETS
+        memcpy(tiles, Port_ResolveAssetPointer(info->images[0].data), info->images[0].size);
+        memcpy(palette, Port_ResolveAssetPointer(pal), 16 * sizeof(u16));
+#else
         memcpy(tiles, info->images[0].data, info->images[0].size);
         memcpy(palette, pal, 16 * sizeof(u16));
+#endif
         *w = info->width;
         *h = info->height;
         return TRUE;

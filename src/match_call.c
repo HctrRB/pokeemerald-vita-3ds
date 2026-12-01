@@ -1253,7 +1253,11 @@ static bool32 MatchCall_LoadGfx(u8 taskId)
         return FALSE;
     }
 
+#ifdef PORT_EXTERNAL_ASSETS
+    if (LoadBgTiles(0, sMatchCallWindow_Gfx, Port_GetAssetSizeExact(sMatchCallWindow_Gfx), TILE_MC_WINDOW) == 0xFFFF)
+#else
     if (LoadBgTiles(0, sMatchCallWindow_Gfx, sizeof(sMatchCallWindow_Gfx), TILE_MC_WINDOW) == 0xFFFF)
+#endif
     {
         RemoveWindow(tWindowId);
         DestroyTask(taskId);

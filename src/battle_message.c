@@ -3033,7 +3033,11 @@ void BattlePutTextOnWindow(const u8 *text, u8 windowId)
 void SetPpNumbersPaletteInMoveSelection(void)
 {
     struct ChooseMoveStruct *chooseMoveStruct = (struct ChooseMoveStruct *)(&gBattleBufferA[gActiveBattler][4]);
+#ifdef PORT_EXTERNAL_ASSETS
+    const u16 *palPtr = Port_ResolveAssetPointerSized(gPPTextPalette, PLTT_SIZE_4BPP);
+#else
     const u16 *palPtr = gPPTextPalette;
+#endif
     u8 var = GetCurrentPpToMaxPpState(chooseMoveStruct->currentPp[gMoveSelectionCursor[gActiveBattler]],
                          chooseMoveStruct->maxPp[gMoveSelectionCursor[gActiveBattler]]);
 

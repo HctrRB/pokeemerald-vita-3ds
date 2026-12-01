@@ -27,11 +27,19 @@ struct SpriteFrameImage
 {
     const void *data;
     u16 size;
+#ifdef PORT_EXTERNAL_ASSETS
+    u32 offset;
+#endif
 };
 
+#ifdef PORT_EXTERNAL_ASSETS
+#define obj_frame_tiles(ptr) {.data = (const u8 *)(ptr), .size = sizeof(ptr), .offset = 0}
+#define overworld_frame(ptr, width, height, frame) {.data = (const u8 *)(ptr), .size = ((width) * (height) * 64) / 2, .offset = ((width) * (height) * (frame) * 64) / 2}
+#else
 #define obj_frame_tiles(ptr) {.data = (u8 *)ptr, .size = sizeof ptr}
 
 #define overworld_frame(ptr, width, height, frame) {.data = (u8 *)ptr + (width * height * frame * 64)/2, .size = (width * height * 64)/2}
+#endif
 
 struct SpritePalette
 {

@@ -2673,6 +2673,11 @@ static void DrawPagination(void) // Updates the pagination dots at the top of th
 static void ChangeTilemap(const struct TilemapCtrl *unkStruct, u16 *dest, u8 c, bool8 d)
 {
     u16 i;
+#ifdef PORT_EXTERNAL_ASSETS
+    const u16 *gfx = (const u16 *)Port_ResolveAssetPointer(unkStruct->gfx);
+#else
+    const u16 *gfx = unkStruct->gfx;
+#endif
     u16 *alloced = Alloc(unkStruct->field_6 * 2 * unkStruct->field_7);
     CpuFill16(unkStruct->field_4, alloced, unkStruct->field_6 * 2 * unkStruct->field_7);
     if (unkStruct->field_6 != c)
@@ -2680,12 +2685,12 @@ static void ChangeTilemap(const struct TilemapCtrl *unkStruct, u16 *dest, u8 c, 
         if (!d)
         {
             for (i = 0; i < unkStruct->field_7; i++)
-                CpuCopy16(&unkStruct->gfx[c + unkStruct->field_6 * i], &alloced[unkStruct->field_6 * i], (unkStruct->field_6 - c) * 2);
+                CpuCopy16(&gfx[c + unkStruct->field_6 * i], &alloced[unkStruct->field_6 * i], (unkStruct->field_6 - c) * 2);
         }
         else
         {
             for (i = 0; i < unkStruct->field_7; i++)
-                CpuCopy16(&unkStruct->gfx[unkStruct->field_6 * i], &alloced[c + unkStruct->field_6 * i], (unkStruct->field_6 - c) * 2);
+                CpuCopy16(&gfx[unkStruct->field_6 * i], &alloced[c + unkStruct->field_6 * i], (unkStruct->field_6 - c) * 2);
         }
     }
 
@@ -2846,6 +2851,11 @@ static void Task_ShowStatusWindow(u8 taskId)
 static void TilemapFiveMovesDisplay(u16 *dst, u16 palette, bool8 remove)
 {
     u16 i, id;
+#ifdef PORT_EXTERNAL_ASSETS
+    const u16 *tilemap = (const u16 *)Port_ResolveAssetPointer(gSummaryScreen_MoveEffect_Cancel_Tilemap);
+#else
+    const u16 *tilemap = gSummaryScreen_MoveEffect_Cancel_Tilemap;
+#endif
 
     palette *= 0x1000;
     id = 0x56A;
@@ -2853,18 +2863,18 @@ static void TilemapFiveMovesDisplay(u16 *dst, u16 palette, bool8 remove)
     {
         for (i = 0; i < 20; i++)
         {
-            dst[id + i] = gSummaryScreen_MoveEffect_Cancel_Tilemap[i] + palette;
-            dst[id + i + 0x20] = gSummaryScreen_MoveEffect_Cancel_Tilemap[i] + palette;
-            dst[id + i + 0x40] = gSummaryScreen_MoveEffect_Cancel_Tilemap[i + 20] + palette;
+            dst[id + i] = tilemap[i] + palette;
+            dst[id + i + 0x20] = tilemap[i] + palette;
+            dst[id + i + 0x40] = tilemap[i + 20] + palette;
         }
     }
     else // Remove
     {
         for (i = 0; i < 20; i++)
         {
-            dst[id + i] = gSummaryScreen_MoveEffect_Cancel_Tilemap[i + 20] + palette;
-            dst[id + i + 0x20] = gSummaryScreen_MoveEffect_Cancel_Tilemap[i + 40] + palette;
-            dst[id + i + 0x40] = gSummaryScreen_MoveEffect_Cancel_Tilemap[i + 40] + palette;
+            dst[id + i] = tilemap[i + 20] + palette;
+            dst[id + i + 0x20] = tilemap[i + 40] + palette;
+            dst[id + i + 0x40] = tilemap[i + 40] + palette;
         }
     }
 }
@@ -3090,10 +3100,14 @@ static void PrintGenderSymbol(struct Pokemon *mon, u16 species)
 static void PrintAOrBButtonIcon(u8 windowId, bool8 bButton, u32 x)
 {
     const u8 *button;
+#ifdef PORT_EXTERNAL_ASSETS
+    button = (const u8 *)Port_ResolveAssetPointer(sButtons_Gfx) + (bButton ? 4 * TILE_SIZE_4BPP : 0);
+#else
     if (!bButton)
         button = sButtons_Gfx[0];
     else
         button = sButtons_Gfx[1];
+#endif
 
     BlitBitmapToWindow(windowId, button, x, 0, 16, 16);
 }

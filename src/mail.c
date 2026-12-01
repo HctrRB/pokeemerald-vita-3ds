@@ -775,7 +775,11 @@ void Mail_LayoutForUi(const struct Mail *mail, struct MailUiLayout *out)
     out->mailType = mailType;
     out->tiles = sMailGraphics[mailType].tiles;
     out->tilemap = sMailGraphics[mailType].tileMap;
+#ifdef PORT_EXTERNAL_ASSETS
+    memcpy(out->palette, Port_ResolveAssetPointerSized(sMailGraphics[mailType].palette, sizeof(out->palette)), sizeof(out->palette));
+#else
     memcpy(out->palette, sMailGraphics[mailType].palette, sizeof(out->palette));
+#endif
     out->palette[10] = sBgColors[gSaveBlock2Ptr->playerGender][0];
     out->palette[11] = sBgColors[gSaveBlock2Ptr->playerGender][1];
     out->textColor = sMailGraphics[mailType].textColor;
@@ -831,7 +835,11 @@ void Mail_StationeryForUi(u8 mailType, const u32 **tiles, const u32 **tilemap, u
         mailType = 0;
     *tiles = sMailGraphics[mailType].tiles;
     *tilemap = sMailGraphics[mailType].tileMap;
+#ifdef PORT_EXTERNAL_ASSETS
+    memcpy(palette, Port_ResolveAssetPointerSized(sMailGraphics[mailType].palette, 16 * sizeof(u16)), 16 * sizeof(u16));
+#else
     memcpy(palette, sMailGraphics[mailType].palette, 16 * sizeof(u16));
+#endif
     palette[10] = sBgColors[gSaveBlock2Ptr->playerGender][0];
     palette[11] = sBgColors[gSaveBlock2Ptr->playerGender][1];
 }

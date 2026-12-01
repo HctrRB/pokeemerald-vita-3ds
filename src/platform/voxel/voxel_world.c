@@ -781,7 +781,10 @@ bool VoxelWorld_IsFlowerCell(int32_t worldX, int32_t worldY)
         const uint32_t secIdx = id - NUM_METATILES_IN_PRIMARY;
         if (secIdx >= (NUM_METATILES_TOTAL - NUM_METATILES_IN_PRIMARY))
             return false;
-        const u16 *const smt = sec->metatiles + secIdx * 8u;
+        const u16 *const secMt = Voxel_ResolveMetatiles(sec);
+        if (secMt == NULL)
+            return false;
+        const u16 *const smt = secMt + secIdx * 8u;
         for (uint32_t t = 0; t < 8u; ++t)
         {
             const uint16_t tile = smt[t] & 0x3FFu;
@@ -792,7 +795,7 @@ bool VoxelWorld_IsFlowerCell(int32_t worldX, int32_t worldY)
     }
     if (__atomic_load_n(&sFlowerState, __ATOMIC_ACQUIRE) != 2)
     {
-        const u16 *mt = gTileset_General.metatiles;
+        const u16 *mt = Voxel_ResolveMetatiles(&gTileset_General);
         if (mt == NULL)
             return false;
         memset(local, 0, sizeof(local));
@@ -1955,7 +1958,7 @@ const u16 *MapGridGetCameraBorderAt(int32_t x, int32_t y, u8 *index)
         *index = ((bx + 1) & 1) + ((by + 1) & 1) * 2;
     }
     if (gMapHeader.mapLayout != NULL)
-        return gMapHeader.mapLayout->border;
+        return (const u16 *)Port_ResolveAssetPointer(gMapHeader.mapLayout->border);
     return NULL;
 }
 

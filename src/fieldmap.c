@@ -50,16 +50,18 @@ static bool8 IsPosInIncomingConnectingMap(u8 direction, int x, int y, const stru
 static bool8 IsCoordInIncomingConnectingMap(int coord, int srcMax, int destMax, int offset);
 const struct MapConnection *GetMapConnectionAtPos(s16 x, s16 y);
 
-#define GetBorderBlockAt(x, y) ({                                                                  \
-    u16 block;                                                                                     \
-    int i;                                                                                         \
-    const u16 *border = gMapHeader.mapLayout->border; /* Unused, they read it again below */       \
-                                                                                                   \
-    i = (x + 1) & 1;                                                                               \
-    i += ((y + 1) & 1) * 2;                                                                        \
-                                                                                                   \
-    block = gMapHeader.mapLayout->border[i] | MAPGRID_IMPASSABLE;                                  \
-})
+static inline u16 GetBorderBlockAt(int x, int y)
+{
+    int i;
+    const u16 *border = gMapHeader.mapLayout->border;
+
+#ifdef PORT_EXTERNAL_ASSETS
+    border = Port_ResolveAssetPointer(border);
+#endif
+    i = (x + 1) & 1;
+    i += ((y + 1) & 1) * 2;
+    return border[i] | MAPGRID_IMPASSABLE;
+}
 
 #define AreCoordsWithinMapGridBounds(x, y) (x >= 0 && x < gBackupMapLayout.width && y >= 0 && y < gBackupMapLayout.height)
 
@@ -114,7 +116,12 @@ static u16 GetMapGridBlockAt(int x, int y)
 
                 if (valid && connX >= 0 && connX < cWidth && connY >= 0 && connY < cHeight)
                 {
+#ifdef PORT_EXTERNAL_ASSETS
+                    const u16 *connMap = (const u16 *)Port_ResolveAssetPointer(cMap->mapLayout->map);
+                    return connMap[connY * cWidth + connX];
+#else
                     return cMap->mapLayout->map[connY * cWidth + connX];
+#endif
                 }
             }
         }
@@ -181,6 +188,9 @@ static void InitBackupMapLayoutData(const u16 *map, u16 width, u16 height)
 {
     u16 *dest;
     int y;
+#ifdef PORT_EXTERNAL_ASSETS
+    map = Port_ResolveAssetPointer(map);
+#endif
     dest = gBackupMapLayout.map;
     dest += gBackupMapLayout.width * 7 + MAP_OFFSET;
     for (y = 0; y < height; y++)
@@ -237,7 +247,11 @@ static void FillConnection(int x, int y, struct MapHeader const *connectedMapHea
     int mapWidth;
 
     mapWidth = connectedMapHeader->mapLayout->width;
-    src = &connectedMapHeader->mapLayout->map[mapWidth * y2 + x2];
+    src = connectedMapHeader->mapLayout->map;
+#ifdef PORT_EXTERNAL_ASSETS
+    src = Port_ResolveAssetPointer(src);
+#endif
+    src += mapWidth * y2 + x2;
     dest = &gBackupMapLayout.map[gBackupMapLayout.width * y + x];
 
     for (i = 0; i < height; i++)
@@ -473,11 +487,17 @@ u16 GetMetatileAttributesById(u16 metatile)
     if (metatile < NUM_METATILES_IN_PRIMARY)
     {
         attributes = gMapHeader.mapLayout->primaryTileset->metatileAttributes;
+#ifdef PORT_EXTERNAL_ASSETS
+        attributes = Port_ResolveAssetPointer(attributes);
+#endif
         return attributes[metatile];
     }
     else if (metatile < NUM_METATILES_TOTAL)
     {
         attributes = gMapHeader.mapLayout->secondaryTileset->metatileAttributes;
+#ifdef PORT_EXTERNAL_ASSETS
+        attributes = Port_ResolveAssetPointer(attributes);
+#endif
         return attributes[metatile - NUM_METATILES_IN_PRIMARY];
     }
     else
@@ -939,20 +959,33 @@ static void LoadTilesetPalette(struct Tileset const *tileset, u16 destOffset, u1
 
     if (tileset)
     {
+#ifdef PORT_EXTERNAL_ASSETS
+        u16 paletteData[NUM_PALS_TOTAL][16];
+        const u16 (*palettes)[16] = tileset->palettes;
+        if (tileset->isSecondary <= TRUE && Port_GetAssetSizeExact(palettes) != 0)
+        {
+            u32 sourceOffset = tileset->isSecondary ? NUM_PALS_IN_PRIMARY * PLTT_SIZE_4BPP : 0;
+            if (!Port_LoadAssetRangeToBuffer(palettes, sourceOffset, (u8 *)paletteData + sourceOffset, size))
+                return;
+            palettes = paletteData;
+        }
+#else
+        const u16 (*palettes)[16] = tileset->palettes;
+#endif
         if (tileset->isSecondary == FALSE)
         {
             LoadPalette(&black, destOffset, PLTT_SIZEOF(1));
-            LoadPalette(tileset->palettes[0] + 1, destOffset + 1, size - PLTT_SIZEOF(1));
+            LoadPalette(palettes[0] + 1, destOffset + 1, size - PLTT_SIZEOF(1));
             ApplyGlobalTintToPaletteEntries(destOffset + 1, (size - PLTT_SIZEOF(1)) >> 1);
         }
         else if (tileset->isSecondary == TRUE)
         {
-            LoadPalette(tileset->palettes[NUM_PALS_IN_PRIMARY], destOffset, size);
+            LoadPalette(palettes[NUM_PALS_IN_PRIMARY], destOffset, size);
             ApplyGlobalTintToPaletteEntries(destOffset, size >> 1);
         }
         else
         {
-            LoadCompressedPalette((const u32 *)tileset->palettes, destOffset, size);
+            LoadCompressedPalette((const u32 *)palettes, destOffset, size);
             ApplyGlobalTintToPaletteEntries(destOffset, size >> 1);
         }
     }

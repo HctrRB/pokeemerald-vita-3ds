@@ -1195,7 +1195,11 @@ static s32 DrawResultsTextWindow(const u8 *text, u8 spriteId)
         struct Sprite *sprite;
         const u8 *src, *windowTilesPtr;
         windowTilesPtr = (u8 *)GetWindowAttribute(windowId, WINDOW_TILE_DATA);
+#ifdef PORT_EXTERNAL_ASSETS
+        src = (const u8 *)Port_ResolveAssetPointer(sResultsTextWindow_Gfx);
+#else
         src = (u8 *)sResultsTextWindow_Gfx;
+#endif
 
         sprite = &gSprites[spriteId];
         spriteTilePtrs[0] = (u8 *)(sprite->oam.tileNum * 32 + OBJ_VRAM0);

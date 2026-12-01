@@ -1877,6 +1877,40 @@ void task_free_buf_after_copying_tile_data_to_vram(u8 taskId)
 void *malloc_and_decompress(const void *src, u32 *size)
 {
     void *ptr;
+#ifdef PORT_EXTERNAL_ASSETS
+    void *compressed = NULL;
+    u32 compressedSize = Port_GetAssetSize(src);
+
+    *size = 0;
+    if (Port_IsAssetStub(src))
+    {
+        if (compressedSize < 4)
+            return NULL;
+        compressed = Alloc(compressedSize);
+        if (compressed == NULL || !Port_LoadAssetPointerToBufferSized(src, compressed, compressedSize))
+        {
+            Free(compressed);
+            return NULL;
+        }
+        src = compressed;
+    }
+    if (src == NULL || ((const u8 *)src)[0] != 0x10)
+    {
+        Free(compressed);
+        return NULL;
+    }
+    *size = GetDecompressedDataSize(src);
+    if (*size == 0)
+    {
+        Free(compressed);
+        return NULL;
+    }
+    ptr = Alloc(*size);
+    if (ptr)
+        LZ77UnCompWram(src, ptr);
+    Free(compressed);
+    return ptr;
+#else
     u8 *sizeAsBytes = (u8 *)size;
     u8 *srcAsBytes = (u8 *)src;
 
@@ -1889,6 +1923,7 @@ void *malloc_and_decompress(const void *src, u32 *size)
     if (ptr)
         LZ77UnCompWram(src, ptr);
     return ptr;
+#endif
 }
 
 u16 copy_decompressed_tile_data_to_vram(u8 bgId, const void *src, u16 size, u16 offset, u8 mode)
@@ -2153,7 +2188,12 @@ void ListMenuLoadStdPalAt(u8 palOffset, u8 palId)
 
 void BlitMenuInfoIcon(u8 windowId, u8 iconId, u16 x, u16 y)
 {
+#ifdef PORT_EXTERNAL_ASSETS
+    const u8 *gfx = (const u8 *)Port_ResolveAssetPointer(gMenuInfoElements_Gfx);
+    BlitBitmapRectToWindow(windowId, &gfx[sMenuInfoIcons[iconId].offset * 32], 0, 0, 128, 128, x, y, sMenuInfoIcons[iconId].width, sMenuInfoIcons[iconId].height);
+#else
     BlitBitmapRectToWindow(windowId, &gMenuInfoElements_Gfx[sMenuInfoIcons[iconId].offset * 32], 0, 0, 128, 128, x, y, sMenuInfoIcons[iconId].width, sMenuInfoIcons[iconId].height);
+#endif
 }
 
 void BufferSaveMenuText(u8 textId, u8 *dest, u8 color)

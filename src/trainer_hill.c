@@ -208,6 +208,14 @@ static const struct TrainerHillChallenge *const sChallengeData[NUM_TRAINER_HILL_
     [HILL_MODE_EXPERT]  = &sChallenge_Expert,
 };
 
+static const struct TrainerHillFloor (*const sFloorsData[NUM_TRAINER_HILL_MODES])[NUM_TRAINER_HILL_FLOORS] =
+{
+    [HILL_MODE_NORMAL]  = &sFloors_Normal,
+    [HILL_MODE_VARIETY] = &sFloors_Variety,
+    [HILL_MODE_UNIQUE]  = &sFloors_Unique,
+    [HILL_MODE_EXPERT]  = &sFloors_Expert,
+};
+
 // Unused.
 static const u8 *const sFloorStrings[] =
 {
@@ -344,6 +352,82 @@ void FreeTrainerHillBattleStruct(void)
     TRY_FREE_AND_SET_NULL(sFloorTrainers);
 }
 
+#ifdef PORT_EXTERNAL_ASSETS
+static const u8 sHillFloor_Normal_0_Metatiles[] = INCBIN_U8("graphics/trainer_hill/maps_normal/floor_0/metatiles.bin");
+static const u8 sHillFloor_Normal_1_Metatiles[] = INCBIN_U8("graphics/trainer_hill/maps_normal/floor_1/metatiles.bin");
+static const u8 sHillFloor_Normal_2_Metatiles[] = INCBIN_U8("graphics/trainer_hill/maps_normal/floor_2/metatiles.bin");
+static const u8 sHillFloor_Normal_3_Metatiles[] = INCBIN_U8("graphics/trainer_hill/maps_normal/floor_3/metatiles.bin");
+static const u8 sHillFloor_Variety_0_Metatiles[] = INCBIN_U8("graphics/trainer_hill/maps_variety/floor_0/metatiles.bin");
+static const u8 sHillFloor_Variety_1_Metatiles[] = INCBIN_U8("graphics/trainer_hill/maps_variety/floor_1/metatiles.bin");
+static const u8 sHillFloor_Variety_2_Metatiles[] = INCBIN_U8("graphics/trainer_hill/maps_variety/floor_2/metatiles.bin");
+static const u8 sHillFloor_Variety_3_Metatiles[] = INCBIN_U8("graphics/trainer_hill/maps_variety/floor_3/metatiles.bin");
+static const u8 sHillFloor_Unique_0_Metatiles[] = INCBIN_U8("graphics/trainer_hill/maps_unique/floor_0/metatiles.bin");
+static const u8 sHillFloor_Unique_1_Metatiles[] = INCBIN_U8("graphics/trainer_hill/maps_unique/floor_1/metatiles.bin");
+static const u8 sHillFloor_Unique_2_Metatiles[] = INCBIN_U8("graphics/trainer_hill/maps_unique/floor_2/metatiles.bin");
+static const u8 sHillFloor_Unique_3_Metatiles[] = INCBIN_U8("graphics/trainer_hill/maps_unique/floor_3/metatiles.bin");
+static const u8 sHillFloor_Expert_0_Metatiles[] = INCBIN_U8("graphics/trainer_hill/maps_expert/floor_0/metatiles.bin");
+static const u8 sHillFloor_Expert_1_Metatiles[] = INCBIN_U8("graphics/trainer_hill/maps_expert/floor_1/metatiles.bin");
+static const u8 sHillFloor_Expert_2_Metatiles[] = INCBIN_U8("graphics/trainer_hill/maps_expert/floor_2/metatiles.bin");
+static const u8 sHillFloor_Expert_3_Metatiles[] = INCBIN_U8("graphics/trainer_hill/maps_expert/floor_3/metatiles.bin");
+
+static const u16 sHillFloor_Normal_0_Collision[] = INCBIN_U16("graphics/trainer_hill/maps_normal/floor_0/collision.bin");
+static const u16 sHillFloor_Normal_1_Collision[] = INCBIN_U16("graphics/trainer_hill/maps_normal/floor_1/collision.bin");
+static const u16 sHillFloor_Normal_2_Collision[] = INCBIN_U16("graphics/trainer_hill/maps_normal/floor_2/collision.bin");
+static const u16 sHillFloor_Normal_3_Collision[] = INCBIN_U16("graphics/trainer_hill/maps_normal/floor_3/collision.bin");
+static const u16 sHillFloor_Variety_0_Collision[] = INCBIN_U16("graphics/trainer_hill/maps_variety/floor_0/collision.bin");
+static const u16 sHillFloor_Variety_1_Collision[] = INCBIN_U16("graphics/trainer_hill/maps_variety/floor_1/collision.bin");
+static const u16 sHillFloor_Variety_2_Collision[] = INCBIN_U16("graphics/trainer_hill/maps_variety/floor_2/collision.bin");
+static const u16 sHillFloor_Variety_3_Collision[] = INCBIN_U16("graphics/trainer_hill/maps_variety/floor_3/collision.bin");
+static const u16 sHillFloor_Unique_0_Collision[] = INCBIN_U16("graphics/trainer_hill/maps_unique/floor_0/collision.bin");
+static const u16 sHillFloor_Unique_1_Collision[] = INCBIN_U16("graphics/trainer_hill/maps_unique/floor_1/collision.bin");
+static const u16 sHillFloor_Unique_2_Collision[] = INCBIN_U16("graphics/trainer_hill/maps_unique/floor_2/collision.bin");
+static const u16 sHillFloor_Unique_3_Collision[] = INCBIN_U16("graphics/trainer_hill/maps_unique/floor_3/collision.bin");
+static const u16 sHillFloor_Expert_0_Collision[] = INCBIN_U16("graphics/trainer_hill/maps_expert/floor_0/collision.bin");
+static const u16 sHillFloor_Expert_1_Collision[] = INCBIN_U16("graphics/trainer_hill/maps_expert/floor_1/collision.bin");
+static const u16 sHillFloor_Expert_2_Collision[] = INCBIN_U16("graphics/trainer_hill/maps_expert/floor_2/collision.bin");
+static const u16 sHillFloor_Expert_3_Collision[] = INCBIN_U16("graphics/trainer_hill/maps_expert/floor_3/collision.bin");
+
+static const u8 *const sHillFloorMetatileAssets[NUM_TRAINER_HILL_MODES][NUM_TRAINER_HILL_FLOORS] =
+{
+    [HILL_MODE_NORMAL] = {
+        sHillFloor_Normal_0_Metatiles, sHillFloor_Normal_1_Metatiles,
+        sHillFloor_Normal_2_Metatiles, sHillFloor_Normal_3_Metatiles,
+    },
+    [HILL_MODE_VARIETY] = {
+        sHillFloor_Variety_0_Metatiles, sHillFloor_Variety_1_Metatiles,
+        sHillFloor_Variety_2_Metatiles, sHillFloor_Variety_3_Metatiles,
+    },
+    [HILL_MODE_UNIQUE] = {
+        sHillFloor_Unique_0_Metatiles, sHillFloor_Unique_1_Metatiles,
+        sHillFloor_Unique_2_Metatiles, sHillFloor_Unique_3_Metatiles,
+    },
+    [HILL_MODE_EXPERT] = {
+        sHillFloor_Expert_0_Metatiles, sHillFloor_Expert_1_Metatiles,
+        sHillFloor_Expert_2_Metatiles, sHillFloor_Expert_3_Metatiles,
+    },
+};
+
+static const u16 *const sHillFloorCollisionAssets[NUM_TRAINER_HILL_MODES][NUM_TRAINER_HILL_FLOORS] =
+{
+    [HILL_MODE_NORMAL] = {
+        sHillFloor_Normal_0_Collision, sHillFloor_Normal_1_Collision,
+        sHillFloor_Normal_2_Collision, sHillFloor_Normal_3_Collision,
+    },
+    [HILL_MODE_VARIETY] = {
+        sHillFloor_Variety_0_Collision, sHillFloor_Variety_1_Collision,
+        sHillFloor_Variety_2_Collision, sHillFloor_Variety_3_Collision,
+    },
+    [HILL_MODE_UNIQUE] = {
+        sHillFloor_Unique_0_Collision, sHillFloor_Unique_1_Collision,
+        sHillFloor_Unique_2_Collision, sHillFloor_Unique_3_Collision,
+    },
+    [HILL_MODE_EXPERT] = {
+        sHillFloor_Expert_0_Collision, sHillFloor_Expert_1_Collision,
+        sHillFloor_Expert_2_Collision, sHillFloor_Expert_3_Collision,
+    },
+};
+#endif
+
 static void SetUpDataStruct(void)
 {
     if (sHillData == NULL)
@@ -351,12 +435,30 @@ static void SetUpDataStruct(void)
         sHillData = AllocZeroed(sizeof(*sHillData));
         sHillData->floorId = gMapHeader.mapLayoutId - LAYOUT_TRAINER_HILL_1F;
 
-        // This copy depends on the floor data for each challenge being directly after the
-        // challenge header data, and for the field 'floors' in sHillData to come directly
-        // after the field 'challenge'.
-        // e.g. for HILL_MODE_NORMAL, it will copy sChallenge_Normal to sHillData->challenge and
-        // it will copy sFloors_Normal to sHillData->floors
-        CpuCopy32(sChallengeData[gSaveBlock1Ptr->trainerHill.mode], &sHillData->challenge, sizeof(sHillData->challenge) + sizeof(sHillData->floors));
+        // Explicit copies keep sFloors_* alive under optimizing toolchains rather than
+        // relying on linker adjacency after sChallenge_*.
+        CpuCopy32(sChallengeData[gSaveBlock1Ptr->trainerHill.mode], &sHillData->challenge, sizeof(sHillData->challenge));
+        CpuCopy32(sFloorsData[gSaveBlock1Ptr->trainerHill.mode], &sHillData->floors, sizeof(sHillData->floors));
+#ifdef PORT_EXTERNAL_ASSETS
+        {
+            u32 floorIdx;
+            u8 mode = gSaveBlock1Ptr->trainerHill.mode;
+            if (mode < NUM_TRAINER_HILL_MODES)
+            {
+                for (floorIdx = 0; floorIdx < NUM_TRAINER_HILL_FLOORS; floorIdx++)
+                {
+                    Port_LoadAssetPointerToBuffer(
+                        sHillFloorMetatileAssets[mode][floorIdx],
+                        sHillData->floors[floorIdx].map.metatileData,
+                        sizeof(sHillData->floors[floorIdx].map.metatileData));
+                    Port_LoadAssetPointerToBuffer(
+                        sHillFloorCollisionAssets[mode][floorIdx],
+                        sHillData->floors[floorIdx].map.collisionData,
+                        sizeof(sHillData->floors[floorIdx].map.collisionData));
+                }
+            }
+        }
+#endif
         TrainerHillDummy();
     }
 }
@@ -705,6 +807,9 @@ void GenerateTrainerHillFloorLayout(u16 *mapArg)
 
     mapId = GetFloorId();
     src = gMapHeader.mapLayout->map;
+#ifdef PORT_EXTERNAL_ASSETS
+    src = Port_ResolveAssetPointer(src);
+#endif
     gBackupMapLayout.map = mapArg;
     // Dimensions include border area loaded beyond map
     gBackupMapLayout.width = HILL_FLOOR_WIDTH + 15;

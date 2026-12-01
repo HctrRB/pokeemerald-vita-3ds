@@ -61,6 +61,25 @@ static void Task_WirelessCommunicationScreen(u8);
 static void WCSS_AddTextPrinterParameterized(u8, u8, const u8 *, u8, u8, u8);
 static bool32 UpdateCommunicationCounts(u32 *, u32 *, u32 *, u8);
 
+#ifdef PORT_EXTERNAL_ASSETS
+static const u16 sDefaultPalette[] = INCBIN_U16("graphics/wireless_status_screen/default.gbapal");
+static const u16 sAnimPalettes[][16] = {
+    INCBIN_U16("graphics/wireless_status_screen/anim_00.gbapal"),
+    INCBIN_U16("graphics/wireless_status_screen/anim_01.gbapal"),
+    INCBIN_U16("graphics/wireless_status_screen/anim_02.gbapal"),
+    INCBIN_U16("graphics/wireless_status_screen/anim_03.gbapal"),
+    INCBIN_U16("graphics/wireless_status_screen/anim_04.gbapal"),
+    INCBIN_U16("graphics/wireless_status_screen/anim_05.gbapal"),
+    INCBIN_U16("graphics/wireless_status_screen/anim_06.gbapal"),
+    INCBIN_U16("graphics/wireless_status_screen/anim_07.gbapal"),
+    INCBIN_U16("graphics/wireless_status_screen/anim_08.gbapal"),
+    INCBIN_U16("graphics/wireless_status_screen/anim_09.gbapal"),
+    INCBIN_U16("graphics/wireless_status_screen/anim_10.gbapal"),
+    INCBIN_U16("graphics/wireless_status_screen/anim_11.gbapal"),
+    INCBIN_U16("graphics/wireless_status_screen/anim_12.gbapal"),
+    INCBIN_U16("graphics/wireless_status_screen/anim_13.gbapal")
+};
+#else
 static const u16 sPalettes[][16] = {
     INCBIN_U16("graphics/wireless_status_screen/default.gbapal"),
     {}, // All black. Never read
@@ -79,6 +98,7 @@ static const u16 sPalettes[][16] = {
     INCBIN_U16("graphics/wireless_status_screen/anim_12.gbapal"),
     INCBIN_U16("graphics/wireless_status_screen/anim_13.gbapal")
 };
+#endif
 static const u32 sBgTiles_Gfx[] = INCBIN_U32("graphics/wireless_status_screen/bg.4bpp.lz");
 static const u32 sBgTiles_Tilemap[] = INCBIN_U32("graphics/wireless_status_screen/bg.bin.lz");
 
@@ -221,7 +241,11 @@ static void CB2_InitWirelessCommunicationScreen(void)
     ChangeBgY(0, 0, BG_COORD_SET);
     ChangeBgX(1, 0, BG_COORD_SET);
     ChangeBgY(1, 0, BG_COORD_SET);
+#ifdef PORT_EXTERNAL_ASSETS
+    LoadPalette(sDefaultPalette, BG_PLTT_ID(0), PLTT_SIZE_4BPP);
+#else
     LoadPalette(sPalettes, BG_PLTT_ID(0), PLTT_SIZE_4BPP);
+#endif
     Menu_LoadStdPalAt(BG_PLTT_ID(15));
     DynamicPlaceholderTextUtil_Reset();
     FillBgTilemapBufferRect(0, 0, 0, 0, 32, 32, 15);
@@ -249,6 +273,16 @@ static void CB2_ExitWirelessCommunicationStatusScreen(void)
 // Cycle through palettes that relocate various shades of blue to create the wave effect at the bottom of the screen.
 static void CyclePalette(s16 *counter, s16 *palIdx)
 {
+#ifdef PORT_EXTERNAL_ASSETS
+    if (++(*counter) > 5)
+    {
+        if (++(*palIdx) == (int)ARRAY_COUNT(sAnimPalettes))
+            *palIdx = 0;
+
+        *counter = 0;
+    }
+    LoadPalette(sAnimPalettes[*palIdx], BG_PLTT_ID(0), PLTT_SIZEOF(8));
+#else
     s32 idx;
     if (++(*counter) > 5)
     {
@@ -259,6 +293,7 @@ static void CyclePalette(s16 *counter, s16 *palIdx)
     }
     idx = *palIdx + 2; // +2 skips over default.pal and the empty black palette after it
     LoadPalette(sPalettes[idx], BG_PLTT_ID(0), PLTT_SIZEOF(8));
+#endif
 }
 
 static void PrintHeaderTexts(void)

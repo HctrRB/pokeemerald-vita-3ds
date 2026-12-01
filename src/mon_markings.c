@@ -295,7 +295,11 @@ void InitMonMarkingsMenu(struct MonMarkingsMenu *ptr)
 static void BufferMenuWindowTiles(void)
 {
     const struct TilesPal *frame = GetWindowFrameTilesPal(TextWindow_PlayerFrameType());
+#ifdef PORT_EXTERNAL_ASSETS
+    sMenu->frameTiles = Port_ResolveAssetPointer(frame->tiles);
+#else
     sMenu->frameTiles = frame->tiles;
+#endif
     sMenu->framePalette = frame->pal;
     sMenu->tileLoadState = 0;
     CpuFill16(0, sMenu->windowSpriteTiles, sizeof(sMenu->windowSpriteTiles));
@@ -612,5 +616,10 @@ static struct Sprite *CreateMarkingComboSprite(u16 tileTag, u16 paletteTag, cons
 // Update what combination is shown, used for sprites created with CreateMonMarkingComboSprite
 void UpdateMonMarkingTiles(u8 markings, void *dest)
 {
+#ifdef PORT_EXTERNAL_ASSETS
+    const u8 *gfx = Port_ResolveAssetPointer(sMonMarkings_Gfx);
+    RequestDma3Copy(&gfx[markings * 0x80], dest, 0x80, 0x10);
+#else
     RequestDma3Copy(&sMonMarkings_Gfx[markings * 0x80], dest, 0x80, 0x10);
+#endif
 }

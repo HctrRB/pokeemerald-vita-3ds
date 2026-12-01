@@ -2146,12 +2146,21 @@ static bool8 LoadPokedexListPage(u8 page)
 
 static void LoadPokedexBgPalette(bool8 isSearchResults)
 {
+#ifdef PORT_EXTERNAL_ASSETS
+    if (isSearchResults == TRUE)
+        LoadPaletteWithOffset(gPokedexSearchResults_Pal, PLTT_SIZEOF(1), BG_PLTT_ID(0) + 1, PLTT_SIZEOF(6 * 16 - 1));
+    else if (!IsNationalPokedexEnabled())
+        LoadPaletteWithOffset(gPokedexBgHoenn_Pal, PLTT_SIZEOF(1), BG_PLTT_ID(0) + 1, PLTT_SIZEOF(6 * 16 - 1));
+    else
+        LoadPaletteWithOffset(gPokedexBgNational_Pal, PLTT_SIZEOF(1), BG_PLTT_ID(0) + 1, PLTT_SIZEOF(6 * 16 - 1));
+#else
     if (isSearchResults == TRUE)
         LoadPalette(gPokedexSearchResults_Pal + 1, BG_PLTT_ID(0) + 1, PLTT_SIZEOF(6 * 16 - 1));
     else if (!IsNationalPokedexEnabled())
         LoadPalette(gPokedexBgHoenn_Pal + 1, BG_PLTT_ID(0) + 1, PLTT_SIZEOF(6 * 16 - 1));
     else
         LoadPalette(gPokedexBgNational_Pal + 1, BG_PLTT_ID(0) + 1, PLTT_SIZEOF(6 * 16 - 1));
+#endif
     LoadPalette(GetOverworldTextboxPalettePtr(), BG_PLTT_ID(15), PLTT_SIZE_4BPP);
 }
 
@@ -4042,11 +4051,19 @@ static void Task_HandleCaughtMonPageInput(u8 taskId)
     // Flicker caught screen color
     else if (++gTasks[taskId].tPalTimer & 16)
     {
+#ifdef PORT_EXTERNAL_ASSETS
+        LoadPaletteWithOffset(gPokedexBgHoenn_Pal, PLTT_SIZEOF(1), BG_PLTT_ID(3) + 1, PLTT_SIZEOF(7));
+#else
         LoadPalette(gPokedexBgHoenn_Pal + 1, BG_PLTT_ID(3) + 1, PLTT_SIZEOF(7));
+#endif
     }
     else
     {
+#ifdef PORT_EXTERNAL_ASSETS
+        LoadPaletteWithOffset(gPokedexBgHoenn_Pal, PLTT_SIZEOF(49), BG_PLTT_ID(3) + 1, PLTT_SIZEOF(7));
+#else
         LoadPalette(gPokedexBgHoenn_Pal + 49, BG_PLTT_ID(3) + 1, PLTT_SIZEOF(7));
+#endif
     }
 }
 
@@ -4860,7 +4877,11 @@ static void Task_LoadSearchMenu(u8 taskId)
                 CopyToBgTilemapBuffer(3, gPokedexSearchMenuHoenn_Tilemap, 0, 0);
             else
                 CopyToBgTilemapBuffer(3, gPokedexSearchMenuNational_Tilemap, 0, 0);
+#ifdef PORT_EXTERNAL_ASSETS
+            LoadPaletteWithOffset(gPokedexSearchMenu_Pal, PLTT_SIZEOF(1), BG_PLTT_ID(0) + 1, PLTT_SIZEOF(4 * 16 - 1));
+#else
             LoadPalette(gPokedexSearchMenu_Pal + 1, BG_PLTT_ID(0) + 1, PLTT_SIZEOF(4 * 16 - 1));
+#endif
             gMain.state = 1;
         }
         break;

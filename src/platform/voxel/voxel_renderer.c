@@ -4245,10 +4245,14 @@ static void InitAshGrassTexel(uint16_t *const treeLinear)
     if (gTileset_Fallarbor.tiles != NULL && gTileset_Fallarbor.metatiles != NULL
         && gTileset_Fallarbor.metatileAttributes != NULL && gTileset_Fallarbor.palettes != NULL)
     {
+        const u16 *const fallarborAttrs = (const u16 *)Port_ResolveAssetPointer(gTileset_Fallarbor.metatileAttributes);
+        const void *const fallarborTiles = Port_ResolveAssetPointer(gTileset_Fallarbor.tiles);
+        const u16 *const fallarborMetatiles = (const u16 *)Port_ResolveAssetPointer(gTileset_Fallarbor.metatiles);
+        const u16 *const fallarborPals = (const u16 *)Port_ResolveAssetPointer(gTileset_Fallarbor.palettes);
         int32_t ashMt = -1;
         for (int32_t m = 0; m < (int32_t)(NUM_METATILES_TOTAL - NUM_METATILES_IN_PRIMARY); ++m)
         {
-            if ((gTileset_Fallarbor.metatileAttributes[m] & METATILE_ATTR_BEHAVIOR_MASK) == MB_ASHGRASS)
+            if ((fallarborAttrs[m] & METATILE_ATTR_BEHAVIOR_MASK) == MB_ASHGRASS)
             {
                 ashMt = m;
                 break;
@@ -4258,12 +4262,12 @@ static void InitAshGrassTexel(uint16_t *const treeLinear)
         if (secTiles != NULL)
         {
             if (gTileset_Fallarbor.isCompressed)
-                LZDecompressWram(gTileset_Fallarbor.tiles, secTiles);
+                LZDecompressWram(fallarborTiles, secTiles);
             else
-                memcpy(secTiles, gTileset_Fallarbor.tiles, 16384u);
+                memcpy(secTiles, fallarborTiles, 16384u);
 
-            const u16 *const mt = gTileset_Fallarbor.metatiles + (uint32_t)ashMt * 8u;
-            const u16 *const pals = (const u16 *)gTileset_Fallarbor.palettes;
+            const u16 *const mt = fallarborMetatiles + (uint32_t)ashMt * 8u;
+            const u16 *const pals = fallarborPals;
             for (int32_t ty = 0; ty < 2; ++ty)
             {
                 for (int32_t tx = 0; tx < 2; ++tx)

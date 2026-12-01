@@ -22,6 +22,8 @@
 // 64 MB newlib heap: right-sized above peak dynamic usage (~38 MB) to avoid hogging physical RAM.
 int32_t _newlib_heap_size_user = 64 * 1024 * 1024;
 
+#include "platform/vita/vita_data.h"
+
 #define VITA_LOG_PATH VITA_DATA_DIR "debug.log"
 
 #ifdef VITA_LOGGING
@@ -155,7 +157,7 @@ uint8_t *VitaPlatform_LoadAsset(const char *const relativePath, size_t *const ou
     }
     if (file == NULL)
     {
-        return NULL;
+        return VitaData_LoadAlloc(relativePath, outSize);
     }
 
     if (fseek(file, 0L, SEEK_END) != 0)

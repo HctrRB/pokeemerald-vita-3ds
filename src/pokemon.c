@@ -5812,6 +5812,13 @@ u16 SpeciesToCryId(u16 species)
         *(pixels) += (SPOT_COLOR_ADJUSTMENT << (shift)); \
     }
 
+#ifdef PORT_EXTERNAL_ASSETS
+#define SPINDA_SPOT_IMAGE(i) ((const u16 *)Port_ResolveAssetPointerSized(gSpindaSpotGraphics, \
+    ARRAY_COUNT(gSpindaSpotGraphics) * SPINDA_SPOT_HEIGHT * sizeof(u16)) + (i) * SPINDA_SPOT_HEIGHT)
+#else
+#define SPINDA_SPOT_IMAGE(i) (gSpindaSpotGraphics[(i)].image)
+#endif
+
 #define DRAW_SPINDA_SPOTS(personality, dest)                                    \
 {                                                                               \
     s32 i;                                                                      \
@@ -5824,7 +5831,7 @@ u16 SpeciesToCryId(u16 species)
         for (row = 0; row < SPINDA_SPOT_HEIGHT; row++)                          \
         {                                                                       \
             s32 column;                                                         \
-            s32 spotPixelRow = gSpindaSpotGraphics[i].image[row];               \
+            s32 spotPixelRow = SPINDA_SPOT_IMAGE(i)[row];               \
                                                                                 \
             for (column = x; column < x + SPINDA_SPOT_WIDTH; column++)          \
             {                                                                   \

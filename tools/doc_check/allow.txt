@@ -18,6 +18,16 @@ saves/pokeemerald*.sav
 # Build outputs (build-vita/)
 eboot.bin
 pokeemerald.vpk
+emeraldvita.pak
+engine/abi.bin
+assets/asset_index.bin
+gamedata/gamedata.bin
+gamedata/gamedata.rel
+scripts/scripts.bin
+scripts/scripts.rel
+sound/songs.bin
+sound/songs.rel
+maps/layouts.bin
 core_boundary.ok
 core_boundary_report.txt
 doc_check_report.txt

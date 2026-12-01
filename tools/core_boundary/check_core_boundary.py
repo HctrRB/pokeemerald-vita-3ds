@@ -182,6 +182,16 @@ class Program:
         if "script_data" in e.by_name:
             s = e.by_name["script_data"]
             self.game_rodata.append((s.addr, s.addr + s.size))
+        for sec_name in (".vita_gamedata", ".rodata.port_map_assets", ".rodata.vita_script_keep"):
+            if (s := e.by_name.get(sec_name)) is not None and s.size:
+                self.game_rodata.append((s.addr, s.addr + s.size))
+        elf_globals = {s.name: s.value for s in e.symbols if s.bind != STB_LOCAL and s.shndx != 0}
+        for start_sym, end_sym in (
+            ("__vita_script_blob", "__vita_script_blob_end"),
+            ("__vita_song_blob", "__vita_song_blob_end"),
+        ):
+            if start_sym in elf_globals and end_sym in elf_globals and elf_globals[end_sym] > elf_globals[start_sym]:
+                self.game_rodata.append((elf_globals[start_sym], elf_globals[end_sym]))
 
         # The game's writable state.
         self.game_state = [(s.addr, s.addr + s.size) for name in ("gamedata", "gamebss")

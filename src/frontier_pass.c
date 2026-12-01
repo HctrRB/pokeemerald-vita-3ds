@@ -786,7 +786,11 @@ static bool32 InitFrontierPass(void)
         break;
     case 8:
         LoadPalette(gFrontierPassBg_Pal, 0, NUM_BG_PAL_SLOTS * PLTT_SIZE_4BPP);
+#ifdef PORT_EXTERNAL_ASSETS
+        LoadPaletteWithOffset(gFrontierPassBg_Pal, PLTT_SIZEOF((1 + sPassData->trainerStars) * 16), BG_PLTT_ID(1), PLTT_SIZE_4BPP);
+#else
         LoadPalette(gFrontierPassBg_Pal[1 + sPassData->trainerStars], BG_PLTT_ID(1), PLTT_SIZE_4BPP);
+#endif
         LoadPalette(GetTextWindowPalette(0), BG_PLTT_ID(15), PLTT_SIZE_4BPP);
         DrawFrontierPassBg();
         UpdateAreaHighlight(sPassData->cursorArea, sPassData->previousCursorArea);

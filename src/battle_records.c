@@ -442,7 +442,11 @@ static void SetDispcntReg(void)
 
 static void LoadTrainerHillRecordsWindowGfx(u8 bgId)
 {
+#ifdef PORT_EXTERNAL_ASSETS
+    LoadBgTiles(bgId, sTrainerHillWindowTileset, 0xC0, 0);
+#else
     LoadBgTiles(bgId, sTrainerHillWindowTileset, sizeof(sTrainerHillWindowTileset), 0);
+#endif
     CopyToBgTilemapBufferRect(bgId, sTrainerHillWindowTilemap, 0, 0, 0x20, 0x20);
     LoadPalette(sTrainerHillWindowPalette, BG_PLTT_ID(0), sizeof(sTrainerHillWindowPalette));
 }

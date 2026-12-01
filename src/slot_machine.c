@@ -714,12 +714,18 @@ static const u8 sSymbolToMatch[];
 static const u8 sReelTimeSymbols[];
 static const u8 sReelSymbols[NUM_REELS][SYMBOLS_PER_REEL];
 static const u16 *const sLitMatchLinePalTable[NUM_MATCH_LINES];
+#ifdef PORT_EXTERNAL_ASSETS
+static const u16 sDarkMatchLinePalByteOffsets[NUM_MATCH_LINES];
+#else
 static const u16 *const sDarkMatchLinePalTable[NUM_MATCH_LINES];
+#endif
 static const u8 sMatchLinePalOffsets[NUM_MATCH_LINES];
 static const u8 sBetToMatchLineIds[MAX_BET][2];
 static const u8 sMatchLinesPerBet[MAX_BET];
 static const u16 *const sFlashingLightsPalTable[];
+#ifndef PORT_EXTERNAL_ASSETS
 static const u16 *const sSlotMachineMenu_Pal;
+#endif
 static const u16 sReelTimeWindow_Tilemap[];
 static const u16 sEmptyTilemap[];
 static void (*const sDigitalDisplaySceneExitCallbacks[])(void);
@@ -3223,7 +3229,11 @@ static void LightenMatchLine(u8 matchLineId)
 
 static void DarkenMatchLine(u8 matchLineId)
 {
+#ifdef PORT_EXTERNAL_ASSETS
+    LoadPaletteWithOffset(gSlotMachineMenu_Pal, sDarkMatchLinePalByteOffsets[matchLineId], sMatchLinePalOffsets[matchLineId], PLTT_SIZEOF(1));
+#else
     LoadPalette(sDarkMatchLinePalTable[matchLineId], sMatchLinePalOffsets[matchLineId], PLTT_SIZEOF(1));
+#endif
 }
 
 // light up the match line for each bet by the player
@@ -3368,7 +3378,11 @@ static bool8 TryStopSlotMachineLights(void)
     if (gTasks[taskId].sFlashState == 0)
     {
         DestroyTask(taskId);
+#ifdef PORT_EXTERNAL_ASSETS
+        LoadPaletteWithOffset(gSlotMachineMenu_Pal, PLTT_SIZEOF(16), BG_PLTT_ID(1), PLTT_SIZE_4BPP);
+#else
         LoadPalette(sSlotMachineMenu_Pal, BG_PLTT_ID(1), PLTT_SIZE_4BPP);
+#endif
         return TRUE;
     }
     return FALSE;
@@ -3869,8 +3883,14 @@ static void ReelTime_EndFailure(struct Task *task)
 static void LoadReelTimeWindowTilemap(s16 a0, s16 a1)
 {
     s16 i;
+#ifdef PORT_EXTERNAL_ASSETS
+    const u16 *tilemap = Port_ResolveAssetPointerSized(sReelTimeWindow_Tilemap, 0x1B8);
+    for (i = 4; i < 15; i++)
+        LoadBgTilemap(1, &tilemap[a1 + (i - 4) * 20], 2, 32 * i + a0);
+#else
     for (i = 4; i < 15; i++)
         LoadBgTilemap(1, &sReelTimeWindow_Tilemap[a1 + (i - 4) * 20], 2, 32 * i + a0);
+#endif
 }
 
 static void ClearReelTimeWindowTilemap(s16 a0)
@@ -7881,6 +7901,16 @@ static const u16 *const sLitMatchLinePalTable[NUM_MATCH_LINES] =
     [MATCH_NESW_DIAG]  = sNESWDiagLit_Pal,
 };
 
+#ifdef PORT_EXTERNAL_ASSETS
+static const u16 sDarkMatchLinePalByteOffsets[NUM_MATCH_LINES] =
+{
+    [MATCH_MIDDLE_ROW] = PLTT_SIZEOF(BG_PLTT_ID(4) + 10),
+    [MATCH_TOP_ROW]    = PLTT_SIZEOF(BG_PLTT_ID(4) + 11),
+    [MATCH_BOTTOM_ROW] = PLTT_SIZEOF(BG_PLTT_ID(4) + 12),
+    [MATCH_NWSE_DIAG]  = PLTT_SIZEOF(BG_PLTT_ID(4) + 13),
+    [MATCH_NESW_DIAG]  = PLTT_SIZEOF(BG_PLTT_ID(4) + 14),
+};
+#else
 static const u16 *const sDarkMatchLinePalTable[NUM_MATCH_LINES] =
 {
     [MATCH_MIDDLE_ROW] = &gSlotMachineMenu_Pal[BG_PLTT_ID(4) + 10],
@@ -7889,6 +7919,7 @@ static const u16 *const sDarkMatchLinePalTable[NUM_MATCH_LINES] =
     [MATCH_NWSE_DIAG]  = &gSlotMachineMenu_Pal[BG_PLTT_ID(4) + 13],
     [MATCH_NESW_DIAG]  = &gSlotMachineMenu_Pal[BG_PLTT_ID(4) + 14],
 };
+#endif
 
 static const u8 sMatchLinePalOffsets[NUM_MATCH_LINES] = {
     [MATCH_MIDDLE_ROW] = BG_PLTT_ID(4) + 10,
@@ -7918,7 +7949,9 @@ static const u16 *const sFlashingLightsPalTable[] =
     sFlashingLightsOutside_Pal,
 };
 
+#ifndef PORT_EXTERNAL_ASSETS
 static const u16 *const sSlotMachineMenu_Pal = {gSlotMachineMenu_Pal + 16};
+#endif
 
 static const u16 sPokeballShining0_Pal[] = INCBIN_U16("graphics/slot_machine/pokeball_shining_0.gbapal");
 static const u16 sPokeballShining1_Pal[] = INCBIN_U16("graphics/slot_machine/pokeball_shining_1.gbapal");

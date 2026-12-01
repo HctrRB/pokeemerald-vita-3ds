@@ -656,10 +656,12 @@ static const struct SpritePalette sStatusSummaryBallsSpritePal =
     gBattleInterface_BallDisplayPal, TAG_STATUS_SUMMARY_BALLS_PAL
 };
 
+#ifndef PORT_EXTERNAL_ASSETS
 static const struct SpriteSheet sStatusSummaryBallsSpriteSheet =
 {
     &gHealthboxElementsGfxTable[HEALTHBOX_GFX_STATUS_BALL], 0x80, TAG_STATUS_SUMMARY_BALLS_TILE
 };
+#endif
 
 // unused oam data
 static const struct OamData sOamData_Unused64x32 =
@@ -976,7 +978,11 @@ u8 CreateSafariPlayerHealthboxSprites(void)
 
 static const u8 *GetHealthboxElementGfxPtr(u8 elementId)
 {
-    return gHealthboxElementsGfxTable[elementId];
+    const u8 *tiles = (const u8 *)gHealthboxElementsGfxTable;
+#ifdef PORT_EXTERNAL_ASSETS
+    tiles = Port_ResolveAssetPointer(tiles);
+#endif
+    return tiles + elementId * sizeof(gHealthboxElementsGfxTable[0]);
 }
 
 // Syncs the position of healthbar accordingly with the healthbox.
@@ -1491,7 +1497,17 @@ u8 CreatePartyStatusSummarySprites(u8 battler, struct HpAndStatus *partyInfo, bo
     }
 
     LoadCompressedSpriteSheetUsingHeap(&sStatusSummaryBarSpriteSheet);
+#ifdef PORT_EXTERNAL_ASSETS
+    {
+        const struct SpriteSheet ballsSheet =
+        {
+            GetHealthboxElementGfxPtr(HEALTHBOX_GFX_STATUS_BALL), 0x80, TAG_STATUS_SUMMARY_BALLS_TILE
+        };
+        LoadSpriteSheet(&ballsSheet);
+    }
+#else
     LoadSpriteSheet(&sStatusSummaryBallsSpriteSheet);
+#endif
     LoadSpritePalette(&sStatusSummaryBarSpritePal);
     LoadSpritePalette(&sStatusSummaryBallsSpritePal);
 

@@ -108,9 +108,10 @@ another checkout path; for a clean rebuild delete `build-vita/`.
    `tools/doc_check/allow.txt`.
    Symbols are looked up only in files git tracks, so private or ignored files cannot hide a
    symbol that a public clone lacks.
-9. `vita_create_self(... UNSAFE)` (the app writes `ux0:data/`), then `vita-mksfoex` and
+9. With `PORT_EXTERNAL_ASSETS`, links the full-data `pokeemerald_image` ELF alongside the NOLOAD `pokeemerald` ELF, extracts `gamedata/gamedata.bin`, `scripts/scripts.bin`, `sound/songs.bin`, `maps/layouts.bin`, `assets/asset_index.bin`, `.rel` relocation tables, and `engine/abi.bin` (`tools/vita_pak/`), and packs the game data and `INCBIN` files into `emeraldvita.pak`.
+10. `vita_create_self(... UNSAFE)` (the app writes `ux0:data/`), then `vita-mksfoex` and
    `vita-pack-vpk` called directly (`vita_create_vpk` breaks on paths with spaces).
-10. Packs `vita/sce_sys/` (LiveArea), `assets/voxel/` → `voxel/`, `assets/ui/` → `ui/`,
+11. Packs `vita/sce_sys/` (LiveArea), `emeraldvita.pak`, `engine/abi.bin`, `assets/asset_index.bin`, `gamedata/gamedata.rel`, `scripts/scripts.rel`, `sound/songs.rel`, `assets/voxel/` → `voxel/`, `assets/ui/` → `ui/`,
    `assets/ui2/` → `ui2/`, and `assets/followers/{mon,text}/*.bin` packed by
    `tools/pack_followers.py` into `followers/followers.pak` (PKF1 container).
 

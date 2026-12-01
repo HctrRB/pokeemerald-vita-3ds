@@ -646,8 +646,19 @@ u8 CreateSpriteAt(u8 index, const struct SpriteTemplate *template, s16 x, s16 y,
     if (template->tileTag == TAG_NONE)
     {
         s16 tileNum;
+        u32 imageSize;
         sprite->images = template->images;
-        tileNum = AllocSpriteTiles((u8)(sprite->images->size / TILE_SIZE_4BPP));
+#ifdef PORT_EXTERNAL_ASSETS
+        imageSize = Port_GetSpriteFrameSize(sprite->images->data, sprite->images->size);
+        if (imageSize < TILE_SIZE_4BPP || imageSize % TILE_SIZE_4BPP != 0 || imageSize / TILE_SIZE_4BPP > 255)
+        {
+            ResetSprite(sprite);
+            return MAX_SPRITES;
+        }
+#else
+        imageSize = sprite->images->size;
+#endif
+        tileNum = AllocSpriteTiles((u8)(imageSize / TILE_SIZE_4BPP));
         if (tileNum == -1)
         {
             ResetSprite(sprite);
@@ -706,7 +717,12 @@ void DestroySprite(struct Sprite *sprite)
         if (!sprite->usingSheet)
         {
             u16 i;
-            u16 tileEnd = (sprite->images->size / TILE_SIZE_4BPP) + sprite->oam.tileNum;
+#ifdef PORT_EXTERNAL_ASSETS
+            u32 imageSize = Port_GetSpriteFrameSize(sprite->images->data, sprite->images->size);
+#else
+            u32 imageSize = sprite->images->size;
+#endif
+            u16 tileEnd = (u16)(imageSize / TILE_SIZE_4BPP) + sprite->oam.tileNum;
             for (i = sprite->oam.tileNum; i < tileEnd; i++)
                 FREE_SPRITE_TILE(i);
         }
@@ -894,9 +910,17 @@ void RequestSpriteFrameImageCopy(u16 index, u16 tileNum, const struct SpriteFram
 {
     if (sSpriteCopyRequestCount < MAX_SPRITE_COPY_REQUESTS)
     {
-        sSpriteCopyRequests[sSpriteCopyRequestCount].src = images[index].data;
+        const void *src = images[index].data;
+        u32 size = images[index].size;
+#ifdef PORT_EXTERNAL_ASSETS
+        size = Port_GetSpriteFrameSize(src, size);
+        src = Port_ResolveSpriteFramePointer(src, size, images[index].offset);
+        if (src == NULL || size == 0)
+            return;
+#endif
+        sSpriteCopyRequests[sSpriteCopyRequestCount].src = src;
         sSpriteCopyRequests[sSpriteCopyRequestCount].dest = (u8 *)OBJ_VRAM0 + TILE_SIZE_4BPP * tileNum;
-        sSpriteCopyRequests[sSpriteCopyRequestCount].size = images[index].size;
+        sSpriteCopyRequests[sSpriteCopyRequestCount].size = (u16)size;
         sSpriteCopyRequestCount++;
     }
 }
@@ -905,6 +929,9 @@ void RequestSpriteCopy(const u8 *src, u8 *dest, u16 size)
 {
     if (sSpriteCopyRequestCount < MAX_SPRITE_COPY_REQUESTS)
     {
+#ifdef PORT_EXTERNAL_ASSETS
+        src = Port_ResolveAssetPointer(src);
+#endif
         sSpriteCopyRequests[sSpriteCopyRequestCount].src = src;
         sSpriteCopyRequests[sSpriteCopyRequestCount].dest = dest;
         sSpriteCopyRequests[sSpriteCopyRequestCount].size = size;
@@ -1576,7 +1603,12 @@ void SetOamMatrixRotationScaling(u8 matrixNum, s16 xScale, s16 yScale, u16 rotat
 
 u16 LoadSpriteSheet(const struct SpriteSheet *sheet)
 {
-    s16 tileStart = AllocSpriteTiles(sheet->size / TILE_SIZE_4BPP);
+#ifdef PORT_EXTERNAL_ASSETS
+    u32 sheetSize = Port_GetSpriteFrameSize(sheet->data, sheet->size);
+#else
+    u32 sheetSize = sheet->size;
+#endif
+    s16 tileStart = AllocSpriteTiles((u16)(sheetSize / TILE_SIZE_4BPP));
 
     if (tileStart < 0)
     {
@@ -1584,8 +1616,12 @@ u16 LoadSpriteSheet(const struct SpriteSheet *sheet)
     }
     else
     {
-        AllocSpriteTileRange(sheet->tag, (u16)tileStart, sheet->size / TILE_SIZE_4BPP);
-        CpuCopy16(sheet->data, (u8 *)OBJ_VRAM0 + TILE_SIZE_4BPP * tileStart, sheet->size);
+        const void *src = sheet->data;
+#ifdef PORT_EXTERNAL_ASSETS
+        src = Port_ResolveAssetPointerSized(src, sheetSize);
+#endif
+        AllocSpriteTileRange(sheet->tag, (u16)tileStart, (u16)(sheetSize / TILE_SIZE_4BPP));
+        CpuCopy16(src, (u8 *)OBJ_VRAM0 + TILE_SIZE_4BPP * tileStart, (u16)sheetSize);
         return (u16)tileStart;
     }
 }
@@ -1711,6 +1747,9 @@ void LoadSpritePalettes(const struct SpritePalette *palettes)
 
 void DoLoadSpritePalette(const u16 *src, u16 paletteOffset)
 {
+#ifdef PORT_EXTERNAL_ASSETS
+    src = Port_ResolveAssetPointerSized(src, PLTT_SIZE_4BPP);
+#endif
     LoadPalette(src, OBJ_PLTT_OFFSET + paletteOffset, PLTT_SIZE_4BPP);
 }
 

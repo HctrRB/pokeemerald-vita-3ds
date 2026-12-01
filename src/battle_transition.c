@@ -291,6 +291,14 @@ static bool8 MugshotTrainerPic_Slide(struct Sprite *);
 static bool8 MugshotTrainerPic_SlideSlow(struct Sprite *);
 static bool8 MugshotTrainerPic_SlideOffscreen(struct Sprite *);
 
+#ifdef PORT_EXTERNAL_ASSETS
+#define BIG_POKEBALL_TILESET_SIZE  0x580
+#define BIG_POKEBALL_TILEMAP_SIZE  0x4B0
+#define MUGSHOTS_TILEMAP_SIZE      0x500
+#define SHRINKING_BOX_TILESET_SIZE 0x1E0
+#define RAYQUAZA_TILEMAP_SIZE      0x1000
+#endif
+
 static s16 sDebug_RectangularSpiralData;
 static u8 sTestingTransitionId;
 static u8 sTestingTransitionState;
@@ -1479,7 +1487,11 @@ static bool8 BigPokeball_Init(struct Task *task)
     InitPatternWeaveTransition(task);
     GetBg0TilesDst(&tilemap, &tileset);
     CpuFill16(0, tilemap, BG_SCREEN_SIZE);
+#ifdef PORT_EXTERNAL_ASSETS
+    CpuCopy16(sBigPokeball_Tileset, tileset, BIG_POKEBALL_TILESET_SIZE);
+#else
     CpuCopy16(sBigPokeball_Tileset, tileset, sizeof(sBigPokeball_Tileset));
+#endif
     LoadPalette(sFieldEffectPal_Pokeball, BG_PLTT_ID(15), sizeof(sFieldEffectPal_Pokeball));
 
     task->tState++;
@@ -1493,7 +1505,11 @@ static bool8 BigPokeball_SetGfx(struct Task *task)
     const u16 *bigPokeballMap;
 
     GetBg0TilesDst(&tilemap, &tileset);
+#ifdef PORT_EXTERNAL_ASSETS
+    bigPokeballMap = Port_ResolveAssetPointerSized(sBigPokeball_Tilemap, BIG_POKEBALL_TILEMAP_SIZE);
+#else
     bigPokeballMap = sBigPokeball_Tilemap;
+#endif
     for (i = 0; i < 20; i++)
     {
         for (j = 0; j < 30; j++, bigPokeballMap++)
@@ -1590,7 +1606,11 @@ static bool8 Kyogre_PaletteFlash(struct Task *task)
     {
         u16 offset = task->tTimer % 30;
         offset /= 3;
+#ifdef PORT_EXTERNAL_ASSETS
+        LoadPaletteWithOffset(sKyogre1_Palette, PLTT_SIZEOF(offset * 16), BG_PLTT_ID(15), PLTT_SIZE_4BPP);
+#else
         LoadPalette(&sKyogre1_Palette[offset * 16], BG_PLTT_ID(15), PLTT_SIZE_4BPP);
+#endif
     }
     if (++task->tTimer > 58)
     {
@@ -1606,7 +1626,11 @@ static bool8 Kyogre_PaletteBrighten(struct Task *task)
     if (task->tTimer % 5 == 0)
     {
         s16 offset = task->tTimer / 5;
+#ifdef PORT_EXTERNAL_ASSETS
+        LoadPaletteWithOffset(sKyogre2_Palette, PLTT_SIZEOF(offset * 16), BG_PLTT_ID(15), PLTT_SIZE_4BPP);
+#else
         LoadPalette(&sKyogre2_Palette[offset * 16], BG_PLTT_ID(15), PLTT_SIZE_4BPP);
+#endif
     }
     if (++task->tTimer > 68)
     {
@@ -2360,7 +2384,11 @@ static bool8 Mugshot_SetGfx(struct Task *task)
     u16 *tilemap, *tileset;
     const u16 *mugshotsMap;
 
+#ifdef PORT_EXTERNAL_ASSETS
+    mugshotsMap = Port_ResolveAssetPointerSized(sMugshotsTilemap, MUGSHOTS_TILEMAP_SIZE);
+#else
     mugshotsMap = sMugshotsTilemap;
+#endif
     GetBg0TilesDst(&tilemap, &tileset);
     CpuSet(sEliteFour_Tileset, tileset, 0xF0);
     LoadPalette(sOpponentMugshotsPals[task->tMugshotId], BG_PLTT_ID(15), PLTT_SIZE_4BPP);
@@ -3226,7 +3254,11 @@ static bool8 RectangularSpiral_Init(struct Task *task)
 
     GetBg0TilesDst(&tilemap, &tileset);
     CpuCopy16(sShrinkingBoxTileset, tileset, 0x20);
+#ifdef PORT_EXTERNAL_ASSETS
+    CpuCopy16((const u32 *)Port_ResolveAssetPointerSized(sShrinkingBoxTileset, SHRINKING_BOX_TILESET_SIZE) + 0x70, &tileset[0x20], 0x20);
+#else
     CpuCopy16(&sShrinkingBoxTileset[0x70], &tileset[0x20], 0x20);
+#endif
     CpuFill16(0xF0 << 8, tilemap, BG_SCREEN_SIZE);
     LoadPalette(sFieldEffectPal_Pokeball, BG_PLTT_ID(15), sizeof(sFieldEffectPal_Pokeball));
 
@@ -3424,7 +3456,11 @@ static bool8 Groudon_PaletteFlash(struct Task *task)
     if (task->tTimer % 3 == 0)
     {
         u16 offset = (task->tTimer % 30) / 3;
+#ifdef PORT_EXTERNAL_ASSETS
+        LoadPaletteWithOffset(sGroudon1_Palette, PLTT_SIZEOF(offset * 16), BG_PLTT_ID(15), PLTT_SIZE_4BPP);
+#else
         LoadPalette(&sGroudon1_Palette[offset * 16], BG_PLTT_ID(15), PLTT_SIZE_4BPP);
+#endif
     }
     if (++task->tTimer > 58)
     {
@@ -3440,7 +3476,11 @@ static bool8 Groudon_PaletteBrighten(struct Task *task)
     if (task->tTimer % 5 == 0)
     {
         s16 offset = task->tTimer / 5;
+#ifdef PORT_EXTERNAL_ASSETS
+        LoadPaletteWithOffset(sGroudon2_Palette, PLTT_SIZEOF(offset * 16), BG_PLTT_ID(15), PLTT_SIZE_4BPP);
+#else
         LoadPalette(&sGroudon2_Palette[offset * 16], BG_PLTT_ID(15), PLTT_SIZE_4BPP);
+#endif
     }
     if (++task->tTimer > 68)
     {
@@ -3483,7 +3523,11 @@ static bool8 Rayquaza_Init(struct Task *task)
 
     sTransitionData->counter = 0;
     task->tState++;
+#ifdef PORT_EXTERNAL_ASSETS
+    LoadPaletteWithOffset(sRayquaza_Palette, PLTT_SIZEOF(80), BG_PLTT_ID(15), PLTT_SIZE_4BPP);
+#else
     LoadPalette(&sRayquaza_Palette[80], BG_PLTT_ID(15), PLTT_SIZE_4BPP);
+#endif
 
     for (i = 0; i < DISPLAY_HEIGHT; i++)
     {
@@ -3500,7 +3544,11 @@ static bool8 Rayquaza_SetGfx(struct Task *task)
     u16 *tilemap, *tileset;
 
     GetBg0TilesDst(&tilemap, &tileset);
+#ifdef PORT_EXTERNAL_ASSETS
+    CpuCopy16(sRayquaza_Tilemap, tilemap, RAYQUAZA_TILEMAP_SIZE);
+#else
     CpuCopy16(sRayquaza_Tilemap, tilemap, sizeof(sRayquaza_Tilemap));
+#endif
     task->tState++;
     return FALSE;
 }
@@ -3510,8 +3558,12 @@ static bool8 Rayquaza_PaletteFlash(struct Task *task)
     if ((task->tTimer % 4) == 0)
     {
         u16 value = task->tTimer / 4;
+#ifdef PORT_EXTERNAL_ASSETS
+        LoadPaletteWithOffset(sRayquaza_Palette, PLTT_SIZEOF((value + 5) * 16), BG_PLTT_ID(15), PLTT_SIZE_4BPP);
+#else
         const u16 *palPtr = &sRayquaza_Palette[(value + 5) * 16];
         LoadPalette(palPtr, BG_PLTT_ID(15), PLTT_SIZE_4BPP);
+#endif
     }
     if (++task->tTimer > 40)
     {
@@ -3558,8 +3610,12 @@ static bool8 Rayquaza_TriRing(struct Task *task)
     if ((task->tTimer % 3) == 0)
     {
         u16 value = task->tTimer / 3;
+#ifdef PORT_EXTERNAL_ASSETS
+        LoadPaletteWithOffset(sRayquaza_Palette, PLTT_SIZEOF(value * 16), BG_PLTT_ID(15), PLTT_SIZE_4BPP);
+#else
         const u16 *palPtr = &sRayquaza_Palette[(value + 0) * 16];
         LoadPalette(palPtr, BG_PLTT_ID(15), PLTT_SIZE_4BPP);
+#endif
     }
     if (++task->tTimer >= 40)
     {
@@ -3825,7 +3881,11 @@ static bool8 GridSquares_Main(struct Task *task)
         GetBg0TilemapDst(&tileset);
         task->tDelay = 3;
         task->tShrinkStage++;
+#ifdef PORT_EXTERNAL_ASSETS
+        CpuSet((const u32 *)Port_ResolveAssetPointerSized(sShrinkingBoxTileset, SHRINKING_BOX_TILESET_SIZE) + task->tShrinkStage * 8, tileset, 16);
+#else
         CpuSet(&sShrinkingBoxTileset[task->tShrinkStage * 8], tileset, 16);
+#endif
         if (task->tShrinkStage > 13)
         {
             task->tState++;

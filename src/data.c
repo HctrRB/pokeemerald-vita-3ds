@@ -46,70 +46,76 @@ const struct SpriteFrameImage gBattlerPicTable_OpponentRight[] =
     {BATTLER_OFFSET(15), MON_PIC_SIZE},
 };
 
+#ifdef PORT_EXTERNAL_ASSETS
+#define TRAINER_BACK_FRAME(pic, frame) { .data = (pic), .size = TRAINER_PIC_SIZE, .offset = TRAINER_PIC_SIZE * (frame) }
+#else
+#define TRAINER_BACK_FRAME(pic, frame) { (pic) + TRAINER_PIC_SIZE * (frame), TRAINER_PIC_SIZE }
+#endif
+
 const struct SpriteFrameImage gTrainerBackPicTable_Brendan[] =
 {
-    {gTrainerBackPic_Brendan + TRAINER_PIC_SIZE * 0, TRAINER_PIC_SIZE},
-    {gTrainerBackPic_Brendan + TRAINER_PIC_SIZE * 1, TRAINER_PIC_SIZE},
-    {gTrainerBackPic_Brendan + TRAINER_PIC_SIZE * 2, TRAINER_PIC_SIZE},
-    {gTrainerBackPic_Brendan + TRAINER_PIC_SIZE * 3, TRAINER_PIC_SIZE},
+    TRAINER_BACK_FRAME(gTrainerBackPic_Brendan, 0),
+    TRAINER_BACK_FRAME(gTrainerBackPic_Brendan, 1),
+    TRAINER_BACK_FRAME(gTrainerBackPic_Brendan, 2),
+    TRAINER_BACK_FRAME(gTrainerBackPic_Brendan, 3),
 };
 
 const struct SpriteFrameImage gTrainerBackPicTable_May[] =
 {
-    {gTrainerBackPic_May + TRAINER_PIC_SIZE * 0, TRAINER_PIC_SIZE},
-    {gTrainerBackPic_May + TRAINER_PIC_SIZE * 1, TRAINER_PIC_SIZE},
-    {gTrainerBackPic_May + TRAINER_PIC_SIZE * 2, TRAINER_PIC_SIZE},
-    {gTrainerBackPic_May + TRAINER_PIC_SIZE * 3, TRAINER_PIC_SIZE},
+    TRAINER_BACK_FRAME(gTrainerBackPic_May, 0),
+    TRAINER_BACK_FRAME(gTrainerBackPic_May, 1),
+    TRAINER_BACK_FRAME(gTrainerBackPic_May, 2),
+    TRAINER_BACK_FRAME(gTrainerBackPic_May, 3),
 };
 
 const struct SpriteFrameImage gTrainerBackPicTable_Red[] =
 {
-    {gTrainerBackPic_Red + TRAINER_PIC_SIZE * 0, TRAINER_PIC_SIZE},
-    {gTrainerBackPic_Red + TRAINER_PIC_SIZE * 1, TRAINER_PIC_SIZE},
-    {gTrainerBackPic_Red + TRAINER_PIC_SIZE * 2, TRAINER_PIC_SIZE},
-    {gTrainerBackPic_Red + TRAINER_PIC_SIZE * 3, TRAINER_PIC_SIZE},
-    {gTrainerBackPic_Red + TRAINER_PIC_SIZE * 4, TRAINER_PIC_SIZE},
+    TRAINER_BACK_FRAME(gTrainerBackPic_Red, 0),
+    TRAINER_BACK_FRAME(gTrainerBackPic_Red, 1),
+    TRAINER_BACK_FRAME(gTrainerBackPic_Red, 2),
+    TRAINER_BACK_FRAME(gTrainerBackPic_Red, 3),
+    TRAINER_BACK_FRAME(gTrainerBackPic_Red, 4),
 };
 
 const struct SpriteFrameImage gTrainerBackPicTable_Leaf[] =
 {
-    {gTrainerBackPic_Leaf + TRAINER_PIC_SIZE * 0, TRAINER_PIC_SIZE},
-    {gTrainerBackPic_Leaf + TRAINER_PIC_SIZE * 1, TRAINER_PIC_SIZE},
-    {gTrainerBackPic_Leaf + TRAINER_PIC_SIZE * 2, TRAINER_PIC_SIZE},
-    {gTrainerBackPic_Leaf + TRAINER_PIC_SIZE * 3, TRAINER_PIC_SIZE},
-    {gTrainerBackPic_Leaf + TRAINER_PIC_SIZE * 4, TRAINER_PIC_SIZE},
+    TRAINER_BACK_FRAME(gTrainerBackPic_Leaf, 0),
+    TRAINER_BACK_FRAME(gTrainerBackPic_Leaf, 1),
+    TRAINER_BACK_FRAME(gTrainerBackPic_Leaf, 2),
+    TRAINER_BACK_FRAME(gTrainerBackPic_Leaf, 3),
+    TRAINER_BACK_FRAME(gTrainerBackPic_Leaf, 4),
 };
 
 const struct SpriteFrameImage gTrainerBackPicTable_RubySapphireBrendan[] =
 {
-    {gTrainerBackPic_RubySapphireBrendan + TRAINER_PIC_SIZE * 0, TRAINER_PIC_SIZE},
-    {gTrainerBackPic_RubySapphireBrendan + TRAINER_PIC_SIZE * 1, TRAINER_PIC_SIZE},
-    {gTrainerBackPic_RubySapphireBrendan + TRAINER_PIC_SIZE * 2, TRAINER_PIC_SIZE},
-    {gTrainerBackPic_RubySapphireBrendan + TRAINER_PIC_SIZE * 3, TRAINER_PIC_SIZE},
+    TRAINER_BACK_FRAME(gTrainerBackPic_RubySapphireBrendan, 0),
+    TRAINER_BACK_FRAME(gTrainerBackPic_RubySapphireBrendan, 1),
+    TRAINER_BACK_FRAME(gTrainerBackPic_RubySapphireBrendan, 2),
+    TRAINER_BACK_FRAME(gTrainerBackPic_RubySapphireBrendan, 3),
 };
 
 const struct SpriteFrameImage gTrainerBackPicTable_RubySapphireMay[] =
 {
-    {gTrainerBackPic_RubySapphireMay + TRAINER_PIC_SIZE * 0, TRAINER_PIC_SIZE},
-    {gTrainerBackPic_RubySapphireMay + TRAINER_PIC_SIZE * 1, TRAINER_PIC_SIZE},
-    {gTrainerBackPic_RubySapphireMay + TRAINER_PIC_SIZE * 2, TRAINER_PIC_SIZE},
-    {gTrainerBackPic_RubySapphireMay + TRAINER_PIC_SIZE * 3, TRAINER_PIC_SIZE},
+    TRAINER_BACK_FRAME(gTrainerBackPic_RubySapphireMay, 0),
+    TRAINER_BACK_FRAME(gTrainerBackPic_RubySapphireMay, 1),
+    TRAINER_BACK_FRAME(gTrainerBackPic_RubySapphireMay, 2),
+    TRAINER_BACK_FRAME(gTrainerBackPic_RubySapphireMay, 3),
 };
 
 const struct SpriteFrameImage gTrainerBackPicTable_Wally[] =
 {
-    {gTrainerBackPic_Wally + TRAINER_PIC_SIZE * 0, TRAINER_PIC_SIZE},
-    {gTrainerBackPic_Wally + TRAINER_PIC_SIZE * 1, TRAINER_PIC_SIZE},
-    {gTrainerBackPic_Wally + TRAINER_PIC_SIZE * 2, TRAINER_PIC_SIZE},
-    {gTrainerBackPic_Wally + TRAINER_PIC_SIZE * 3, TRAINER_PIC_SIZE},
+    TRAINER_BACK_FRAME(gTrainerBackPic_Wally, 0),
+    TRAINER_BACK_FRAME(gTrainerBackPic_Wally, 1),
+    TRAINER_BACK_FRAME(gTrainerBackPic_Wally, 2),
+    TRAINER_BACK_FRAME(gTrainerBackPic_Wally, 3),
 };
 
 const struct SpriteFrameImage gTrainerBackPicTable_Steven[] =
 {
-    {gTrainerBackPic_Steven + TRAINER_PIC_SIZE * 0, TRAINER_PIC_SIZE},
-    {gTrainerBackPic_Steven + TRAINER_PIC_SIZE * 1, TRAINER_PIC_SIZE},
-    {gTrainerBackPic_Steven + TRAINER_PIC_SIZE * 2, TRAINER_PIC_SIZE},
-    {gTrainerBackPic_Steven + TRAINER_PIC_SIZE * 3, TRAINER_PIC_SIZE},
+    TRAINER_BACK_FRAME(gTrainerBackPic_Steven, 0),
+    TRAINER_BACK_FRAME(gTrainerBackPic_Steven, 1),
+    TRAINER_BACK_FRAME(gTrainerBackPic_Steven, 2),
+    TRAINER_BACK_FRAME(gTrainerBackPic_Steven, 3),
 };
 
 static const union AnimCmd sAnim_GeneralFrame0[] =

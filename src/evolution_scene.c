@@ -1589,12 +1589,19 @@ static void Task_AnimateBg(u8 taskId)
 static void InitMovingBgPalette(u16 *palette)
 {
     s32 i, j;
+#ifdef PORT_EXTERNAL_ASSETS
+    const u16 *bgAnimPal = Port_ResolveAssetPointerSized(sBgAnim_Pal, 0x40);
+#endif
 
     for (i = 0; i < (int)ARRAY_COUNT(sBgAnim_PalIndexes); i++)
     {
         for (j = 0; j < 16; j++)
         {
+#ifdef PORT_EXTERNAL_ASSETS
+            palette[i * 16 + j] = bgAnimPal[sBgAnim_PalIndexes[i][j]];
+#else
             palette[i * 16 + j] = sBgAnim_Pal[sBgAnim_PalIndexes[i][j]];
+#endif
         }
     }
 }

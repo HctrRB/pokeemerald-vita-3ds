@@ -594,8 +594,8 @@ static int32_t StandingFootPad(const struct ObjectEventGraphicsInfo *info,
 {
     const struct SpriteFrameImage *frame = &info->images[0];
     int32_t tilesX = info->width / 8, tilesY = info->height / 8;
-    u32 size = frame->size;
-    const u8 *tiles = (const u8 *)frame->data;
+    u32 size = Port_GetSpriteFrameSize(frame->data, frame->size);
+    const u8 *tiles = (const u8 *)Port_ResolveSpriteFramePointer(frame->data, size, frame->offset);
 
     *exact = tiles != NULL;
     if (tilesX <= 0 || tilesY <= 0)

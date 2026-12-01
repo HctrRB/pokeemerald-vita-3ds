@@ -100,6 +100,10 @@ s16 RequestDma3Copy(const void *src, void *dest, u16 size, u8 mode)
     int cursor;
     int i = 0;
 
+#ifdef PORT_EXTERNAL_ASSETS
+    src = Port_ResolveAssetPointerSized(src, size);
+#endif
+
     sDma3ManagerLocked = TRUE;
     cursor = sDma3RequestCursor;
 

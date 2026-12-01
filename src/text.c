@@ -1624,7 +1624,11 @@ u8 DrawKeypadIcon(u8 windowId, u8 keypadIconId, u16 x, u16 y)
 {
     BlitBitmapRectToWindow(
         windowId,
+#ifdef PORT_EXTERNAL_ASSETS
+        (const u8 *)Port_ResolveAssetPointer(sKeypadIconTiles) + (sKeypadIcons[keypadIconId].tileOffset * 0x20),
+#else
         sKeypadIconTiles + (sKeypadIcons[keypadIconId].tileOffset * 0x20),
+#endif
         0,
         0,
         0x80,
@@ -1700,7 +1704,11 @@ static void DecompressGlyph_Small(u16 glyphId, bool32 isJapanese)
 
     if (isJapanese == 1)
     {
+#ifdef PORT_EXTERNAL_ASSETS
+        glyphs = (const u16 *)Port_ResolveFontPointer(gFontSmallJapaneseGlyphs) + (0x100 * (glyphId >> 0x4)) + (0x8 * (glyphId & 0xF));
+#else
         glyphs = gFontSmallJapaneseGlyphs + (0x100 * (glyphId >> 0x4)) + (0x8 * (glyphId & 0xF));
+#endif
         DecompressGlyphTile(glyphs, gCurGlyph.gfxBufferTop);
         DecompressGlyphTile(glyphs + 0x80, gCurGlyph.gfxBufferBottom);
         gCurGlyph.width = 8;
@@ -1708,7 +1716,11 @@ static void DecompressGlyph_Small(u16 glyphId, bool32 isJapanese)
     }
     else
     {
+#ifdef PORT_EXTERNAL_ASSETS
+        glyphs = (const u16 *)Port_ResolveFontPointer(gFontSmallLatinGlyphs) + (0x20 * glyphId);
+#else
         glyphs = gFontSmallLatinGlyphs + (0x20 * glyphId);
+#endif
         gCurGlyph.width = gFontSmallLatinGlyphWidths[glyphId];
 
         if (gCurGlyph.width <= 8)
@@ -1742,7 +1754,11 @@ static void DecompressGlyph_Narrow(u16 glyphId, bool32 isJapanese)
 
     if (isJapanese == TRUE)
     {
+#ifdef PORT_EXTERNAL_ASSETS
+        glyphs = (const u16 *)Port_ResolveFontPointer(gFontNormalJapaneseGlyphs) + (0x100 * (glyphId >> 0x4)) + (0x8 * (glyphId % 0x10));
+#else
         glyphs = gFontNormalJapaneseGlyphs + (0x100 * (glyphId >> 0x4)) + (0x8 * (glyphId % 0x10));
+#endif
         DecompressGlyphTile(glyphs, gCurGlyph.gfxBufferTop);
         DecompressGlyphTile(glyphs + 0x80, gCurGlyph.gfxBufferBottom);
         gCurGlyph.width = 8;
@@ -1750,7 +1766,11 @@ static void DecompressGlyph_Narrow(u16 glyphId, bool32 isJapanese)
     }
     else
     {
+#ifdef PORT_EXTERNAL_ASSETS
+        glyphs = (const u16 *)Port_ResolveFontPointer(gFontNarrowLatinGlyphs) + (0x20 * glyphId);
+#else
         glyphs = gFontNarrowLatinGlyphs + (0x20 * glyphId);
+#endif
         gCurGlyph.width = gFontNarrowLatinGlyphWidths[glyphId];
 
         if (gCurGlyph.width <= 8)
@@ -1784,7 +1804,11 @@ static void DecompressGlyph_SmallNarrow(u16 glyphId, bool32 isJapanese)
 
     if (isJapanese == TRUE)
     {
+#ifdef PORT_EXTERNAL_ASSETS
+        glyphs = (const u16 *)Port_ResolveFontPointer(gFontSmallJapaneseGlyphs) + (0x100 * (glyphId >> 0x4)) + (0x8 * (glyphId & 0xF));
+#else
         glyphs = gFontSmallJapaneseGlyphs + (0x100 * (glyphId >> 0x4)) + (0x8 * (glyphId & 0xF));
+#endif
         DecompressGlyphTile(glyphs, gCurGlyph.gfxBufferTop);
         DecompressGlyphTile(glyphs + 0x80, gCurGlyph.gfxBufferBottom);
         gCurGlyph.width = 8;
@@ -1792,7 +1816,11 @@ static void DecompressGlyph_SmallNarrow(u16 glyphId, bool32 isJapanese)
     }
     else
     {
+#ifdef PORT_EXTERNAL_ASSETS
+        glyphs = (const u16 *)Port_ResolveFontPointer(gFontSmallNarrowLatinGlyphs) + (0x20 * glyphId);
+#else
         glyphs = gFontSmallNarrowLatinGlyphs + (0x20 * glyphId);
+#endif
         gCurGlyph.width = gFontSmallNarrowLatinGlyphWidths[glyphId];
 
         if (gCurGlyph.width <= 8)
@@ -1826,7 +1854,11 @@ static void DecompressGlyph_Short(u16 glyphId, bool32 isJapanese)
 
     if (isJapanese == TRUE)
     {
+#ifdef PORT_EXTERNAL_ASSETS
+        glyphs = (const u16 *)Port_ResolveFontPointer(gFontShortJapaneseGlyphs) + (0x100 * (glyphId >> 0x3)) + (0x10 * (glyphId & 0x7));
+#else
         glyphs = gFontShortJapaneseGlyphs + (0x100 * (glyphId >> 0x3)) + (0x10 * (glyphId & 0x7));
+#endif
         DecompressGlyphTile(glyphs, gCurGlyph.gfxBufferTop);
         DecompressGlyphTile(glyphs + 0x8, gCurGlyph.gfxBufferTop + 8);
         DecompressGlyphTile(glyphs + 0x80, gCurGlyph.gfxBufferBottom);    // gCurGlyph + 0x20
@@ -1836,7 +1868,11 @@ static void DecompressGlyph_Short(u16 glyphId, bool32 isJapanese)
     }
     else
     {
+#ifdef PORT_EXTERNAL_ASSETS
+        glyphs = (const u16 *)Port_ResolveFontPointer(gFontShortLatinGlyphs) + (0x20 * glyphId);
+#else
         glyphs = gFontShortLatinGlyphs + (0x20 * glyphId);
+#endif
         gCurGlyph.width = gFontShortLatinGlyphWidths[glyphId];
 
         if (gCurGlyph.width <= 8)
@@ -1870,7 +1906,11 @@ static void DecompressGlyph_Normal(u16 glyphId, bool32 isJapanese)
 
     if (isJapanese == TRUE)
     {
+#ifdef PORT_EXTERNAL_ASSETS
+        glyphs = (const u16 *)Port_ResolveFontPointer(gFontNormalJapaneseGlyphs) + (0x100 * (glyphId >> 0x4)) + (0x8 * (glyphId % 0x10));
+#else
         glyphs = gFontNormalJapaneseGlyphs + (0x100 * (glyphId >> 0x4)) + (0x8 * (glyphId % 0x10));
+#endif
         DecompressGlyphTile(glyphs, gCurGlyph.gfxBufferTop);
         DecompressGlyphTile(glyphs + 0x80, gCurGlyph.gfxBufferBottom);
         gCurGlyph.width = 8;
@@ -1878,7 +1918,11 @@ static void DecompressGlyph_Normal(u16 glyphId, bool32 isJapanese)
     }
     else
     {
+#ifdef PORT_EXTERNAL_ASSETS
+        glyphs = (const u16 *)Port_ResolveFontPointer(gFontNormalLatinGlyphs) + (0x20 * glyphId);
+#else
         glyphs = gFontNormalLatinGlyphs + (0x20 * glyphId);
+#endif
         gCurGlyph.width = gFontNormalLatinGlyphWidths[glyphId];
 
         if (gCurGlyph.width <= 8)
@@ -1910,7 +1954,11 @@ static void DecompressGlyph_Bold(u16 glyphId)
 {
     const u16 *glyphs;
 
+#ifdef PORT_EXTERNAL_ASSETS
+    glyphs = (const u16 *)Port_ResolveFontPointer(sFontBoldJapaneseGlyphs) + (0x100 * (glyphId >> 4)) + (0x8 * (glyphId & 0xF));
+#else
     glyphs = sFontBoldJapaneseGlyphs + (0x100 * (glyphId >> 4)) + (0x8 * (glyphId & 0xF));
+#endif
     DecompressGlyphTile(glyphs, gCurGlyph.gfxBufferTop);
     DecompressGlyphTile(glyphs + 0x80, gCurGlyph.gfxBufferBottom);
     gCurGlyph.width = 8;

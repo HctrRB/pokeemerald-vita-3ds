@@ -78,6 +78,19 @@ static const u16 sDroughtWeatherColors[][0x1000] = {
     INCBIN_U16("graphics/weather/drought/colors_5.bin"),
 };
 
+#ifdef PORT_EXTERNAL_ASSETS
+static const u16 *GetDroughtWeatherColors(s8 colorMapIndex)
+{
+    const u16 (*colors)[0x1000] = Port_ResolveAssetPointerSized(sDroughtWeatherColors, sizeof(sDroughtWeatherColors));
+    return colors[colorMapIndex];
+}
+#else
+static inline const u16 *GetDroughtWeatherColors(s8 colorMapIndex)
+{
+    return sDroughtWeatherColors[colorMapIndex];
+}
+#endif
+
 // This is a pointer to gWeather. All code in this file accesses gWeather directly,
 // while code in other field weather files accesses gWeather through this pointer.
 // This is likely the result of compiler optimization, since using the pointer in
@@ -538,7 +551,7 @@ static void ApplyColorMap(u8 startPalIndex, u8 numPalettes, s8 colorMapIndex)
             {
                 for (i = 0; i < 16; i++)
                 {
-                    gPlttBufferFaded[palOffset] = sDroughtWeatherColors[colorMapIndex][DROUGHT_COLOR_INDEX(gPlttBufferUnfaded[palOffset])];
+                    gPlttBufferFaded[palOffset] = GetDroughtWeatherColors(colorMapIndex)[DROUGHT_COLOR_INDEX(gPlttBufferUnfaded[palOffset])];
                     palOffset++;
                 }
             }
@@ -659,7 +672,7 @@ static void ApplyDroughtColorMapWithBlend(s8 colorMapIndex, u8 blendCoeff, u16 b
                 b1 = color1.b;
 
                 offset = ((b1 & 0x1E) << 7) | ((g1 & 0x1E) << 3) | ((r1 & 0x1E) >> 1);
-                color2 = *(struct RGBColor *)&sDroughtWeatherColors[colorMapIndex][offset];
+                color2 = *(struct RGBColor *)&GetDroughtWeatherColors(colorMapIndex)[offset];
                 r2 = color2.r;
                 g2 = color2.g;
                 b2 = color2.b;

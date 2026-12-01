@@ -879,6 +879,10 @@ void CopyToBgTilemapBuffer(u8 bg, const void *src, u16 mode, u16 destOffset)
 {
     if (!IsInvalidBg32(bg) && !IsTileMapOutsideWram(bg))
     {
+#ifdef PORT_EXTERNAL_ASSETS
+        if (mode != 0)
+            src = Port_ResolveAssetPointerSized(src, mode);
+#endif
         if (mode != 0)
             CpuCopy16(src, (void *)(sGpuBgConfigs2[bg].tilemap + (destOffset * 2)), mode);
         else
@@ -916,6 +920,9 @@ void CopyToBgTilemapBufferRect(u8 bg, const void *src, u8 destX, u8 destY, u8 wi
 
     if (!IsInvalidBg32(bg) && !IsTileMapOutsideWram(bg))
     {
+#ifdef PORT_EXTERNAL_ASSETS
+        src = Port_ResolveAssetPointerSized(src, width * height * (GetBgType(bg) == BG_TYPE_AFFINE ? 1 : 2));
+#endif
         switch (GetBgType(bg))
         {
         case BG_TYPE_NORMAL:
@@ -961,6 +968,9 @@ void CopyRectToBgTilemapBufferRect(u8 bg, const void *src, u8 srcX, u8 srcY, u8 
 
     if (!IsInvalidBg32(bg) && !IsTileMapOutsideWram(bg))
     {
+#ifdef PORT_EXTERNAL_ASSETS
+        src = Port_ResolveAssetPointerSized(src, srcWidth * srcHeight * (GetBgType(bg) == BG_TYPE_AFFINE ? 1 : 2));
+#endif
         screenSize = GetBgControlAttribute(bg, BG_CTRL_ATTR_SCREENSIZE);
         screenWidth = GetBgMetricTextMode(bg, 0x1) * 0x20;
         screenHeight = GetBgMetricTextMode(bg, 0x2) * 0x20;

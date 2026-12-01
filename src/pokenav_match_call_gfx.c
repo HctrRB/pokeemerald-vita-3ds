@@ -913,7 +913,14 @@ static void Task_FlashPokeballIcons(u8 taskId)
         tSinIdx += 4;
         tSinIdx &= 0x7F;
         tSinVal = gSineTable[tSinIdx] >> 4;
+#ifdef PORT_EXTERNAL_ASSETS
+        {
+            const u16 *pokeballPal = (const u16 *)Port_ResolveAssetPointer(sPokeball_Pal);
+            PokenavCopyPalette(pokeballPal, &pokeballPal[0x10], 0x10, 0x10, tSinVal, &gPlttBufferUnfaded[BG_PLTT_ID(5)]);
+        }
+#else
         PokenavCopyPalette(sPokeball_Pal, &sPokeball_Pal[0x10], 0x10, 0x10, tSinVal, &gPlttBufferUnfaded[BG_PLTT_ID(5)]);
+#endif
         if (!gPaletteFade.active)
             CpuCopy32(&gPlttBufferUnfaded[BG_PLTT_ID(5)], &gPlttBufferFaded[BG_PLTT_ID(5)], PLTT_SIZE_4BPP);
     }

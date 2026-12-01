@@ -47,6 +47,9 @@ static bool UnpackLz(const u32 *src, void *dst, uint32_t dstCap)
 {
     if (src == NULL || dst == NULL)
         return false;
+#ifdef PORT_EXTERNAL_ASSETS
+    src = Port_ResolveAssetPointer(src);
+#endif
     const uint32_t header = src[0];
     if ((header & 0xFFu) != LZ77_MAGIC)
         return false;
@@ -139,6 +142,10 @@ static bool ComposePicture(uint32_t key, const u32 *tilesLz, const u32 *mapLz, i
     static uint16_t pals[16][16];
     if (banks < 1 || banks > 16 || !UnpackLz(tilesLz, tiles, sizeof(tiles)) || !UnpackLz(mapLz, tmap, sizeof(tmap)))
         return false;
+#ifdef PORT_EXTERNAL_ASSETS
+    tilesLz = Port_ResolveAssetPointer(tilesLz);
+    bgr = Port_ResolveAssetPointer(bgr);
+#endif
     for (int32_t p = 0; p < banks; p++)
         for (int32_t i = 0; i < 16; i++)
             pals[p][i] = To5551(bgr[p * 16 + i]);
@@ -190,6 +197,11 @@ static void ComposePopup(int32_t key)
     const u8 *inner, *outline;
     const u16 *bgr;
     MapNamePopUp_GfxForUi((u8)(key >> 1), (bool8)(key & 1), &inner, &outline, &bgr);
+#ifdef PORT_EXTERNAL_ASSETS
+    inner = Port_ResolveAssetPointer(inner);
+    outline = Port_ResolveAssetPointer(outline);
+    bgr = Port_ResolveAssetPointer(bgr);
+#endif
     uint16_t pal[16];
     pal[0] = 0;
     for (int32_t i = 1; i < 16; i++)
@@ -315,6 +327,10 @@ static bool Decode(uint32_t key, uint16_t *dst)
         // 32x64: frame 0 at the top, frame 1 below (the two-frame party bounce)
         const uint8_t *tiles = gMonIconTable[id];
         const uint16_t *pal = GetValidMonIconPalettePtr(id >= SPECIES_UNOWN_B ? SPECIES_UNOWN : id);
+#ifdef PORT_EXTERNAL_ASSETS
+        tiles = Port_ResolveAssetPointer(tiles);
+        pal = Port_ResolveAssetPointer(pal);
+#endif
         if (tiles == NULL || pal == NULL)
             return false;
         Tiles4bpp(dst, 0, 0, tiles, 4, 4, pal);
@@ -371,6 +387,9 @@ static bool Decode(uint32_t key, uint16_t *dst)
             return false;
         // 16x16, 1bpp in 2x2 tiles of 8 bytes (bit 0 = leftmost pixel); white, tinted when drawn
         const uint8_t *fp = gMonFootprintTable[id];
+#ifdef PORT_EXTERNAL_ASSETS
+        fp = Port_ResolveAssetPointer(fp);
+#endif
         if (fp == NULL)
             return false;
         for (int32_t t = 0; t < 4; t++)

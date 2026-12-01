@@ -3214,9 +3214,13 @@ static void MoveKeyboardCursor(void)
 
 static void SetRegisteredTextPalette(bool32 registering)
 {
-    const u16 *palette = &sUnionRoomChatInterfacePal[registering * 2 + 1];
     u8 index = IndexOfSpritePaletteTag(PALTAG_INTERFACE);
+#ifdef PORT_EXTERNAL_ASSETS
+    LoadPaletteWithOffset(sUnionRoomChatInterfacePal, PLTT_SIZEOF(registering * 2 + 1), OBJ_PLTT_ID(index) + 1, PLTT_SIZEOF(2));
+#else
+    const u16 *palette = &sUnionRoomChatInterfacePal[registering * 2 + 1];
     LoadPalette(palette, OBJ_PLTT_ID(index) + 1, PLTT_SIZEOF(2));
+#endif
 }
 
 static void StartKeyboardCursorAnim(void)

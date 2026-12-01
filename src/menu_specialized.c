@@ -1209,7 +1209,11 @@ void LoadConditionSelectionIcons(struct SpriteSheet *sheets, struct SpriteTempla
     struct SpritePalette dataPals[] =
     {
         {gPokenavConditionCancel_Pal, TAG_CONDITION_BALL},
+#ifdef PORT_EXTERNAL_ASSETS
+        {(const u16 *)Port_ResolveAssetPointerSized(gPokenavConditionCancel_Pal, 0x40) + 16, TAG_CONDITION_CANCEL},
+#else
         {gPokenavConditionCancel_Pal + 16, TAG_CONDITION_CANCEL},
+#endif
         {},
     };
 

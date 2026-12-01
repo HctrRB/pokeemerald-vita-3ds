@@ -4735,11 +4735,19 @@ static void UpdateApplauseMeter(void)
     for (i = 0; i < APPLAUSE_METER_SIZE; i++)
     {
         const u8 *src;
+#ifdef PORT_EXTERNAL_ASSETS
+        const u8 *base = (const u8 *)Port_ResolveAssetPointer(gContestApplauseMeterGfx);
 
+        if (i < eContest.applauseLevel)
+            src = base + 64;
+        else
+            src = base;
+#else
         if (i < eContest.applauseLevel)
             src = &gContestApplauseMeterGfx[64];
         else
             src = gContestApplauseMeterGfx;
+#endif
         CpuCopy32(src, (void *)(OBJ_VRAM0 + (gSprites[eContest.applauseMeterSpriteId].oam.tileNum + 17 + i) * 32), 32);
         CpuCopy32(src + 32, (void *)(OBJ_VRAM0 + (gSprites[eContest.applauseMeterSpriteId].oam.tileNum + 25 + i) * 32), 32);
 
@@ -5033,10 +5041,17 @@ static void ShowHideNextTurnGfx(bool8 show)
 
 static const u8 *GetTurnOrderNumberGfx(u8 contestant)
 {
+#ifdef PORT_EXTERNAL_ASSETS
+    if (eContestantStatus[contestant].turnOrderMod != 1)
+        return (const u8 *)Port_ResolveAssetPointer(gContestNextTurnRandomGfx);
+    else
+        return (const u8 *)Port_ResolveAssetPointer(gContestNextTurnNumbersGfx) + eContestantStatus[contestant].nextTurnOrder * 32;
+#else
     if (eContestantStatus[contestant].turnOrderMod != 1)
         return gContestNextTurnRandomGfx;
     else
         return gContestNextTurnNumbersGfx + eContestantStatus[contestant].nextTurnOrder * 32;
+#endif
 }
 
 static void DrawUnnervedSymbols(void)

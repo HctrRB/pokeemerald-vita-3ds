@@ -1280,7 +1280,11 @@ static void Task_NewGameBirchSpeech_Init(u8 taskId)
     LZ77UnCompVram(sBirchSpeechShadowGfx, (void *)VRAM);
     LZ77UnCompVram(sBirchSpeechBgMap, (void *)(BG_SCREEN_ADDR(7)));
     LoadPalette(sBirchSpeechBgPals, BG_PLTT_ID(0), 2 * PLTT_SIZE_4BPP);
+#ifdef PORT_EXTERNAL_ASSETS
+    LoadPaletteWithOffset(sBirchSpeechBgGradientPal, PLTT_SIZEOF(8), BG_PLTT_ID(0) + 1, PLTT_SIZEOF(8));
+#else
     LoadPalette(&sBirchSpeechBgGradientPal[8], BG_PLTT_ID(0) + 1, PLTT_SIZEOF(8));
+#endif
     ScanlineEffect_Stop();
     ResetSpriteData();
     FreeAllSpritePalettes();
@@ -1818,7 +1822,11 @@ static void CB2_NewGameBirchSpeech_ReturnFromNamingScreen(void)
     LZ77UnCompVram(sBirchSpeechShadowGfx, (u8 *)VRAM);
     LZ77UnCompVram(sBirchSpeechBgMap, (u8 *)(BG_SCREEN_ADDR(7)));
     LoadPalette(sBirchSpeechBgPals, BG_PLTT_ID(0), 2 * PLTT_SIZE_4BPP);
+#ifdef PORT_EXTERNAL_ASSETS
+    LoadPaletteWithOffset(sBirchSpeechBgGradientPal, PLTT_SIZEOF(1), BG_PLTT_ID(0) + 1, PLTT_SIZEOF(8));
+#else
     LoadPalette(&sBirchSpeechBgGradientPal[1], BG_PLTT_ID(0) + 1, PLTT_SIZEOF(8));
+#endif
     ResetTasks();
     taskId = CreateTask(Task_NewGameBirchSpeech_ReturnFromNamingScreenShowTextbox, 0);
     gTasks[taskId].tTimer = 5;

@@ -97,8 +97,70 @@ void LoadCompressedPalette(const u32 *src, u16 offset, u16 size)
 
 void LoadPalette(const void *src, u16 offset, u16 size)
 {
-    CpuCopy16(src, &gPlttBufferUnfaded[offset], size);
-    CpuCopy16(src, &gPlttBufferFaded[offset], size);
+#ifdef PORT_EXTERNAL_ASSETS
+    // Unsized INCBIN_U16 arrays contain one placeholder, not the palette.
+    if (size == sizeof(u16))
+    {
+        u32 assetSize = Port_GetAssetSizeExact(src);
+        if (assetSize > size && assetSize <= PLTT_SIZE && assetSize % sizeof(u16) == 0)
+            size = assetSize;
+    }
+#endif
+    LoadPaletteWithOffset(src, 0, offset, size);
+}
+
+void LoadPaletteWithOffset(const void *base, u32 byteOffset, u16 dest, u16 size)
+{
+    const void *src;
+#ifdef PORT_EXTERNAL_ASSETS
+    u16 assetColors[PLTT_BUFFER_ALLOC];
+    u32 assetSize = Port_GetAssetSizeExact(base);
+    u16 end = PLTT_BUFFER_ALLOC;
+
+    if (dest >= end)
+        return;
+    if (size > (end - dest) * sizeof(u16))
+        size = (end - dest) * sizeof(u16);
+    if (assetSize != 0)
+    {
+        if (byteOffset >= assetSize)
+            return;
+        if (size > assetSize - byteOffset)
+            size = assetSize - byteOffset;
+        if (!Port_LoadAssetRangeToBuffer(base, byteOffset, assetColors, size))
+            return;
+        base = assetColors;
+        byteOffset = 0;
+    }
+    else
+    {
+        base = Port_ResolveAssetPointerSized(base, byteOffset + size);
+    }
+#endif
+    src = (const u8 *)base + byteOffset;
+    CpuCopy16(src, &gPlttBufferUnfaded[dest], size);
+    CpuCopy16(src, &gPlttBufferFaded[dest], size);
+}
+
+void LoadPaletteFadedWithOffset(const void *base, u32 byteOffset, u16 dest, u16 size)
+{
+#ifdef PORT_EXTERNAL_ASSETS
+    u32 assetSize = Port_GetAssetSizeExact(base);
+
+    if (base == NULL || dest >= PLTT_BUFFER_ALLOC)
+        return;
+    if (size > (PLTT_BUFFER_ALLOC - dest) * sizeof(u16))
+        size = (PLTT_BUFFER_ALLOC - dest) * sizeof(u16);
+    if (assetSize != 0)
+    {
+        if (byteOffset > assetSize || size > assetSize - byteOffset)
+            return;
+        base = Port_ResolveAssetPointerSized(base, byteOffset + size);
+        if (Port_IsAssetStub(base))
+            return;
+    }
+#endif
+    CpuCopy16((const u8 *)base + byteOffset, &gPlttBufferFaded[dest], size);
 }
 
 void FillPalette(u16 value, u16 offset, u16 size)

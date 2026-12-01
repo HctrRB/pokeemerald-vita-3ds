@@ -197,7 +197,12 @@ u16 FontFunc_Braille(struct TextPrinter *textPrinter)
 
 static void DecompressGlyph_Braille(u16 glyph)
 {
+#ifdef PORT_EXTERNAL_ASSETS
+    const u16 *glyphs = Port_ResolveAssetPointer(sFont_Braille);
+    glyphs += 0x100 * (glyph / 8) + 0x10 * (glyph % 8);
+#else
     const u16 *glyphs = sFont_Braille + 0x100 * (glyph / 8) + 0x10 * (glyph % 8);
+#endif
     DecompressGlyphTile(glyphs, gCurGlyph.gfxBufferTop);
     DecompressGlyphTile(glyphs + 0x8, gCurGlyph.gfxBufferTop + 8);
     DecompressGlyphTile(glyphs + 0x80, gCurGlyph.gfxBufferBottom);

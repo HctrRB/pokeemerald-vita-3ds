@@ -76,6 +76,8 @@ static inline u16 PlttExt_Selected(u32 selectedPalettes)
 
 void LoadCompressedPalette(const u32 *src, u16 offset, u16 size);
 void LoadPalette(const void *src, u16 offset, u16 size);
+void LoadPaletteWithOffset(const void *base, u32 byteOffset, u16 dest, u16 size);
+void LoadPaletteFadedWithOffset(const void *base, u32 byteOffset, u16 dest, u16 size);
 void FillPalette(u16 value, u16 offset, u16 size);
 void TransferPlttBuffer(void);
 u8 UpdatePaletteFade(void);

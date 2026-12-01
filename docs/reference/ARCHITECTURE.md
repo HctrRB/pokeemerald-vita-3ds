@@ -57,17 +57,17 @@ or writable state except as [THREADS.md](THREADS.md) allows.
 only time Core 0 may set up game state):
 
 1. `VitaPlatform_Init`: creates `ux0:data/POKEVITA/` and `saves/`, sets the CPU, bus, GPU and GPU
-   crossbar clocks, reads the extras (`VitaExtras_Init`, `settings.txt`). Then `VitaPerf_Init` and
-   `ModManager_Init`.
-2. Reads `pokeemerald.cfg` and the save file of the chosen slot.
-3. Checks that the shader compiler `libshacccg.suprx` is installed (`ShaderCompilerPresent`; if
+   crossbar clocks, reads the extras (`VitaExtras_Init`, `settings.txt`), then starts `VitaPerf_Init` and SDL audio.
+2. When `PORT_EXTERNAL_ASSETS` is enabled, mounts `emeraldvita.pak` (`VitaData_Init`, checked against `engine/abi.bin`), loads and relocates the externalized game bundles (`VitaBundles_Init`), loads wait-free map layouts (`VitaMaps_Init`), and loads `assets/asset_index.bin` (`VitaAssets_Init`).
+3. `ModManager_Init` initializes the wild encounter RAM table from `gWildMonHeaders_ROM`, then reads `pokeemerald.cfg` and the save file of the chosen slot.
+4. Checks that the shader compiler `libshacccg.suprx` is installed (`ShaderCompilerPresent`; if
    not, an SDL message box says so and the boot stops), then initialises vitaGL with
    `vglInitWithCustomSizes` at 960×544 (pool sizes: the call in `MainThread_Boot`). Its return
    value only says whether the resolution was clamped, not whether vitaGL started.
-4. `VoxelRenderer_Init()`, the platform settings, the GBA frame textures and `Ui_Init()` decode the
+5. `VoxelRenderer_Init()`, the platform settings, the GBA frame textures and `Ui_Init()` decode the
    heavy assets once.
-5. Starts audio (48 kHz stereo, `cgb_audio_init` and the SDL device).
-6. Takes the power-on snapshot of the game's memory (`VitaReset_TakeBootSnapshot`) and sets the
+6. Starts audio (48 kHz stereo, `cgb_audio_init` and the SDL device).
+7. Takes the power-on snapshot of the game's memory (`VitaReset_TakeBootSnapshot`) and sets the
    game's clock.
 
 Then `main()` creates the game thread `AgbMain` (`DoMain`, stack `GAME_THREAD_STACK_SIZE`, Core 1),

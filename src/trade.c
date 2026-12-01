@@ -2673,7 +2673,11 @@ static void SpriteCB_LinkMonShadow(struct Sprite *sprite)
         if (++sprite->data[0] == 12)
             sprite->data[0] = 0;
 
+#ifdef PORT_EXTERNAL_ASSETS
+        LoadPaletteWithOffset(sLinkMonShadow_Pal, PLTT_SIZEOF(sprite->data[0]), OBJ_PLTT_ID2(sprite->oam.paletteNum) + 4, PLTT_SIZEOF(1));
+#else
         LoadPalette(&sLinkMonShadow_Pal[sprite->data[0]], OBJ_PLTT_ID2(sprite->oam.paletteNum) + 4, PLTT_SIZEOF(1));
+#endif
     }
 }
 
@@ -4896,14 +4900,22 @@ static void Task_AnimateWirelessSignal(u8 taskId)
         if (paletteIdx == 256)
             LoadPalette(sWirelessSignalNone_Pal, BG_PLTT_ID(3), PLTT_SIZE_4BPP);
         else
+#ifdef PORT_EXTERNAL_ASSETS
+            LoadPaletteWithOffset(sWirelessSignalSend_Pal, PLTT_SIZEOF(paletteIdx), BG_PLTT_ID(3), PLTT_SIZE_4BPP);
+#else
             LoadPalette(&sWirelessSignalSend_Pal[paletteIdx], BG_PLTT_ID(3), PLTT_SIZE_4BPP);
+#endif
     }
     else
     {
         if (paletteIdx == 256)
             LoadPalette(sWirelessSignalNone_Pal, BG_PLTT_ID(3), PLTT_SIZE_4BPP);
         else
+#ifdef PORT_EXTERNAL_ASSETS
+            LoadPaletteWithOffset(sWirelessSignalRecv_Pal, PLTT_SIZEOF(paletteIdx), BG_PLTT_ID(3), PLTT_SIZE_4BPP);
+#else
             LoadPalette(&sWirelessSignalRecv_Pal[paletteIdx], BG_PLTT_ID(3), PLTT_SIZE_4BPP);
+#endif
     }
 
     if (sWirelessSignalAnimParams[tIdx][0] == 0 && tCounter == 0)

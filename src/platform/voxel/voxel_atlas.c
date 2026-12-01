@@ -624,10 +624,11 @@ bool VoxelAtlas_JobStep(VoxelAtlasJob *job, uint32_t metatiles)
         memset(tiles, 0, VOXEL_TILE_SCRATCH);
         if (ts && ts->tiles)
         {
+            const void *tilesSrc = Port_ResolveAssetPointer(ts->tiles);
             if (ts->isCompressed)
-                LZDecompressWram(ts->tiles, tiles);
+                LZDecompressWram(tilesSrc, tiles);
             else
-                memcpy(tiles, ts->tiles, 16384);
+                memcpy(tiles, tilesSrc, 16384);
             if (primary) job->primaryLoaded = true;
             else job->secondaryLoaded = true;
         }

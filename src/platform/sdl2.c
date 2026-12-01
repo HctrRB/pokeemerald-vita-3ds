@@ -47,6 +47,10 @@
 #include "voxel/voxel_world.h"
 #include "voxel/voxel_battle.h"
 #include "voxel/voxel_fly_game.h"
+#include "platform/vita/vita_assets.h"
+#include "platform/vita/vita_bundles.h"
+#include "platform/vita/vita_data.h"
+#include "platform/vita/vita_map_loader.h"
 #endif
 
 #include "platform/vita_daynight.h"
@@ -472,12 +476,25 @@ static bool MainThread_Boot(void)
 {
     VitaPlatform_Init();
     VitaPerf_Init();
-    ModManager_Init();
     if (SDL_Init(SDL_INIT_AUDIO) < 0)
     {
         DBGPRINTF("SDL could not initialize! SDL_Error: %s\n", SDL_GetError());
         return false;
     }
+
+#ifdef PORT_EXTERNAL_ASSETS
+    if (!VitaData_Init() || !VitaBundles_Init() || !VitaMaps_Init() || !VitaAssets_Init())
+    {
+        const char *const msg = VitaData_Error()[0] != '\0'
+                              ? VitaData_Error()
+                              : "Failed to load external game data (emeraldvita.pak).";
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Pokemon Emerald", msg, NULL);
+        return false;
+    }
+#endif
+
+    // ModManager_Init reads gWildMonHeaders_ROM from .vita_gamedata, so it must run after bundles load.
+    ModManager_Init();
 
     // The config says which save file (1-3) to open.
     VitaPlatform_BuildPath(sConfigPath, sizeof(sConfigPath), "pokeemerald.cfg");
