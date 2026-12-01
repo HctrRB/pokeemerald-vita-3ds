@@ -39,7 +39,7 @@ export const DICTIONARY = Object.freeze({
     builder_kicker: "BROWSER VPK GENERATOR · PYODIDE WEB WORKER",
     builder_title: "Build pokeemerald.vpk Locally",
     builder_desc:
-      "Drop your unmodified Pokémon Emerald .gba (or .zip) dump below. Every asset is extracted, verified, and packaged locally inside your browser RAM — your ROM never leaves your device.",
+      "Drop your unmodified Pokémon Emerald .gba (or .zip) dump below, legally obtained from a physical cartridge you own. Every asset is extracted, verified, and packaged locally inside your browser RAM — your ROM never leaves your device.",
     payload_loading: "Checking release payload manifest…",
     payload_ready: "Release payload ready ({version}) · EN + ES",
     payload_custom: "Custom payload loaded ({name})",
@@ -173,7 +173,7 @@ export const DICTIONARY = Object.freeze({
     tree_title: "Memory Card Layout",
 
     footer_legal:
-      "Pokémon and Pokémon Emerald are trademarks and © of Nintendo, Creatures Inc., and GAME FREAK inc. Unofficial non-commercial fan port; not affiliated with or endorsed by rights holders. No ROMs, extracted game graphics, audio, or prebuilt VPKs are hosted or distributed here. Multiplatform/Vita layer licensed under MIT; code derived from Emerald 3DS licensed under CC BY-NC-SA 4.0."
+      "Pokémon and Pokémon Emerald are trademarks and © of Nintendo, Creatures Inc., and GAME FREAK inc. Unofficial non-commercial fan port; not affiliated with or endorsed by rights holders. No ROMs, extracted game graphics, audio, or prebuilt VPKs are hosted or distributed here. Use this builder only with a backup legally dumped from your own physical cartridge; this project does not condone piracy, provides no ROM links, and generated VPKs must not be shared or redistributed. Multiplatform/Vita layer licensed under MIT; code derived from Emerald 3DS licensed under CC BY-NC-SA 4.0."
   },
   es: {
     doc_title: "Pokémon Esmeralda Vita — Port Nativo 3D para PS Vita y Generador Web de VPK",
@@ -206,7 +206,7 @@ export const DICTIONARY = Object.freeze({
     builder_kicker: "GENERADOR WEB DE VPK · PYODIDE WEB WORKER",
     builder_title: "Construye pokeemerald.vpk en Local",
     builder_desc:
-      "Arrastra tu volcado limpio .gba (o .zip) de Pokémon Esmeralda. Todos los datos se extraen, verifican y empaquetan localmente en la memoria de tu navegador: tu ROM jamás sale de tu dispositivo.",
+      "Arrastra tu volcado limpio .gba (o .zip) de Pokémon Esmeralda, obtenido legalmente de un cartucho original de tu propiedad. Todos los datos se extraen, verifican y empaquetan localmente en la memoria de tu navegador: tu ROM jamás sale de tu dispositivo.",
     payload_loading: "Comprobando manifiesto del paquete base…",
     payload_ready: "Paquete base listo ({version}) · EN + ES",
     payload_custom: "Paquete manual cargado ({name})",
@@ -340,7 +340,7 @@ export const DICTIONARY = Object.freeze({
     tree_title: "Estructura en Tarjeta de Memoria",
 
     footer_legal:
-      "Pokémon y Pokémon Edición Esmeralda son marcas registradas y © de Nintendo, Creatures Inc. y GAME FREAK inc. Proyecto fan no comercial sin afiliación ni respaldo de los titulares. No se alojan ni distribuyen ROMs, gráficos extraídos, audio ni archivos VPK precompilados. Capa multiplataforma/Vita bajo licencia MIT; código derivado de Emerald 3DS bajo licencia CC BY-NC-SA 4.0."
+      "Pokémon y Pokémon Edición Esmeralda son marcas registradas y © de Nintendo, Creatures Inc. y GAME FREAK inc. Proyecto fan no comercial sin afiliación ni respaldo de los titulares. No se alojan ni distribuyen ROMs, gráficos extraídos, audio ni archivos VPK precompilados. Usa este generador únicamente con una copia de seguridad volcada legalmente de tu propio cartucho original; este proyecto no promueve ni facilita la piratería, no ofrece enlaces a ROMs y el VPK generado no debe compartirse ni redistribuirse. Capa multiplataforma/Vita bajo licencia MIT; código derivado de Emerald 3DS bajo licencia CC BY-NC-SA 4.0."
   }
 });
 
