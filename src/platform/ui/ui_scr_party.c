@@ -262,16 +262,24 @@ static void PopupChoice(int32_t id)
     if (id == P_MAIL_TO_PC || id == P_MAIL_TO_BAG)
     {
         const bool toPc = (id == P_MAIL_TO_PC);
-        const int32_t res = UiGame_TakeMail(slot, toPc);
-        if (res > 0)
+        switch (UiGame_TakeMail(slot, toPc))
         {
+        case UI_MAIL_OK:
             PlaySE(SE_SELECT);
             UiKit_Toast(toPc ? UI_TR("The MAIL was transferred to the MAILBOX.") : UI_TR("The MAIL was returned to the BAG."));
-        }
-        else
-        {
+            break;
+        case UI_MAIL_ORPHAN_CLEARED:
+            PlaySE(SE_SELECT);
+            UiKit_Toast(UI_TR("The broken MAIL was removed from %s."), m.name);
+            break;
+        case UI_MAIL_NONE:
             PlaySE(SE_FAILURE);
-            UiKit_Toast(toPc ? UI_TR("The PC's MAILBOX is full.") : UI_TR("The BAG is full."));
+            UiKit_Toast(UI_TR("%s holds no MAIL."), m.name);
+            break;
+        case UI_MAIL_NO_ROOM:
+            PlaySE(SE_FAILURE);
+            UiKit_Toast(toPc ? UI_TR("The PC's MAILBOX is full. Try TO BAG.") : UI_TR("The BAG is full. Try SEND TO PC."));
+            break;
         }
         return;
     }
@@ -1340,6 +1348,7 @@ static uint16_t sItem;
 static UiList sTList;
 static UiMenu sMoveMenu;
 static bool sDeltaOpen;
+static void (*sDeltaAfter)(void);       // what to run when the stats panel is closed (level-up scenes)
 static UiStatDelta sDelta;
 static int32_t sMenuKind;      // 0 PP item, 1 forget a move, 2 swap held item
 
@@ -1354,6 +1363,7 @@ static void TargetEnter(void)
     sTList.sel = sTList.first = 0;      // the first POKéMON is selected
     sMoveMenu.open = false;
     sDeltaOpen = false;
+    sDeltaAfter = NULL;
     UiList_Reset(&sTList, UiGame_PartyCount(), 6);
 }
 
@@ -1390,7 +1400,16 @@ static bool TargetUpdate(const UiInput *in)
         {
             PlaySE(SE_SELECT);
             sDeltaOpen = false;
-            AfterUse();
+            if (sDeltaAfter != NULL)
+            {
+                void (*const run)(void) = sDeltaAfter;
+                sDeltaAfter = NULL;
+                UiNav_Close(run);
+            }
+            else
+            {
+                AfterUse();
+            }
         }
         return true;
     }
@@ -1559,7 +1578,7 @@ static bool TargetUpdate(const UiInput *in)
     {
     case UI_ITEM_FAIL: PlaySE(SE_FAILURE); UiKit_Toast("%s", msg); break;
     case UI_ITEM_DONE: PlaySE(SE_USE_ITEM); UiKit_Toast("%s", msg); AfterUse(); break;
-    case UI_ITEM_DELTA: PlaySE(SE_USE_ITEM); sDeltaOpen = true; break;
+    case UI_ITEM_DELTA: PlaySE(SE_USE_ITEM); sDeltaOpen = true; sDeltaAfter = after; break;
     case UI_ITEM_CHOOSE_MOVE: PlaySE(SE_SELECT); sMenuKind = 0; MovesMenu(a, UI_TR("WHICH MOVE?"), false); break;
     case UI_ITEM_FORGET_MOVE: PlaySE(SE_SELECT); sMenuKind = 1; MovesMenu(a, UI_TR("FORGET WHICH MOVE?"), true); break;
     case UI_ITEM_CLOSE: UiNav_Close(after); break;

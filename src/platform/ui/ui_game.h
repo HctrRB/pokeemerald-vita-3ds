@@ -88,7 +88,15 @@ bool UiGame_ReplaceMove(int32_t slot, uint16_t item, int32_t moveIdx);    // fal
 bool UiGame_CanLearnTm(int32_t slot, uint16_t item, bool *known);
 bool UiGame_GiveItem(int32_t slot, uint16_t item, uint16_t *previous);    // previous goes back to the bag; false if full or mail
 bool UiGame_GiveMailBegin(int32_t slot, uint16_t mailItem, void (**afterClose)(void));
-int32_t UiGame_TakeMail(int32_t slot, bool sendToPc);                      // 1 ok, -1 full, 0 no mail
+typedef enum
+{
+    UI_MAIL_NO_ROOM = -1,
+    UI_MAIL_NONE = 0,
+    UI_MAIL_OK = 1,
+    UI_MAIL_ORPHAN_CLEARED = 2
+} UiMailResult;
+// ORPHAN_CLEARED: the POKéMON held a MAIL item with no message behind it; the item was cleared.
+UiMailResult UiGame_TakeMail(int32_t slot, bool sendToPc);
 bool UiGame_TakeItem(int32_t slot, uint16_t *taken);
 void UiGame_MoveInfo(int32_t slot, int32_t moveIdx, uint16_t *move, uint8_t *pp, uint8_t *maxPp);
 void UiGame_MoveName(uint16_t move, char *out, size_t cap);

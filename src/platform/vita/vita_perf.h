@@ -103,6 +103,7 @@ typedef enum
     VITA_PERF_C_WORKER_HELD,  // frames that handed no chunk to the worker because the atlas was being extended
     VITA_PERF_C_UI2_QUADS,    // new UI: quads drawn this frame
     VITA_PERF_C_GXM_SCENES,   // render-target scenes this frame (probe builds only)
+    VITA_PERF_C_ATLAS_FAILURES, // metatile atlas compose or GL texture upload failures
     VITA_PERF_C_COUNT
 } VitaPerfCounter;
 

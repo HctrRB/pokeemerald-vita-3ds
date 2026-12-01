@@ -813,12 +813,14 @@ static void WriteSummaryBlock(void)
                 sWindowCount[VITA_PERF_C_LIGHT_CELLS] / builtChunks,
                 sWindowCount[VITA_PERF_C_LIGHT_BLOCKS] / builtChunks);
     }
-    if (sWindowCount[VITA_PERF_C_ATLAS_UPLOADS] > 0.0)
+    if (sWindowCount[VITA_PERF_C_ATLAS_UPLOADS] > 0.0 || sWindowCount[VITA_PERF_C_ATLAS_FAILURES] > 0.0)
     {
-        fprintf(sSummaryFile, "  ATLAS: %.0f uploads | compose %.3f ms/upload | upload %.3f ms/upload\n",
-                sWindowCount[VITA_PERF_C_ATLAS_UPLOADS],
-                mSub[VITA_PERF_T_ATLAS_COMPOSE].sum / sWindowCount[VITA_PERF_C_ATLAS_UPLOADS],
-                mSub[VITA_PERF_T_ATLAS_UPLOAD].sum / sWindowCount[VITA_PERF_C_ATLAS_UPLOADS]);
+        const double uploads = sWindowCount[VITA_PERF_C_ATLAS_UPLOADS];
+        const double failures = sWindowCount[VITA_PERF_C_ATLAS_FAILURES];
+        fprintf(sSummaryFile, "  ATLAS: %.0f uploads (%.0f failures) | compose %.3f ms/upload | upload %.3f ms/upload\n",
+                uploads, failures,
+                uploads > 0.0 ? mSub[VITA_PERF_T_ATLAS_COMPOSE].sum / uploads : 0.0,
+                uploads > 0.0 ? mSub[VITA_PERF_T_ATLAS_UPLOAD].sum / uploads : 0.0);
     }
     fprintf(sSummaryFile, "--------------------------------------------------------------------------------\n");
     fprintf(sSummaryFile, "  CORE 1 BREAKDOWN (GBA Simulation Thread)\n");

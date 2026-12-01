@@ -382,17 +382,35 @@ static struct
 // each of a column's 8.
 bool8 PortDoor_Get(s16 *x, s16 *y, u8 *width, const u8 **tiles, const u8 **palettes)
 {
+    const u8 *rawTiles;
+    const u8 *resolvedTiles;
+
     if (sPortDoor.gfx == NULL || sPortDoor.offset == 0xFFFF
+     || sPortDoor.gfx->palettes == NULL
      || sPortDoor.mapGroup != gSaveBlock1Ptr->location.mapGroup
      || sPortDoor.mapNum != gSaveBlock1Ptr->location.mapNum)
         return FALSE;
+    rawTiles = (const u8 *)sPortDoor.gfx->tiles;
+    if (rawTiles == NULL)
+        return FALSE;
+#ifdef PORT_EXTERNAL_ASSETS
+    {
+        u32 frameBytes = (sPortDoor.gfx->size == 2 ? 16u : 8u) * TILE_SIZE_4BPP;
+        u32 assetSize = Port_GetAssetSizeExact(rawTiles);
+
+        resolvedTiles = (const u8 *)Port_ResolveAssetPointer(rawTiles);
+        if (resolvedTiles == NULL || (resolvedTiles == rawTiles && Port_IsAssetStub(rawTiles)))
+            return FALSE;
+        if (assetSize != 0u && (u32)sPortDoor.offset + frameBytes > assetSize)
+            return FALSE;
+    }
+#else
+    resolvedTiles = rawTiles;
+#endif
     *x = sPortDoor.x;
     *y = sPortDoor.y;
     *width = sPortDoor.gfx->size == 2 ? 2 : 1;
-    *tiles = (const u8 *)sPortDoor.gfx->tiles;
-    if (*tiles == NULL)
-        return FALSE;
-    *tiles += sPortDoor.offset;
+    *tiles = resolvedTiles + sPortDoor.offset;
     *palettes = sPortDoor.gfx->palettes;
     return TRUE;
 }

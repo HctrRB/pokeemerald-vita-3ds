@@ -9,6 +9,7 @@
 #include "platform/vita_extras.h"
 
 #include "global.h"
+#include "battle.h"
 #include "battle_pyramid.h"
 #include "berry.h"
 #include "bike.h"
@@ -27,6 +28,7 @@
 #include "overworld.h"
 #include "party_menu.h"
 #include "pokemon.h"
+#include "pokemon_summary_screen.h"
 #include "script.h"
 #include "task.h"
 #include "constants/battle_frontier.h"
@@ -312,9 +314,12 @@ UiUseResult UiGame_UseFromBag(uint16_t itemId, char *msg, size_t cap, void (**af
 
 static void Consume(uint16_t item)
 {
-    const uint16_t move = ItemIdToBattleMoveId(item);
-    if (move != MOVE_NONE && (IsMoveHm(move) || VitaExtras_GetFast(FAST_EXTRA_INFINITE_TMS) != 0))
-        return;                     // HMs, and TMs with the infinite TMs extra, are not used up
+    if (GetPocketByItemId(item) == POCKET_TM_HM)
+    {
+        const uint16_t move = ItemIdToBattleMoveId(item);
+        if (move != MOVE_NONE && (IsMoveHm(move) || VitaExtras_GetFast(FAST_EXTRA_INFINITE_TMS) != 0))
+            return;                     // HMs, and TMs with the infinite TMs extra, are not used up
+    }
     BagRemove(item, 1);
 }
 
@@ -336,6 +341,62 @@ static void AfterClose_Evolve(void)
     BeginEvolutionScene(&gPlayerParty[sEvoSlot], sEvoSpecies, FALSE, sEvoSlot);
 }
 
+// Level up from a RARE CANDY: moves, then evolution (as party_menu.c does).
+static uint8_t sLevelUpSlot;
+
+static void CB2_LevelUpMoveChosen(void);
+
+static void LevelUp_Evolve(void)
+{
+    struct Pokemon *const mon = &gPlayerParty[sLevelUpSlot];
+    const uint16_t target = GetEvolutionTargetSpecies(mon, EVO_MODE_NORMAL, ITEM_NONE);
+    if (target == SPECIES_NONE)
+    {
+        SetMainCallback2(CB2_ReturnToField);
+        return;
+    }
+    gCB2_AfterEvolution = CB2_ReturnToField;
+    BeginEvolutionScene(mon, target, TRUE, sLevelUpSlot);   // TRUE: B cancels it, as after a battle
+}
+
+static void LevelUp_Continue(bool8 firstMove)
+{
+    struct Pokemon *const mon = &gPlayerParty[sLevelUpSlot];
+    for (;;)
+    {
+        const uint16_t result = MonTryLearningNewMove(mon, firstMove);
+        firstMove = FALSE;
+        if (result == MOVE_NONE)
+            break;
+        if (result == MON_HAS_MAX_MOVES)
+        {
+            ShowSelectMovePokemonSummaryScreen(gPlayerParty, sLevelUpSlot, (u8)(gPlayerPartyCount - 1),
+                                               CB2_LevelUpMoveChosen, gMoveToLearn);
+            return;
+        }
+        // MON_ALREADY_KNOWS_MOVE: next entry of the level. Anything else was learned in a free slot.
+    }
+    LevelUp_Evolve();
+}
+
+static void CB2_LevelUpMoveChosen(void)
+{
+    struct Pokemon *const mon = &gPlayerParty[sLevelUpSlot];
+    const u8 replaced = GetMoveSlotToReplace();
+    if (replaced < MAX_MON_MOVES)             // MAX_MON_MOVES: the new move was refused
+    {
+        RemoveMonPPBonus(mon, replaced);
+        SetMonMoveSlot(mon, gMoveToLearn, replaced);
+    }
+    LevelUp_Continue(FALSE);
+}
+
+static void AfterClose_LevelUp(void)
+{
+    CleanupOverworldWindowsAndTilemaps();
+    LevelUp_Continue(TRUE);
+}
+
 UiItemResult UiGame_ItemOnMon(int32_t slot, uint16_t item, UiStatDelta *delta, char *msg, size_t cap, void (**afterClose)(void))
 {
     struct Pokemon *mon = &gPlayerParty[slot];
@@ -343,22 +404,25 @@ UiItemResult UiGame_ItemOnMon(int32_t slot, uint16_t item, UiStatDelta *delta, c
     msg[0] = 0;
     if (GetMonData(mon, MON_DATA_IS_EGG) != 0) { snprintf(msg, cap, UI_TR("It can't be used on an EGG.")); return UI_ITEM_FAIL; }
 
-    const uint16_t move = ItemIdToBattleMoveId(item);
-    if (GetPocketByItemId(item) == POCKET_TM_HM && move != MOVE_NONE)
+    if (GetPocketByItemId(item) == POCKET_TM_HM)
     {
-        if (MonKnowsMove(mon, move)) { snprintf(msg, cap, UI_TR("It already knows that move.")); return UI_ITEM_FAIL; }
-        if (!CanMonLearnTMHM(mon, (u8)(item - ITEM_TM01))) { snprintf(msg, cap, UI_TR("It can't learn that move.")); return UI_ITEM_FAIL; }
-        if (GiveMoveToMon(mon, move) != MON_HAS_MAX_MOVES)
+        const uint16_t move = ItemIdToBattleMoveId(item);
+        if (move != MOVE_NONE)
         {
-            Consume(item);
-            snprintf(msg, cap, UI_TR("It learned the move!"));
-            return UI_ITEM_DONE;
+            if (MonKnowsMove(mon, move)) { snprintf(msg, cap, UI_TR("It already knows that move.")); return UI_ITEM_FAIL; }
+            if (!CanMonLearnTMHM(mon, (u8)(item - ITEM_TM01))) { snprintf(msg, cap, UI_TR("It can't learn that move.")); return UI_ITEM_FAIL; }
+            if (GiveMoveToMon(mon, move) != MON_HAS_MAX_MOVES)
+            {
+                Consume(item);
+                snprintf(msg, cap, UI_TR("It learned the move!"));
+                return UI_ITEM_DONE;
+            }
+            return UI_ITEM_FORGET_MOVE;    // the screen asks which move to forget (UiGame_ReplaceMove)
         }
-        return UI_ITEM_FORGET_MOVE;    // the screen asks which move to forget (UiGame_ReplaceMove)
     }
     if (GetItemEffectType(item) == ITEM_EFFECT_EVO_STONE)
     {
-        const uint16_t target = GetEvolutionTargetSpecies(mon, EVO_ITEM, item);
+        const uint16_t target = GetEvolutionTargetSpecies(mon, EVO_MODE_ITEM_USE, item);
         if (target == SPECIES_NONE) { snprintf(msg, cap, UI_TR("It won't have any effect.")); return UI_ITEM_FAIL; }
         BagRemove(item, 1);
         sEvoSlot = (uint8_t)slot;
@@ -374,6 +438,11 @@ UiItemResult UiGame_ItemOnMon(int32_t slot, uint16_t item, UiStatDelta *delta, c
     Consume(item);
     CalculateMonStats(mon);
     Stats(mon, delta->after, &delta->levelAfter);
+    if (GetItemFieldFunc(item) == ItemUseOutOfBattle_RareCandy && delta->levelAfter > delta->levelBefore)
+    {
+        sLevelUpSlot = (uint8_t)slot;
+        *afterClose = AfterClose_LevelUp;
+    }
     bool changed = delta->levelAfter != delta->levelBefore;
     for (int32_t i = 0; i < 6; i++)
         changed |= delta->after[i] != delta->before[i];
@@ -460,18 +529,28 @@ bool UiGame_GiveMailBegin(int32_t slot, uint16_t mailItem, void (**afterClose)(v
     return true;
 }
 
-int32_t UiGame_TakeMail(int32_t slot, bool sendToPc)
+UiMailResult UiGame_TakeMail(int32_t slot, bool sendToPc)
 {
     struct Pokemon *mon = &gPlayerParty[slot];
     const u16 item = (u16)GetMonData(mon, MON_DATA_HELD_ITEM);
-    if (!ItemIsMail(item) || GetMonData(mon, MON_DATA_MAIL) == MAIL_NONE)
-        return 0;
+    if (!ItemIsMail(item))
+        return UI_MAIL_NONE;
+    if (GetMonData(mon, MON_DATA_MAIL) >= MAIL_COUNT)    // MAIL_NONE or a corrupt id
+    {
+        // A MAIL item without its message can neither go to the PC nor be taken as an item;
+        // without this the POKéMON could not be freed from the party. The item goes back to
+        // the BAG when there is room, and is dropped otherwise.
+        const u16 none = ITEM_NONE;
+        SetMonData(mon, MON_DATA_HELD_ITEM, &none);
+        BagAdd(item, 1);
+        return UI_MAIL_ORPHAN_CLEARED;
+    }
     if (sendToPc)
-        return TakeMailFromMonAndSave(mon) != MAIL_NONE ? 1 : -1;
+        return TakeMailFromMonAndSave(mon) != MAIL_NONE ? UI_MAIL_OK : UI_MAIL_NO_ROOM;
     if (!BagAdd(item, 1))
-        return -1;
+        return UI_MAIL_NO_ROOM;
     TakeMailFromMon(mon);
-    return 1;
+    return UI_MAIL_OK;
 }
 
 bool UiGame_TakeItem(int32_t slot, uint16_t *taken)

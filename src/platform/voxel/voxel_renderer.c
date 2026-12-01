@@ -1829,6 +1829,26 @@ static VoxelChunkSlot *GetAvailableChunkSlot(int32_t chunkX, int32_t chunkY)
     return oldest;
 }
 
+// Tracks metatile atlas composition/GL upload failures for telemetry and debug logging.
+static void AtlasFailureCount(void)
+{
+    static uint32_t sAtlasFailureCount = 0u;
+    ++sAtlasFailureCount;
+    VitaPerf_AddCount(VITA_PERF_C_ATLAS_FAILURES, 1u);
+    if ((sAtlasFailureCount & (sAtlasFailureCount - 1u)) != 0u)
+        return; // log only at 1, 2, 4, 8... to avoid memory-card stalls if retrying each frame
+    VitaPerf_LogMemory("atlas_fail");
+#if defined(PLATFORM_VITA) && defined(VITA_LOGGING)
+    VITA_LOG("[VOXEL] atlas failure #%u (vglMemFree KB: VRAM %u, RAM %u, PHYCONT %u)",
+             (unsigned)sAtlasFailureCount,
+             (unsigned)(vglMemFree(VGL_MEM_VRAM) / 1024u),
+             (unsigned)(vglMemFree(VGL_MEM_RAM) / 1024u),
+             (unsigned)(vglMemFree(VGL_MEM_PHYCONT) / 1024u));
+#elif defined(VITA_LOGGING)
+    VITA_LOG("[VOXEL] atlas failure #%u", (unsigned)sAtlasFailureCount);
+#endif
+}
+
 // Process all pending atlas job pages: unswizzle and upload to hardware textures
 static void ProcessAtlasJobPages(VoxelAtlasSlot *slot, VoxelAtlasJob *job)
 {
@@ -1854,6 +1874,8 @@ static void ProcessAtlasJobPages(VoxelAtlasSlot *slot, VoxelAtlasJob *job)
             }
             glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, VOXEL_ATLAS_W, VOXEL_ATLAS_H,
                          0, GL_RGBA, GL_UNSIGNED_SHORT_5_5_5_1, slot->linear[page]);
+            if (glGetError() != GL_NO_ERROR)
+                AtlasFailureCount();
             if (page + 1 > slot->pageCount)
                 slot->pageCount = page + 1;
         }
@@ -2038,6 +2060,14 @@ static bool ComposeAtlasSlot(VoxelAtlasSlot *slot, const VoxelMapInstance *inst)
     if (!slot || !inst || !inst->secondaryTileset)
         return false;
 
+    VoxelAtlasJob job;
+    if (!VoxelAtlas_JobBegin(&job, inst, slot->linear[0], NULL))
+    {
+        // Nothing of the slot has changed yet: keep its previous pages and key intact.
+        AtlasFailureCount();
+        return false;
+    }
+
     static uint32_t sAtlasGenCounter = 1;
     slot->generation = ++sAtlasGenCounter;
     slot->extension = 0;
@@ -2048,16 +2078,11 @@ static bool ComposeAtlasSlot(VoxelAtlasSlot *slot, const VoxelMapInstance *inst)
     slot->pageCount = 0;
     memset(sSlotPendingPrimary[slot - sAtlasSlots], 0, sizeof(sSlotPendingPrimary[0]));
 
-    VoxelAtlasJob job;
-    if (VoxelAtlas_JobBegin(&job, inst, slot->linear[0], NULL))
-    {
-        ProcessAtlasJobPages(slot, &job);
-        slot->map = job.map;
-        UpdateAtlasCutoutMask(slot);
-        slot->valid = true;
-        return true;
-    }
-    return false;
+    ProcessAtlasJobPages(slot, &job);
+    slot->map = job.map;
+    UpdateAtlasCutoutMask(slot);
+    slot->valid = true;
+    return true;
 }
 
 static bool AtlasExtend_Busy(int32_t slotIdx);
@@ -2109,6 +2134,7 @@ static VoxelAtlasJob sExtendJob;
 static int32_t sExtendSlot = -1;
 static uint32_t sExtendGeneration;
 static int32_t sExtendMapGroup, sExtendMapNum;
+static uint16_t sExtendPageScratch[VOXEL_ATLAS_PIXELS]; // staging buffer so a cancelled extend never zeroes slot->linear
 
 static bool AtlasExtend_Busy(int32_t slotIdx)
 {
@@ -2132,8 +2158,12 @@ static bool AtlasExtend_Start(int32_t slotIdx, const VoxelMapInstance *inst)
     VoxelAtlasSlot *const slot = &sAtlasSlots[slotIdx];
     if (!slot->valid)
         return false;
-    if (!VoxelAtlas_JobBegin(&sExtendJob, inst, slot->linear[0], &slot->map))
+    if (!VoxelAtlas_JobBegin(&sExtendJob, inst, sExtendPageScratch, &slot->map))
+    {
+        if (!sExtendJob.ok)
+            AtlasFailureCount();
         return false;
+    }
     sExtendSlot = slotIdx;
     sExtendGeneration = slot->generation;
     sExtendMapGroup = inst->mapGroup;
@@ -2195,6 +2225,7 @@ static void AtlasExtend_Step(void)
         const uint32_t page = sExtendJob.page;
         if (page < VOXEL_MAX_ATLAS_PAGES)
         {
+            memcpy(slot->linear[page], sExtendPageScratch, VOXEL_ATLAS_PIXELS * sizeof(uint16_t));
             if (!slot->tex[page])
                 slot->tex[page] = CreateRgba5551Texture(VOXEL_ATLAS_W, VOXEL_ATLAS_H, slot->linear[page]);
             else
@@ -2203,11 +2234,13 @@ static void AtlasExtend_Step(void)
                 glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, VOXEL_ATLAS_W, VOXEL_ATLAS_H,
                              0, GL_RGBA, GL_UNSIGNED_SHORT_5_5_5_1, slot->linear[page]);
             }
+            if (glGetError() != GL_NO_ERROR)
+                AtlasFailureCount();
             if (page + 1 > slot->pageCount)
                 slot->pageCount = page + 1;
         }
         if (sExtendJob.page + 1 < VOXEL_MAX_ATLAS_PAGES)
-            sExtendJob.dest = slot->linear[sExtendJob.page + 1];
+            sExtendJob.dest = sExtendPageScratch;
         if (!VoxelAtlas_JobNextPage(&sExtendJob))
             AtlasExtend_Finish();
         break;
@@ -2267,8 +2300,7 @@ static int32_t EnsureAtlasSlotForInstance(const VoxelMapInstance *inst)
 
     if (sAtlasSlots[victimSlot].valid)
         VitaPerf_MarkEvent(VITA_PERF_E_ATLAS_EVICT);
-    ComposeAtlasSlot(&sAtlasSlots[victimSlot], inst);
-    return victimSlot;
+    return ComposeAtlasSlot(&sAtlasSlots[victimSlot], inst) ? victimSlot : -1;
 }
 
 // Upload static chunk geometry to GPU VBO in CDRAM (Zero-Copy rendering on PS Vita).
@@ -2400,7 +2432,7 @@ typedef struct
     float lampLights[VOXEL_LAMP_CHUNK_LIGHTS][3];
 } VoxelChunkJobOutput;
 
-static void PrepareChunkJob(VoxelChunkJobInput *in, int32_t chunkX, int32_t chunkY)
+static bool PrepareChunkJob(VoxelChunkJobInput *in, int32_t chunkX, int32_t chunkY)
 {
     in->x0 = sChunkOriginX + chunkX * CHUNK_SIZE;
     in->y0 = sChunkOriginY + chunkY * CHUNK_SIZE;
@@ -2442,12 +2474,16 @@ static void PrepareChunkJob(VoxelChunkJobInput *in, int32_t chunkX, int32_t chun
         const bool border = (i == 0 && in->hasBorder);
         if (!overlaps && !border)
             continue;
+        const int32_t slotIdx = EnsureAtlasSlotForInstance(inst);
+        if (slotIdx < 0 || slotIdx >= VOXEL_ATLAS_SLOTS)
+            return false;
         in->ground[in->groundCount].instance = (uint8_t)i;
-        in->ground[in->groundCount].atlasSlot = (uint8_t)EnsureAtlasSlotForInstance(inst);
+        in->ground[in->groundCount].atlasSlot = (uint8_t)slotIdx;
         in->ground[in->groundCount].overlaps = overlaps;
         in->ground[in->groundCount].border = border;
         in->groundCount++;
     }
+    return true;
 }
 
 static uint8_t sScratchTriBucket[SCRATCH_VERTICES / 3];
@@ -3109,7 +3145,8 @@ static void BuildChunk(VoxelChunkSlot *slot, int32_t chunkX, int32_t chunkY, uin
     static VoxelChunkJobInput sJobIn;
     static VoxelChunkJobOutput sJobOut;
 
-    PrepareChunkJob(&sJobIn, chunkX, chunkY);
+    if (!PrepareChunkJob(&sJobIn, chunkX, chunkY))
+        return;
     ComputeChunkJob(&sJobIn, &sJobOut, sChunkStaging);
     ReportChunkJobWork(&sJobOut, false);
 
@@ -3278,7 +3315,14 @@ static void ChunkWorker_Launch(void)
     if (sChunkJobState != CHUNK_JOB_CHOSEN || sAsyncBatchCount <= 0 || !ChunkWorker_Available())
         return;
     for (int32_t i = 0; i < sAsyncBatchCount; ++i)
-        PrepareChunkJob(&sAsyncIn[i], sAsyncCx[i], sAsyncCy[i]);
+    {
+        if (!PrepareChunkJob(&sAsyncIn[i], sAsyncCx[i], sAsyncCy[i]))
+        {
+            sChunkJobState = CHUNK_JOB_NONE;
+            sAsyncBatchCount = 0;
+            return;
+        }
+    }
     sAsyncEpoch = sWorldEpoch;
     for (int32_t s = 0; s < VOXEL_ATLAS_SLOTS; s++)
     {
@@ -5455,6 +5499,13 @@ static void Frame_UpdateAtlas(const VoxelFrame *const f)
         memset(sVoxelTilesetAnimDirty, 0, sizeof(sVoxelTilesetAnimDirty));
         sVoxelTilesetAnimPending = false;
         int32_t slotIdx = EnsureAtlasSlotForInstance(inst0);
+        if (slotIdx < 0)
+        {
+            // No atlas for this tileset pair yet (a composition failed). sLastPrimary/sLastSecondary
+            // stay as they are, so the next frame asks again instead of drawing with the wrong atlas.
+            VitaPerf_SubEnd(VITA_PERF_T_ATLAS_SLOTS);
+            return;
+        }
         // Mark primary animated tiles dirty when reactivating a cached slot so water/lakes sync immediately.
         memset(sSlotPendingPrimary[slotIdx], 0xFF, 64);
         if (sNeedsFullWarmup)
@@ -5508,6 +5559,15 @@ static void Frame_UpdateAtlas(const VoxelFrame *const f)
         {
             RequestOrLoadBuildingPage(p0, sNeedsFullWarmup);
         }
+    }
+
+    // A slot that is the active one must be valid and have pages; if not, make the stage compose it again.
+    if (sActiveAtlasSlot >= 0
+     && (!sAtlasSlots[sActiveAtlasSlot].valid || sAtlasSlots[sActiveAtlasSlot].pageCount == 0))
+    {
+        sAtlasSlots[sActiveAtlasSlot].valid = false;
+        sActiveAtlasSlot = -1;                 // makes `sActiveAtlasSlot < 0` true next frame
+        sNeedsFullWarmup = true;
     }
 
     VitaPerf_SubEnd(VITA_PERF_T_ATLAS_SLOTS);

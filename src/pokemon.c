@@ -58,6 +58,10 @@
 
 #define FRIENDSHIP_EVO_THRESHOLD 220
 
+// "Trade evolutions at level 40" (VitaExtras): the Vita has no link trade, so without this the
+// species that evolve by trade could never evolve.
+#define TRADE_EVO_LEVEL          40
+
 struct SpeciesItem
 {
     u16 species;
@@ -5644,6 +5648,19 @@ u16 GetEvolutionTargetSpecies(struct Pokemon *mon, u8 mode, u16 evolutionItem)
             case EVO_BEAUTY:
                 if (gEvolutionTable[species][i].param <= beauty)
                     targetSpecies = gEvolutionTable[species][i].targetSpecies;
+                break;
+            case EVO_TRADE:
+                if (VitaExtras_GetFast(FAST_EXTRA_TRADE_EVO) != 0 && level >= TRADE_EVO_LEVEL)
+                    targetSpecies = gEvolutionTable[species][i].targetSpecies;
+                break;
+            case EVO_TRADE_ITEM:
+                if (VitaExtras_GetFast(FAST_EXTRA_TRADE_EVO) != 0 && level >= TRADE_EVO_LEVEL
+                 && gEvolutionTable[species][i].param == heldItem)
+                {
+                    heldItem = ITEM_NONE;
+                    SetMonData(mon, MON_DATA_HELD_ITEM, &heldItem);   // as EVO_MODE_TRADE: the item is consumed
+                    targetSpecies = gEvolutionTable[species][i].targetSpecies;
+                }
                 break;
             }
         }

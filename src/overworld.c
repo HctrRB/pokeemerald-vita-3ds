@@ -643,6 +643,7 @@ static void SetPlayerCoordsFromWarp(void)
 
 void WarpIntoMap(void)
 {
+    GameFrame_BeginMapMutation();   // rewrites gMapHeader and the current location (THREADS.md rule 3)
     ApplyCurrentWarp();
     LoadCurrentMapData();
     SetPlayerCoordsFromWarp();

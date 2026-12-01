@@ -4717,8 +4717,10 @@ void ItemUseCB_PPUp(u8 taskId, TaskFunc task)
 
 u16 ItemIdToBattleMoveId(u16 item)
 {
-    u16 tmNumber = item - ITEM_TM01;
-    return sTMHMMoves[tmNumber];
+    // sTMHMMoves only covers ITEM_TM01..ITEM_HM08; any other index reads memory past the table.
+    if (item < ITEM_TM01 || item > ITEM_HM08)
+        return MOVE_NONE;
+    return sTMHMMoves[item - ITEM_TM01];
 }
 
 bool8 IsMoveHm(u16 move)
