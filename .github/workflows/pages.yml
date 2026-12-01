@@ -60,10 +60,12 @@ jobs:
           set -euo pipefail
           RESOLVED_TAG="${TARGET_TAG}"
           if [[ -z "${RESOLVED_TAG}" ]]; then
-            RESOLVED_TAG="$(
-              gh api "repos/${REPO}/releases?per_page=30" | python3 - <<'PY'
+            RELEASES_JSON="$(mktemp)"
+            gh api "repos/${REPO}/releases?per_page=30" > "${RELEASES_JSON}"
+            RESOLVED_TAG="$(python3 - "${RELEASES_JSON}" <<'PY'
           import json, sys
-          releases = json.load(sys.stdin)
+          with open(sys.argv[1], encoding="utf-8") as fh:
+              releases = json.load(fh)
           for rel in releases:
               if rel.get("draft") or rel.get("prerelease"):
                   continue
@@ -74,7 +76,8 @@ jobs:
                   print(rel["tag_name"])
                   break
           PY
-            )"
+          )"
+            rm -f "${RELEASES_JSON}"
           fi
 
           if [[ -n "${RESOLVED_TAG}" ]]; then
