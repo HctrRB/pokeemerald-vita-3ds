@@ -2431,6 +2431,9 @@
   "Pocket of the item to give.": [
    "src/platform/ui/ui_scr_options.c"
   ],
+  "Powder qty: %u": [
+   "src/platform/ui/ui_game_items.c"
+  ],
   "Press X again to reset the tracker.": [
    "src/platform/ui/ui_scr_nuz.c"
   ],
@@ -3424,6 +3427,12 @@
   ],
   "Wild POKEMON roam the grass and water; touch one to battle.": [
    "src/platform/ui/ui_scr_options.c"
+  ],
+  "Wild POKéMON will be lured.": [
+   "src/platform/ui/ui_game_items.c"
+  ],
+  "Wild POKéMON will be repelled.": [
+   "src/platform/ui/ui_game_items.c"
   ],
   "Will take time to hatch.": [
    "src/platform/ui/ui_scr_party.c"

@@ -266,6 +266,11 @@ static bool32 CanFish(void)
     return FALSE;
 }
 
+bool8 CanFishOnField(void)
+{
+    return CanFish() == TRUE;
+}
+
 void ItemUseOutOfBattle_Rod(u8 taskId)
 {
     if (CanFish() == TRUE)
@@ -709,6 +714,11 @@ static void ItemUseOnFieldCB_Berry(u8 taskId)
     LockPlayerFieldControls();
     ScriptContext_SetupScript(BerryTree_EventScript_ItemUsePlantBerry);
     DestroyTask(taskId);
+}
+
+bool8 CanUseWailmerPailOnField(void)
+{
+    return TryToWaterSudowoodo() == TRUE || TryToWaterBerryTree() == TRUE;
 }
 
 void ItemUseOutOfBattle_WailmerPail(u8 taskId)

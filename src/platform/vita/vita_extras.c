@@ -462,10 +462,9 @@ int32_t VitaExtras_Get(const char *key)
     if (!sInitialized)
         VitaExtras_Init();
 
-    const int32_t fastId = LookupFastId(key);
-    if (fastId >= 0)
-        return sFastSettings[fastId];
-
+    // Return the stored option index, not sFastSettings: FastValueOf() maps keys like
+    // voxel_hd2d (0/1) to renderer enum levels (e.g. VOXEL_HD2D_HIGH = 3), which would
+    // break UI option selection and bounds checks.
     const int32_t idx = FindSettingIndex(key, false);
     if (idx >= 0)
         return sSettings[idx].value;

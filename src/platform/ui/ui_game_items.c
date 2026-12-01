@@ -12,11 +12,13 @@
 #include "battle.h"
 #include "battle_pyramid.h"
 #include "berry.h"
+#include "berry_powder.h"
 #include "bike.h"
 #include "coins.h"
 #include "data.h"
 #include "easy_chat.h"
 #include "event_data.h"
+#include "event_object_movement.h"
 #include "event_scripts.h"
 #include "evolution_scene.h"
 #include "field_player_avatar.h"
@@ -33,6 +35,7 @@
 #include "task.h"
 #include "constants/battle_frontier.h"
 #include "constants/easy_chat.h"
+#include "constants/flags.h"
 #include "constants/item.h"
 #include "constants/item_effects.h"
 #include "constants/items.h"
@@ -212,6 +215,12 @@ static void AfterClose_PlantBerry(void)
 
 static void AfterClose_FieldFunc(void)
 {
+    // Match UseRegisteredKeyItemOnField(): field-use tasks expect controls and events locked
+    // and unfreeze them when their action or message finishes.
+    LockPlayerFieldControls();
+    FreezeObjectEvents();
+    PlayerFreeze();
+    StopPlayerAvatar();
     gSpecialVar_ItemId = sAfterItem;
     const u8 tid = CreateTask(GetItemFieldFunc(sAfterItem), 8);
     gTasks[tid].data[3] = 1;   // used from the field shortcut, as the current Vita UI does
@@ -299,6 +308,37 @@ UiUseResult UiGame_UseFromBag(uint16_t itemId, char *msg, size_t cap, void (**af
     {
         snprintf(msg, cap, UI_TR("Your COINS: %u"), (unsigned)GetCoins());
         return UI_USE_DONE;
+    }
+    if (itemId == ITEM_POWDER_JAR)
+    {
+        snprintf(msg, cap, UI_TR("Powder qty: %u"), (unsigned)GetBerryPowder());
+        return UI_USE_DONE;
+    }
+    if (itemId == ITEM_WHITE_FLUTE || itemId == ITEM_BLACK_FLUTE)
+    {
+        if (itemId == ITEM_WHITE_FLUTE)
+        {
+            FlagSet(FLAG_SYS_ENC_UP_ITEM);
+            FlagClear(FLAG_SYS_ENC_DOWN_ITEM);
+            snprintf(msg, cap, UI_TR("Wild POKéMON will be lured."));
+        }
+        else
+        {
+            FlagSet(FLAG_SYS_ENC_DOWN_ITEM);
+            FlagClear(FLAG_SYS_ENC_UP_ITEM);
+            snprintf(msg, cap, UI_TR("Wild POKéMON will be repelled."));
+        }
+        return UI_USE_DONE;
+    }
+    if (itemId == ITEM_WAILMER_PAIL && !CanUseWailmerPailOnField())
+    {
+        snprintf(msg, cap, UI_TR("It can't be used here."));
+        return UI_USE_FAIL;
+    }
+    if (fn == ItemUseOutOfBattle_Rod && !CanFishOnField())
+    {
+        snprintf(msg, cap, UI_TR("It can't be used here."));
+        return UI_USE_FAIL;
     }
     if (fn != NULL && fn != ItemUseOutOfBattle_CannotUse && fn != ItemUseOutOfBattle_Mail)
     {
