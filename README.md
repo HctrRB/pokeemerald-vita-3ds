@@ -1,5 +1,11 @@
 # Pokémon Emerald Vita 3DS
 
+> [!IMPORTANT]
+> **Build your own VPK directly in the browser — no toolchain or setup required:**
+> **[Launch the Web VPK Builder → https://hctrrb.github.io/pokeemerald-vita-3ds/](https://hctrrb.github.io/pokeemerald-vita-3ds/)**
+>
+> Supports **English (`BPEE`)** and **Spanish (`BPES`)** dumps of **your own Pokémon Emerald cartridge**. Everything runs **100% locally in your browser** (WebAssembly) — your ROM never leaves your device.
+
 Unofficial native PS Vita port of Pokémon Emerald, built from the
 [pret/pokeemerald](https://github.com/pret/pokeemerald) decompilation. It is not an emulator:
 the game's C code is compiled for the Vita's ARM CPU, and a platform layer supplies what the GBA
