@@ -1,5 +1,5 @@
 /**
- * Bilingual EN | ES controller for Emerald Vita / Esmeralda Vita.
+ * Bilingual EN | ES controller for Pokémon Emerald Vita / Esmeralda Vita.
  * Persists selection in localStorage ('emerald_vita_lang') with initial
  * detection from navigator.language, updating lang, [data-i18n], and logos.
  */
@@ -9,7 +9,7 @@ export const SUPPORTED_LANGS = Object.freeze(["en", "es"]);
 
 export const DICTIONARY = Object.freeze({
   en: {
-    doc_title: "Emerald Vita — Hoenn in 3D Voxels for PS Vita & Web VPK Builder",
+    doc_title: "Pokémon Emerald Vita — Hoenn in 3D Voxels for PS Vita & Web VPK Builder",
     nav_builder: "Web Builder",
     nav_features: "Features",
     nav_gallery: "Captures",
@@ -21,12 +21,13 @@ export const DICTIONARY = Object.freeze({
     port_switch_aria: "Switch between PS Vita ports",
     port_emerald: "Emerald",
     port_firered: "FireRed",
-    logo_alt: "Emerald Vita logo",
+    logo_compact_alt: "EMERALD VITA compact logo with faceted Pokéball",
+    logo_hero_alt: "POKÉMON EMERALD VITA full logo",
     hero_badge_vita: "HOENN REIMAGINED IN 3D · PS VITA",
     hero_badge_clean: "100% LOCAL · NO ROM UPLOADS",
     hero_title: "Return to Hoenn in Living 3D",
     hero_lead:
-      "Explore Emerald's tropical region like never before: sunlit 3D voxel cities, rain-swept routes, roaming wild creatures, 3D battles, and your partner walking right behind you. Build a PS Vita VPK in your browser in English, Spanish, French, Italian or Brazilian Portuguese. Select Brazilian Portuguese after loading a clean English BPEE dump.",
+      "Explore Pokémon Emerald's tropical region like never before: sunlit 3D voxel cities, rain-swept routes, roaming wild Pokémon, 3D battles, and your partner walking right behind you. Build a PS Vita VPK in your browser in English, Spanish, French, Italian or Brazilian Portuguese. Select Brazilian Portuguese after loading a clean English BPEE dump.",
     hero_cta_build: "Build Your VPK Now",
     hero_cta_features: "Explore Hoenn",
     hero_step_1: "Drop your clean .gba / .zip",
@@ -43,7 +44,7 @@ export const DICTIONARY = Object.freeze({
     builder_kicker: "BROWSER VPK GENERATOR · PYODIDE WEB WORKER",
     builder_title: "Build pokeemerald.vpk Locally",
     builder_desc:
-      "Drop your unmodified Emerald .gba (or .zip) dump below, legally obtained from a physical cartridge you own. Every asset is extracted, verified, and packaged locally inside your browser RAM — your ROM never leaves your device.",
+      "Drop your unmodified Pokémon Emerald .gba (or .zip) dump below, legally obtained from a physical cartridge you own. Every asset is extracted, verified, and packaged locally inside your browser RAM — your ROM never leaves your device.",
     payload_loading: "Checking release payload manifest…",
     payload_ready: "Release payload ready ({version})",
     payload_custom: "Custom payload loaded ({name})",
@@ -54,7 +55,7 @@ export const DICTIONARY = Object.freeze({
     release_synced: "GitHub Release",
     release_btn: "View Release ↗",
 
-    drop_title: "Drop your Emerald .gba or .zip here",
+    drop_title: "Drop your Pokémon Emerald .gba or .zip here",
     drop_sub: "Or click to browse · Clean 16 MB BPEE (USA/Europe) / BPES (Spain) / BPEF / BPEI",
     drop_pt_hint: "For Brazilian Portuguese, load an English BPEE dump and choose Português (Brasil) under Game language.",
     build_locale: "Game language",
@@ -64,7 +65,7 @@ export const DICTIONARY = Object.freeze({
     rom_lang_fr: "Builds French VPK",
     rom_lang_it: "Builds Italian VPK",
 
-    opt_followers_title: "Include optional followers (followers.pak)",
+    opt_followers_title: "Include HeartGold/SoulSilver Follower Pokémon (followers.pak)",
     opt_followers_sub:
       "Downloads and converts 419 pinned overworld follower sprites + localized dialogue directly from jsDelivr / GitHub.",
     btn_build_vpk: "Build pokeemerald.vpk",
@@ -95,17 +96,17 @@ export const DICTIONARY = Object.freeze({
     side_flow_2: "Extracts assets & rebuilds 3D scenery and UI inside Pyodide WASM.",
     side_flow_3: "Outputs an install-ready pokeemerald.vpk for VitaShell.",
     side_privacy:
-      "Your cartridge bytes stay strictly inside a local WebAssembly worker and are cleared from memory once your VPK finishes.",
+      "Zero Nintendo assets are hosted or transmitted. Your cartridge bytes stay strictly inside a local WebAssembly worker and are cleared from memory once your VPK finishes.",
 
-    err_rom_wrong_game_title: "Unsupported cartridge",
+    err_rom_wrong_game_title: "Unsupported Pokémon Cartridge",
     err_rom_modified_title: "Modified or Bad ROM Dump",
     err_rom_generic_title: "Cannot Build From This File",
     err_build_failed_title: "VPK Build Stopped",
 
-    feat_kicker: "THE 3D EXPERIENCE",
+    feat_kicker: "THE HOENN EXPERIENCE · POKÉMON EMERALD",
     feat_title: "A Classic Adventure Rebuilt in 3D",
     feat_desc:
-      "Every town, route, cave, and sea lane of Hoenn comes alive as a 3D voxel diorama—faithful to Emerald at heart, enriched with modern visual modes, touch menus, and quality-of-life extras.",
+      "Every town, route, cave, and sea lane of Hoenn comes alive as a 3D voxel diorama—faithful to Pokémon Emerald at heart, enriched with modern visual modes, touch menus, and quality-of-life extras.",
     feat_1_tag: "VOXEL WORLD · HOENN",
     feat_1_title: "Hoenn Built in 3D Voxels",
     feat_1_desc:
@@ -123,21 +124,21 @@ export const DICTIONARY = Object.freeze({
     feat_fly_tag: "HM FLY · SKIES OF HOENN",
     feat_fly_title: "Soar Above Hoenn with 3D Fly",
     feat_fly_desc:
-      "Take to the skies whenever you use Fly: the camera rises above rooftops and forests, gliding through drifting clouds all the way to your next city or healing center.",
+      "Take to the skies whenever you use Fly: the camera rises above rooftops and forests, gliding through drifting clouds all the way to your next city or Pokémon Center.",
     feat_fly_c1: "Aerial Ascent",
     feat_fly_c2: "Drifting Clouds",
     feat_fly_c3: "Seamless Landing",
     feat_2_tag: "TOUCH MENUS · 6 THEMES",
     feat_2_title: "Redesigned Touch UI & 6 Skins",
     feat_2_desc:
-      "Manage your Party, Creature Guide, Bag, PC Boxes, map, Marts, and Battle HUD with touch or buttons—styled with 6 switchable themes including the nostalgic GBA Classic skin.",
+      "Manage your Party, Hoenn Pokédex, Bag, PC Boxes, PokéNav, Marts, and Battle HUD with touch or buttons—styled with 6 switchable themes including the nostalgic GBA Classic skin.",
     feat_2_c1: "6 Visual Themes",
     feat_2_c2: "Touch + Buttons",
     feat_2_c3: "PC & Battle HUD",
-    feat_3_tag: "3D BATTLES",
-    feat_3_title: "3D Battles, Wild Encounters & Followers",
+    feat_3_tag: "POKÉMON · 3D BATTLES",
+    feat_3_title: "3D Battles, Wild Pokémon & Followers",
     feat_3_desc:
-      "Spot wild creatures roaming routes and waterways before battle, glide into 3D battle arenas built from your surroundings, and travel Hoenn with 419 optional followers at your heels.",
+      "Spot wild Pokémon roaming routes and waterways before battle, glide into 3D battle arenas built from your surroundings, and travel Hoenn with 419 optional HeartGold/SoulSilver followers at your heels.",
     feat_3_c1: "3D Battle Stages",
     feat_3_c2: "Roaming Wilds",
     feat_3_c3: "419 Followers",
@@ -152,7 +153,7 @@ export const DICTIONARY = Object.freeze({
     gal_kicker: "POSTCARDS FROM HOENN",
     gal_title: "See Hoenn in Action",
     gal_desc:
-      "In-game screenshots comparing HD-2D, Voxel 3D, and Classic 2D visual modes alongside rain-soaked routes, roaming creatures, and the redesigned touch menus.",
+      "In-game screenshots comparing HD-2D, Voxel 3D, and Classic 2D visual modes alongside rain-soaked routes, roaming Pokémon, and the redesigned touch menus.",
     gal_filter_all: "All (11)",
     gal_filter_modes: "Visual Modes (3)",
     gal_filter_world: "3D Overworld (3)",
@@ -162,12 +163,12 @@ export const DICTIONARY = Object.freeze({
     gal_cap_3: "Classic 2D · Widescreen View",
     gal_cap_4: "25° Camera · Water & Wild Tentacool",
     gal_cap_5: "Route 119 · Rain, Bridge & Waterfall",
-    gal_cap_6: "Route 102 · 3D Forest & Wild Encounters",
+    gal_cap_6: "Route 102 · 3D Forest & Wild Torchic",
     gal_cap_7: "START Hub · Route 102 Overworld",
     gal_cap_8: "START Hub · Rustboro City",
-    gal_cap_9: "Party · Profile & Moves",
+    gal_cap_9: "Pokémon Party · Profile & Moves",
     gal_cap_10: "Bag · Pockets & Item Preview",
-    gal_cap_11: "Creature Guide · Entry & Cry Meter",
+    gal_cap_11: "Hoenn Pokédex · Entry & Cry Meter",
     gal_prev: "Previous capture",
     gal_next: "Next capture",
     gal_close: "Close viewer",
@@ -188,10 +189,10 @@ export const DICTIONARY = Object.freeze({
     tree_title: "Memory Card Layout",
 
     footer_legal:
-      "Unofficial non-commercial fan port; not affiliated with or endorsed by rights holders. No ROMs, extracted game graphics, audio, or prebuilt VPKs are hosted or distributed here. Use this builder only with a backup legally dumped from your own physical cartridge; this project does not condone piracy, provides no ROM links, and generated VPKs must not be shared or redistributed. Multiplatform/Vita layer licensed under MIT; code derived from Emerald 3DS licensed under CC BY-NC-SA 4.0."
+      "Pokémon and Pokémon Emerald are trademarks and © of Nintendo, Creatures Inc., and GAME FREAK inc. Unofficial non-commercial fan port; not affiliated with or endorsed by rights holders. No ROMs, extracted game graphics, audio, or prebuilt VPKs are hosted or distributed here. Use this builder only with a backup legally dumped from your own physical cartridge; this project does not condone piracy, provides no ROM links, and generated VPKs must not be shared or redistributed. Multiplatform/Vita layer licensed under MIT; code derived from Emerald 3DS licensed under CC BY-NC-SA 4.0."
   },
   es: {
-    doc_title: "Esmeralda Vita — Hoenn en Voxels 3D para PS Vita y Generador Web de VPK",
+    doc_title: "Pokémon Esmeralda Vita — Hoenn en Voxels 3D para PS Vita y Generador Web de VPK",
     nav_builder: "Generador Web",
     nav_features: "Características",
     nav_gallery: "Capturas",
@@ -203,12 +204,13 @@ export const DICTIONARY = Object.freeze({
     port_switch_aria: "Cambiar entre ports de PS Vita",
     port_emerald: "Esmeralda",
     port_firered: "Rojo Fuego",
-    logo_alt: "Logo Esmeralda Vita",
+    logo_compact_alt: "Logo compacto ESMERALDA VITA en español con Pokéball facetada",
+    logo_hero_alt: "Logo completo POKÉMON ESMERALDA VITA en español",
     hero_badge_vita: "HOENN REIMAGINADO EN 3D · PS VITA",
     hero_badge_clean: "100% EN LOCAL · CERO SUBIDAS",
     hero_title: "Vuelve a Hoenn en un Mundo 3D Vivo",
     hero_lead:
-      "Recorre la región tropical de Hoenn como nunca antes: ciudades voxel en 3D bañadas por el sol, rutas bajo la lluvia, criaturas salvajes libres por el campo, combates en 3D y tu compañero caminando detrás de ti. Genera un VPK para PS Vita en inglés, español, francés, italiano o portugués de Brasil. Para jugar en portugués de Brasil, carga un volcado inglés BPEE y selecciona el idioma.",
+      "Recorre la región tropical de Hoenn como nunca antes: ciudades voxel en 3D bañadas por el sol, rutas bajo la lluvia, Pokémon salvajes libres por el campo, combates en 3D y tu compañero caminando detrás de ti. Genera un VPK para PS Vita en inglés, español, francés, italiano o portugués de Brasil. Para jugar en portugués de Brasil, carga un volcado inglés BPEE y selecciona el idioma.",
     hero_cta_build: "Generar tu VPK Ahora",
     hero_cta_features: "Explorar Hoenn",
     hero_step_1: "Arrastra tu .gba / .zip limpio",
@@ -225,7 +227,7 @@ export const DICTIONARY = Object.freeze({
     builder_kicker: "GENERADOR WEB DE VPK · PYODIDE WEB WORKER",
     builder_title: "Construye pokeemerald.vpk en Local",
     builder_desc:
-      "Arrastra tu volcado limpio .gba (o .zip) de Esmeralda, obtenido legalmente de un cartucho original de tu propiedad. Todos los datos se extraen, verifican y empaquetan localmente en la memoria de tu navegador: tu ROM jamás sale de tu dispositivo.",
+      "Arrastra tu volcado limpio .gba (o .zip) de Pokémon Esmeralda, obtenido legalmente de un cartucho original de tu propiedad. Todos los datos se extraen, verifican y empaquetan localmente en la memoria de tu navegador: tu ROM jamás sale de tu dispositivo.",
     payload_loading: "Comprobando manifiesto del paquete base…",
     payload_ready: "Paquete base listo ({version})",
     payload_custom: "Paquete manual cargado ({name})",
@@ -236,7 +238,7 @@ export const DICTIONARY = Object.freeze({
     release_synced: "Versión en GitHub",
     release_btn: "Ver Release ↗",
 
-    drop_title: "Arrastra aquí tu ROM .gba o .zip de Esmeralda",
+    drop_title: "Arrastra aquí tu ROM .gba o .zip de Pokémon Esmeralda",
     drop_sub: "O haz clic para elegir archivo · Volcado limpio de 16 MB BPES (España) / BPEE (EE. UU./Europa) / BPEF / BPEI",
     drop_pt_hint: "Para jugar en portugués de Brasil, carga un volcado inglés BPEE y elige Português (Brasil) en Idioma del juego.",
     build_locale: "Idioma del juego",
@@ -246,7 +248,7 @@ export const DICTIONARY = Object.freeze({
     rom_lang_fr: "Genera VPK en francés",
     rom_lang_it: "Genera VPK en italiano",
 
-    opt_followers_title: "Incluir acompañantes opcionales (followers.pak)",
+    opt_followers_title: "Incluir acompañantes Pokémon de HeartGold/SoulSilver (followers.pak)",
     opt_followers_sub:
       "Descarga y convierte al vuelo los 419 sprites de acompañantes y diálogos traducidos desde jsDelivr / GitHub.",
     btn_build_vpk: "Generar pokeemerald.vpk",
@@ -277,17 +279,17 @@ export const DICTIONARY = Object.freeze({
     side_flow_2: "Extrae recursos y reconstruye mundo 3D e interfaz en Pyodide WASM.",
     side_flow_3: "Genera un pokeemerald.vpk listo para instalar en VitaShell.",
     side_privacy:
-      "Los bytes de tu cartucho se procesan exclusivamente dentro de un Worker WebAssembly local y se liberan al terminar.",
+      "No se aloja ni transmite ningún recurso de Nintendo. Los bytes de tu cartucho se procesan exclusivamente dentro de un Worker WebAssembly local y se liberan al terminar.",
 
-    err_rom_wrong_game_title: "Cartucho incompatible",
+    err_rom_wrong_game_title: "Cartucho Pokémon No Soportado",
     err_rom_modified_title: "ROM Modificada o Volcado Incorrecto",
     err_rom_generic_title: "No Se Puede Usar Este Archivo",
     err_build_failed_title: "Generación de VPK Detenida",
 
-    feat_kicker: "LA EXPERIENCIA EN 3D",
+    feat_kicker: "LA EXPERIENCIA HOENN · POKÉMON ESMERALDA",
     feat_title: "Una Aventura Clásica Reconstruida en 3D",
     feat_desc:
-      "Cada ciudad, ruta, cueva y mar de Hoenn cobra vida como un diorama voxel en 3D: fiel al corazón de Esmeralda, enriquecido con nuevos modos visuales, menús táctiles y mejoras de calidad de vida.",
+      "Cada ciudad, ruta, cueva y mar de Hoenn cobra vida como un diorama voxel en 3D: fiel al corazón de Pokémon Esmeralda, enriquecido con nuevos modos visuales, menús táctiles y mejoras de calidad de vida.",
     feat_1_tag: "MUNDO VOXEL · HOENN",
     feat_1_title: "Hoenn Construido en Voxels 3D",
     feat_1_desc:
@@ -305,21 +307,21 @@ export const DICTIONARY = Object.freeze({
     feat_fly_tag: "MO VUELO · CIELOS DE HOENN",
     feat_fly_title: "Surca los Cielos de Hoenn en 3D",
     feat_fly_desc:
-      "Alza el vuelo cada vez que uses la MO Vuelo: la cámara se eleva sobre tejados y bosques atravesando capas de nubes hasta aterrizar en tu siguiente ciudad o centro de curación.",
+      "Alza el vuelo cada vez que uses la MO Vuelo: la cámara se eleva sobre tejados y bosques atravesando capas de nubes hasta aterrizar en tu siguiente ciudad o Centro Pokémon.",
     feat_fly_c1: "Ascenso Aéreo",
     feat_fly_c2: "Nubes en Capas",
     feat_fly_c3: "Aterrizaje Fluido",
     feat_2_tag: "MENÚS TÁCTILES · 6 TEMAS",
     feat_2_title: "Interfaz Táctil Rediseñada y 6 Temas",
     feat_2_desc:
-      "Gestiona tu Equipo, la Guía de criaturas, la Mochila, las Cajas del PC, el mapa, las Tiendas y los combates con toque o botones, con 6 temas visuales incluido el estilo GBA Clásico.",
+      "Gestiona tu Equipo, la Pokédex de Hoenn, la Mochila, las Cajas del PC, el PokéNav, las Tiendas y los combates con toque o botones, con 6 temas visuales incluido el estilo GBA Clásico.",
     feat_2_c1: "6 Temas Visuales",
     feat_2_c2: "Táctil + Botones",
     feat_2_c3: "PC y Combate",
-    feat_3_tag: "COMBATES 3D",
+    feat_3_tag: "POKÉMON · COMBATES 3D",
     feat_3_title: "Combates 3D, Salvajes y Acompañantes",
     feat_3_desc:
-      "Observa criaturas salvajes moverse por rutas y aguas antes de combatir, entra en arenas de combate 3D creadas desde el entorno actual y recorre Hoenn con hasta 419 acompañantes tras de ti.",
+      "Observa Pokémon salvajes moverse por rutas y aguas antes de combatir, entra en arenas de combate 3D creadas desde el entorno actual y recorre Hoenn con hasta 419 acompañantes tras de ti.",
     feat_3_c1: "Arenas 3D",
     feat_3_c2: "Salvajes Libres",
     feat_3_c3: "419 Acompañantes",
@@ -334,7 +336,7 @@ export const DICTIONARY = Object.freeze({
     gal_kicker: "POSTALES DE HOENN",
     gal_title: "Descubre Hoenn en Movimiento",
     gal_desc:
-      "Capturas del juego comparando los modos HD-2D, Voxel 3D y 2D Clásico junto a rutas bajo la lluvia, criaturas salvajes y los nuevos menús táctiles.",
+      "Capturas del juego comparando los modos HD-2D, Voxel 3D y 2D Clásico junto a rutas bajo la lluvia, Pokémon salvajes y los nuevos menús táctiles.",
     gal_filter_all: "Todas (11)",
     gal_filter_modes: "Modos Visuales (3)",
     gal_filter_world: "Mundo 3D (3)",
@@ -347,9 +349,9 @@ export const DICTIONARY = Object.freeze({
     gal_cap_6: "Ruta 102 · Bosque 3D y Torchic Salvaje",
     gal_cap_7: "Menú START y Hub · Ruta 102",
     gal_cap_8: "Menú START y Hub · Ciudad Férrica",
-    gal_cap_9: "Equipo · Perfil y Movimientos",
+    gal_cap_9: "Equipo Pokémon · Perfil y Movimientos",
     gal_cap_10: "Mochila · Bolsillos y Vista Previa",
-    gal_cap_11: "Guía de criaturas · Ficha y Grito",
+    gal_cap_11: "Pokédex de Hoenn · Ficha y Grito",
     gal_prev: "Captura anterior",
     gal_next: "Siguiente captura",
     gal_close: "Cerrar visor",
@@ -370,7 +372,7 @@ export const DICTIONARY = Object.freeze({
     tree_title: "Estructura en Tarjeta de Memoria",
 
     footer_legal:
-      "Proyecto fan no comercial sin afiliación ni respaldo de los titulares. No se alojan ni distribuyen ROMs, gráficos extraídos, audio ni archivos VPK precompilados. Usa este generador únicamente con una copia de seguridad volcada legalmente de tu propio cartucho original; este proyecto no promueve ni facilita la piratería, no ofrece enlaces a ROMs y el VPK generado no debe compartirse ni redistribuirse. Capa multiplataforma/Vita bajo licencia MIT; código derivado de Emerald 3DS bajo licencia CC BY-NC-SA 4.0."
+      "Pokémon y Pokémon Edición Esmeralda son marcas registradas y © de Nintendo, Creatures Inc. y GAME FREAK inc. Proyecto fan no comercial sin afiliación ni respaldo de los titulares. No se alojan ni distribuyen ROMs, gráficos extraídos, audio ni archivos VPK precompilados. Usa este generador únicamente con una copia de seguridad volcada legalmente de tu propio cartucho original; este proyecto no promueve ni facilita la piratería, no ofrece enlaces a ROMs y el VPK generado no debe compartirse ni redistribuirse. Capa multiplataforma/Vita bajo licencia MIT; código derivado de Emerald 3DS bajo licencia CC BY-NC-SA 4.0."
   }
 });
 
@@ -403,13 +405,18 @@ export function t(lang, key, vars = null) {
 }
 
 function updateBrandLogos(lang) {
-  const logo = `assets/web/logos/logo-compact-${lang}`;
-  for (const source of document.querySelectorAll('[data-logo-source="compact-webp"]')) {
-    source.setAttribute("srcset", `${logo}.webp`);
-  }
-  for (const img of document.querySelectorAll('[data-logo-img="compact"]')) {
-    img.setAttribute("src", `${logo}.png`);
-    img.setAttribute("alt", t(lang, "logo_alt"));
+  const safeLang = SUPPORTED_LANGS.includes(lang) ? lang : "en";
+  for (const kind of ["compact", "full"]) {
+    const revision = kind === "full" ? "?v=compact" : "";
+    const webpEls = document.querySelectorAll(`[data-logo-source="${kind}-webp"]`);
+    for (const el of webpEls) {
+      el.setAttribute("srcset", `assets/web/logos/logo-${kind}-${safeLang}.webp${revision}`);
+    }
+    const imgEls = document.querySelectorAll(`[data-logo-img="${kind}"]`);
+    for (const img of imgEls) {
+      img.setAttribute("src", `assets/web/logos/logo-${kind}-${safeLang}.png${revision}`);
+      img.setAttribute("alt", t(safeLang, kind === "compact" ? "logo_compact_alt" : "logo_hero_alt"));
+    }
   }
 }
 

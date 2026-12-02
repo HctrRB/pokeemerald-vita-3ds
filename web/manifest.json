@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
   "project": {
-    "id": "emerald-vita",
+    "id": "pokemon-emerald-vita",
     "titleId": "PKEM00001",
     "dataDir": "ux0:data/POKEVITA/",
     "shaderCompiler": "ur0:data/libshacccg.suprx",
     "repository": "https://github.com/HctrRB/pokeemerald-vita-3ds",
     "names": {
-      "en": "Emerald Vita",
-      "es": "Esmeralda Vita"
+      "en": "Pokémon Emerald Vita",
+      "es": "Pokémon Esmeralda Vita"
     }
   },
   "i18n": {
@@ -53,7 +53,7 @@
     "web": {
       "logos": {
         "compact": {
-          "cssHeightPx": 60,
+          "cssHeightPx": 44,
           "en": {
             "png": "assets/web/logos/logo-compact-en.png",
             "webp": "assets/web/logos/logo-compact-en.webp",
@@ -63,6 +63,21 @@
           "es": {
             "png": "assets/web/logos/logo-compact-es.png",
             "webp": "assets/web/logos/logo-compact-es.webp",
+            "width": 804,
+            "height": 458
+          }
+        },
+        "full": {
+          "cssHeight": "clamp(120px, 18vw, 220px)",
+          "en": {
+            "png": "assets/web/logos/logo-full-en.png",
+            "webp": "assets/web/logos/logo-full-en.webp",
+            "width": 634,
+            "height": 458
+          },
+          "es": {
+            "png": "assets/web/logos/logo-full-es.png",
+            "webp": "assets/web/logos/logo-full-es.webp",
             "width": 804,
             "height": 458
           }

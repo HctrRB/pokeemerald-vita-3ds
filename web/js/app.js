@@ -1,10 +1,10 @@
 /**
- * Main UI controller for the Emerald Vita / Esmeralda Vita landing page
+ * Main UI controller for the Pokémon Emerald Vita / Esmeralda Vita landing page
  * and browser-based VPK generator.
  */
 
-import { applyLanguage, detectInitialLang, t } from "./i18n.js?v=emerald-brand";
-import { inspectRomFile, readPayloadManifest } from "./rom-check.js?v=emerald-brand";
+import { applyLanguage, detectInitialLang, t } from "./i18n.js?v=hero-image";
+import { inspectRomFile, readPayloadManifest } from "./rom-check.js?v=v062";
 
 const DEFAULT_MANIFEST_URL = "./web-manifest.json";
 const DEFAULT_PAYLOAD_URL = "./EmeraldVita-WebPayload.zip";

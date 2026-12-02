@@ -381,16 +381,18 @@ class WebFrontendTests(unittest.TestCase):
 
         logos = manifest["assets"]["web"]["logos"]
         self.assertEqual(logos["compact"]["en"]["height"], logos["compact"]["es"]["height"])
+        self.assertEqual(logos["full"]["en"]["height"], logos["full"]["es"]["height"])
 
-        for lang in ("en", "es"):
-            spec = logos["compact"][lang]
-            png_bytes = (web_root / spec["png"]).read_bytes()
-            self.assertEqual(png_bytes[:8], b"\x89PNG\r\n\x1a\n")
-            w, h = struct.unpack(">II", png_bytes[16:24])
-            self.assertEqual((w, h), (spec["width"], spec["height"]))
-            webp_bytes = (web_root / spec["webp"]).read_bytes()
-            self.assertEqual(webp_bytes[:4], b"RIFF")
-            self.assertEqual(webp_bytes[8:12], b"WEBP")
+        for group in ("compact", "full"):
+            for lang in ("en", "es"):
+                spec = logos[group][lang]
+                png_bytes = (web_root / spec["png"]).read_bytes()
+                self.assertEqual(png_bytes[:8], b"\x89PNG\r\n\x1a\n")
+                w, h = struct.unpack(">II", png_bytes[16:24])
+                self.assertEqual((w, h), (spec["width"], spec["height"]))
+                webp_bytes = (web_root / spec["webp"]).read_bytes()
+                self.assertEqual(webp_bytes[:4], b"RIFF")
+                self.assertEqual(webp_bytes[8:12], b"WEBP")
 
         for key in ("heroHeader21x9", "favicon512", "favicon32"):
             spec = manifest["assets"]["web"]["media"][key]
