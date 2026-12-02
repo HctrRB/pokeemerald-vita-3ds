@@ -1,5 +1,5 @@
 /**
- * Fast client-side Pokémon Emerald GBA ROM validator (.gba / .zip).
+ * Fast client-side Emerald GBA ROM validator (.gba / .zip).
  * Matches builder/pokeemerald_vita_builder/rom.py byte-for-byte (including
  * 0xFF normalization of trimmed dumps) using native Web Crypto SHA-1.
  */
@@ -14,36 +14,36 @@ export const ROM_PROFILES = Object.freeze({
 });
 
 export const KNOWN_CODES = Object.freeze({
-  BPEE: "Pokémon Emerald (USA, Europe)",
-  BPEJ: "Pokémon Emerald (Japan)",
-  BPES: "Pokémon Edición Esmeralda (Spain)",
-  BPED: "Pokémon Emerald (Germany)",
-  BPEF: "Pokémon Emerald (France)",
-  BPEI: "Pokémon Emerald (Italy)",
-  AXVE: "Pokémon Ruby",
-  AXVJ: "Pokémon Ruby (Japan)",
-  AXVS: "Pokémon Ruby (Spain)",
-  AXVD: "Pokémon Ruby (Germany)",
-  AXVF: "Pokémon Ruby (France)",
-  AXVI: "Pokémon Ruby (Italy)",
-  AXPE: "Pokémon Sapphire",
-  AXPJ: "Pokémon Sapphire (Japan)",
-  AXPS: "Pokémon Sapphire (Spain)",
-  AXPD: "Pokémon Sapphire (Germany)",
-  AXPF: "Pokémon Sapphire (France)",
-  AXPI: "Pokémon Sapphire (Italy)",
-  BPRE: "Pokémon FireRed",
-  BPRJ: "Pokémon FireRed (Japan)",
-  BPRS: "Pokémon FireRed (Spain)",
-  BPRD: "Pokémon FireRed (Germany)",
-  BPRF: "Pokémon FireRed (France)",
-  BPRI: "Pokémon FireRed (Italy)",
-  BPGE: "Pokémon LeafGreen",
-  BPGJ: "Pokémon LeafGreen (Japan)",
-  BPGS: "Pokémon LeafGreen (Spain)",
-  BPGD: "Pokémon LeafGreen (Germany)",
-  BPGF: "Pokémon LeafGreen (France)",
-  BPGI: "Pokémon LeafGreen (Italy)"
+  BPEE: "Emerald (USA, Europe)",
+  BPEJ: "Emerald (Japan)",
+  BPES: "Edición Esmeralda (Spain)",
+  BPED: "Emerald (Germany)",
+  BPEF: "Emerald (France)",
+  BPEI: "Emerald (Italy)",
+  AXVE: "Ruby",
+  AXVJ: "Ruby (Japan)",
+  AXVS: "Ruby (Spain)",
+  AXVD: "Ruby (Germany)",
+  AXVF: "Ruby (France)",
+  AXVI: "Ruby (Italy)",
+  AXPE: "Sapphire",
+  AXPJ: "Sapphire (Japan)",
+  AXPS: "Sapphire (Spain)",
+  AXPD: "Sapphire (Germany)",
+  AXPF: "Sapphire (France)",
+  AXPI: "Sapphire (Italy)",
+  BPRE: "FireRed",
+  BPRJ: "FireRed (Japan)",
+  BPRS: "FireRed (Spain)",
+  BPRD: "FireRed (Germany)",
+  BPRF: "FireRed (France)",
+  BPRI: "FireRed (Italy)",
+  BPGE: "LeafGreen",
+  BPGJ: "LeafGreen (Japan)",
+  BPGS: "LeafGreen (Spain)",
+  BPGD: "LeafGreen (Germany)",
+  BPGF: "LeafGreen (France)",
+  BPGI: "LeafGreen (Italy)"
 });
 
 const ZIP_EOCD_SIG = 0x06054b50;
@@ -140,7 +140,7 @@ async function extractSingleEntry(zipBytes, entryName = null) {
       ok: false,
       code: "rom_too_large",
       message: "This file is larger than a 16 MB GBA cartridge.",
-      hint: "Select a clean Pokémon Emerald .gba dump."
+      hint: "Select a clean Emerald .gba dump."
     };
   }
 
@@ -203,7 +203,7 @@ export async function inspectRomFile(file, allowedSha1s = null) {
       ok: false,
       code: "rom_too_large",
       message: "This file is larger than a 16 MB GBA cartridge.",
-      hint: "Only unmodified Pokémon Emerald (BPEE / BPES / BPEF / BPEI) dumps are supported."
+      hint: "Only unmodified Emerald (BPEE / BPES / BPEF / BPEI) dumps are supported."
     };
   }
 
@@ -246,7 +246,7 @@ export async function inspectRomFile(file, allowedSha1s = null) {
     return {
       ok: false,
       code: "rom_unsupported",
-      message: "This file is not a supported Pokémon Emerald GBA ROM.",
+      message: "This file is not a supported Emerald GBA ROM.",
       hint: `Expected ${expectedNames}. Got SHA-1 ${sha1}.`
     };
   }
