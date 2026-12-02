@@ -8,6 +8,8 @@ import { inspectRomFile } from "./rom-check.js";
 
 const DEFAULT_MANIFEST_URL = "./web-manifest.json";
 const DEFAULT_PAYLOAD_URL = "./EmeraldVita-WebPayload.zip";
+const GITHUB_RELEASES_BASE = "https://github.com/HctrRB/pokeemerald-vita-3ds/releases";
+const GITHUB_LATEST_API = "https://api.github.com/repos/HctrRB/pokeemerald-vita-3ds/releases/latest";
 const STAGE_ORDER = Object.freeze(["rom", "data", "scenery", "verify"]);
 const HERO_PREVIEW_MODES = Object.freeze({
   hd2d: {
@@ -35,6 +37,8 @@ const HERO_PREVIEW_MODES = Object.freeze({
 const state = {
   lang: "en",
   manifest: null,
+  releaseVersion: null,
+  releaseUrl: `${GITHUB_RELEASES_BASE}/latest`,
   payloadBuffer: null,
   payloadSourceLabel: null,
   payloadReady: false,
@@ -58,6 +62,9 @@ const els = {
   payloadText: document.getElementById("payload-status-text"),
   payloadBtn: document.getElementById("payload-load-btn"),
   payloadInput: document.getElementById("payload-file-input"),
+  releaseVersionBadge: document.getElementById("release-version-badge"),
+  releaseSyncNote: document.getElementById("release-sync-note"),
+  releaseLinkBtn: document.getElementById("release-link-btn"),
   dropzone: document.getElementById("rom-dropzone"),
   romInput: document.getElementById("rom-file-input"),
   romDetected: document.getElementById("rom-detected"),
@@ -136,6 +143,51 @@ function allowedSha1sFromManifest(manifest) {
   return out.length > 0 ? out : null;
 }
 
+function releaseTagUrl(version) {
+  if (typeof version === "string") {
+    const clean = version.trim();
+    if (/^v\d+\.\d+[0-9A-Za-z._-]*$/.test(clean)) {
+      return `${GITHUB_RELEASES_BASE}/tag/${encodeURIComponent(clean)}`;
+    }
+  }
+  return `${GITHUB_RELEASES_BASE}/latest`;
+}
+
+function refreshReleasePanel() {
+  if (!els.releaseVersionBadge || !els.releaseLinkBtn) {
+    return;
+  }
+  const version = state.releaseVersion || (state.manifest && state.manifest.version) || null;
+  els.releaseVersionBadge.textContent = version || "—";
+  els.releaseLinkBtn.setAttribute("href", state.releaseUrl || releaseTagUrl(version));
+  if (els.releaseSyncNote) {
+    els.releaseSyncNote.textContent = t(state.lang, version ? "release_synced" : "release_syncing");
+  }
+}
+
+async function probeLatestGitHubRelease() {
+  try {
+    const resp = await fetch(GITHUB_LATEST_API, {
+      headers: { Accept: "application/vnd.github+json" },
+      cache: "no-cache"
+    });
+    if (!resp.ok) {
+      return;
+    }
+    const data = await resp.json();
+    if (data && typeof data.tag_name === "string" && data.tag_name.trim()) {
+      state.releaseVersion = data.tag_name.trim();
+      state.releaseUrl =
+        typeof data.html_url === "string" && data.html_url.startsWith("https://github.com/")
+          ? data.html_url
+          : releaseTagUrl(state.releaseVersion);
+      refreshReleasePanel();
+    }
+  } catch (_err) {
+    // Keep fallback releases/latest link when offline or rate-limited.
+  }
+}
+
 function refreshPayloadBar() {
   if (state.payloadBuffer && state.payloadSourceLabel) {
     els.payloadDot.className = "status-dot";
@@ -196,12 +248,18 @@ async function probeHostedManifest() {
       state.payloadReady = false;
       refreshPayloadBar();
       refreshBuildButton();
+      refreshReleasePanel();
+      probeLatestGitHubRelease();
       return;
     }
     const json = await resp.json();
     if (json && json.kind === "emeraldvita-web-payload") {
       state.manifest = json;
       state.payloadReady = true;
+      if (typeof json.version === "string" && json.version.trim()) {
+        state.releaseVersion = json.version.trim();
+        state.releaseUrl = releaseTagUrl(state.releaseVersion);
+      }
     } else {
       state.payloadReady = false;
     }
@@ -210,6 +268,10 @@ async function probeHostedManifest() {
   }
   refreshPayloadBar();
   refreshBuildButton();
+  refreshReleasePanel();
+  if (!state.releaseVersion) {
+    probeLatestGitHubRelease();
+  }
 }
 
 async function handlePayloadFile(file) {
@@ -581,6 +643,7 @@ function bindEvents() {
       const targetLang = btn.getAttribute("data-lang-btn") || "en";
       applyLanguage(targetLang, (nextLang) => {
         state.lang = nextLang;
+        refreshReleasePanel();
         refreshPayloadBar();
         refreshRomBadge();
         refreshBuildButton();
@@ -655,6 +718,7 @@ function init() {
   state.lang = applyLanguage(detectInitialLang());
   bindEvents();
   refreshHeroShowcase();
+  refreshReleasePanel();
   refreshPayloadBar();
   refreshBuildButton();
   probeHostedManifest();
