@@ -10,7 +10,6 @@ on:
   release:
     types:
       - published
-      - edited
   workflow_dispatch:
     inputs:
       release_tag:
@@ -35,6 +34,8 @@ jobs:
        !github.event.release.draft &&
        !github.event.release.prerelease)
     runs-on: ubuntu-latest
+    outputs:
+      payload_sha256: ${{ steps.payload.outputs.sha256 }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -51,14 +52,16 @@ jobs:
           mkdir -p _site
           cp -R web/. _site/
 
-      - name: Attach clean WebPayload from latest main Release
+      - name: Attach clean WebPayload from GitHub Releases
+        id: payload
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TARGET_TAG: ${{ inputs.release_tag }}
+          PUBLISHED_TAG: ${{ github.event.release.tag_name }}
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          RESOLVED_TAG="${TARGET_TAG}"
+          RESOLVED_TAG="${TARGET_TAG:-${PUBLISHED_TAG}}"
           if [[ -z "${RESOLVED_TAG}" ]]; then
             RELEASES_JSON="$(mktemp)"
             gh api "repos/${REPO}/releases?per_page=30" > "${RELEASES_JSON}"
@@ -90,18 +93,37 @@ jobs:
           fi
 
           if [[ -f "_site/EmeraldVita-WebPayload.zip" && -f "_site/web-manifest.json" ]]; then
-            python3 - <<'PY'
-          import hashlib, json, sys, zipfile
+            RELEASE_TAG="${RESOLVED_TAG}" python3 - <<'PY'
+          import hashlib, json, os, re, shutil, sys, zipfile
+          from pathlib import Path
           sys.path.insert(0, "builder")
           from pokeemerald_vita_builder import webmanifest
-          manifest = webmanifest.validate(json.loads(open("_site/web-manifest.json", encoding="utf-8").read()))
-          with zipfile.ZipFile("_site/EmeraldVita-WebPayload.zip", "r") as zf:
+          tag = os.environ["RELEASE_TAG"]
+          assert re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._+-]*", tag), tag
+          manifest_path = Path("_site/web-manifest.json")
+          manifest_bytes = manifest_path.read_bytes()
+          manifest = webmanifest.validate(json.loads(manifest_bytes))
+          assert manifest["version"] == tag, (manifest["version"], tag)
+          payload = Path("_site/EmeraldVita-WebPayload.zip")
+          with zipfile.ZipFile(payload) as zf:
+              assert zf.read("web-manifest.json") == manifest_bytes
               for item in manifest["files"]:
                   raw = zf.read(item["path"])
                   assert len(raw) == item["size"], item["path"]
                   assert hashlib.sha256(raw).hexdigest() == item["sha256"], item["path"]
-          print("Verified WebPayload release bundle:", manifest["version"])
+          digest = hashlib.file_digest(payload.open("rb"), "sha256").hexdigest()
+          versioned = Path("_site") / "payloads" / digest / payload.name
+          versioned.parent.mkdir(parents=True)
+          shutil.copyfile(payload, versioned)
+          manifest["payloadSha256"] = digest
+          manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"sha256={digest}\n")
+          print("Verified WebPayload release bundle:", tag)
           PY
+          elif [[ -n "${RESOLVED_TAG}" ]]; then
+            echo "::error::Release ${RESOLVED_TAG} needs both WebPayload assets."
+            exit 1
           else
             rm -f _site/EmeraldVita-WebPayload.zip _site/web-manifest.json
             echo "No WebPayload assets attached on latest main release yet; deploying standalone UI."
@@ -125,3 +147,23 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: Verify the public release
+        if: needs.build-site.outputs.payload_sha256 != ''
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+          PAYLOAD_SHA256: ${{ needs.build-site.outputs.payload_sha256 }}
+        run: |
+          set -euo pipefail
+          SITE="${PAGE_URL%/}"
+          ZIP="payloads/${PAYLOAD_SHA256}/EmeraldVita-WebPayload.zip"
+          for attempt in {1..30}; do
+            if curl -fsS --max-time 10 "${SITE}/web-manifest.json?deploy=${GITHUB_RUN_ID}-${attempt}" |
+               jq -e --arg digest "${PAYLOAD_SHA256}" '.payloadSha256 == $digest' > /dev/null &&
+               curl -fsSI --max-time 10 "${SITE}/${ZIP}" > /dev/null; then
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::GitHub Pages is not serving the payload from this deployment."
+          exit 1

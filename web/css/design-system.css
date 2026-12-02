@@ -72,8 +72,8 @@ code, pre { font-family: 'JetBrains Mono', monospace; }
 
 .hero-header > * { position: relative; z-index: 1; }
 
-.brand-logo-compact { height: 44px; width: auto; display: block; object-fit: contain; }
-.brand-logo-hero { height: clamp(120px, 18vw, 220px); width: auto; max-width: 100%; display: block; object-fit: contain; }
+.brand-logo-compact { height: 60px; width: auto; display: block; object-fit: contain; }
+.brand-logo-hero { height: clamp(190px, 24vw, 290px); width: auto; max-width: 100%; display: block; object-fit: contain; }
 
 .vita-capture-slot {
   position: relative;

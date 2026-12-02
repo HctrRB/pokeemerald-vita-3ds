@@ -3,7 +3,7 @@
  * and browser-based VPK generator.
  */
 
-import { applyLanguage, detectInitialLang, t } from "./i18n.js?v=v062-language";
+import { applyLanguage, detectInitialLang, t } from "./i18n.js?v=release-sync";
 import { inspectRomFile, readPayloadManifest } from "./rom-check.js?v=v062";
 
 const DEFAULT_MANIFEST_URL = "./web-manifest.json";
@@ -349,9 +349,13 @@ async function fetchPayloadBufferIfNeeded() {
     return state.payloadBuffer.slice(0);
   }
   els.progressLabel.textContent = "Downloading EmeraldVita-WebPayload.zip…";
-  const resp = await fetch(DEFAULT_PAYLOAD_URL);
+  const digest = state.manifest?.payloadSha256;
+  const url = typeof digest === "string" && /^[a-f0-9]{64}$/.test(digest)
+    ? `./payloads/${digest}/EmeraldVita-WebPayload.zip`
+    : DEFAULT_PAYLOAD_URL;
+  const resp = await fetch(url);
   if (!resp.ok) {
-    throw new Error(`Could not fetch ${DEFAULT_PAYLOAD_URL} (HTTP ${resp.status}).`);
+    throw new Error(`Could not fetch ${url} (HTTP ${resp.status}).`);
   }
   const ab = await resp.arrayBuffer();
   state.payloadBuffer = ab;

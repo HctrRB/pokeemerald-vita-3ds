@@ -46,13 +46,13 @@ export const DICTIONARY = Object.freeze({
     builder_desc:
       "Drop your unmodified Pokémon Emerald .gba (or .zip) dump below, legally obtained from a physical cartridge you own. Every asset is extracted, verified, and packaged locally inside your browser RAM — your ROM never leaves your device.",
     payload_loading: "Checking release payload manifest…",
-    payload_ready: "Release payload ready ({version}) · EN + ES",
+    payload_ready: "Release payload ready ({version})",
     payload_custom: "Custom payload loaded ({name})",
     payload_missing: "No hosted payload found on this origin — load EmeraldVita-WebPayload.zip manually.",
     payload_load_btn: "Load Payload .zip",
     release_label: "CURRENT GAME RELEASE",
     release_syncing: "Synced with GitHub Releases",
-    release_synced: "GitHub Release · EN + ES",
+    release_synced: "GitHub Release",
     release_btn: "View Release ↗",
 
     drop_title: "Drop your Pokémon Emerald .gba or .zip here",
@@ -229,13 +229,13 @@ export const DICTIONARY = Object.freeze({
     builder_desc:
       "Arrastra tu volcado limpio .gba (o .zip) de Pokémon Esmeralda, obtenido legalmente de un cartucho original de tu propiedad. Todos los datos se extraen, verifican y empaquetan localmente en la memoria de tu navegador: tu ROM jamás sale de tu dispositivo.",
     payload_loading: "Comprobando manifiesto del paquete base…",
-    payload_ready: "Paquete base listo ({version}) · EN + ES",
+    payload_ready: "Paquete base listo ({version})",
     payload_custom: "Paquete manual cargado ({name})",
     payload_missing: "No hay paquete base alojado en este origen — carga EmeraldVita-WebPayload.zip manualmente.",
     payload_load_btn: "Cargar Payload .zip",
     release_label: "VERSIÓN ACTUAL DEL JUEGO",
     release_syncing: "Sincronizado con GitHub Releases",
-    release_synced: "Release en GitHub · EN + ES",
+    release_synced: "Versión en GitHub",
     release_btn: "Ver Release ↗",
 
     drop_title: "Arrastra aquí tu ROM .gba o .zip de Pokémon Esmeralda",
