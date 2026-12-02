@@ -57,6 +57,7 @@ export const DICTIONARY = Object.freeze({
 
     drop_title: "Drop your Pokémon Emerald .gba or .zip here",
     drop_sub: "Or click to browse · Clean 16 MB BPEE (USA/Europe) / BPES (Spain) / BPEF / BPEI",
+    drop_pt_hint: "For Brazilian Portuguese, load an English BPEE dump and choose Português (Brasil) under Game language.",
     build_locale: "Game language",
     rom_lang_pt_br: "Builds Brazilian Portuguese VPK",
     rom_lang_en: "Builds English VPK",
@@ -239,6 +240,7 @@ export const DICTIONARY = Object.freeze({
 
     drop_title: "Arrastra aquí tu ROM .gba o .zip de Pokémon Esmeralda",
     drop_sub: "O haz clic para elegir archivo · Volcado limpio de 16 MB BPES (España) / BPEE (EE. UU./Europa) / BPEF / BPEI",
+    drop_pt_hint: "Para jugar en portugués de Brasil, carga un volcado inglés BPEE y elige Português (Brasil) en Idioma del juego.",
     build_locale: "Idioma del juego",
     rom_lang_pt_br: "Genera VPK en portugués de Brasil",
     rom_lang_en: "Genera VPK en Inglés",
