@@ -201,6 +201,9 @@ bool8 CheckForTrainersWantingBattle(void)
 
         if (!gObjectEvents[i].active)
             continue;
+        if (gObjectEvents[i].mapNum != gSaveBlock1Ptr->location.mapNum
+         || gObjectEvents[i].mapGroup != gSaveBlock1Ptr->location.mapGroup)
+            continue;
         if (gObjectEvents[i].trainerType != TRAINER_TYPE_NORMAL && gObjectEvents[i].trainerType != TRAINER_TYPE_BURIED)
             continue;
 

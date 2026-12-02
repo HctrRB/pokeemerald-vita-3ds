@@ -29,7 +29,10 @@
 #include "constants/event_object_movement.h"
 #include "constants/event_objects.h"
 #include "constants/field_effects.h"
+#include "constants/flags.h"
 #include "constants/items.h"
+#include "constants/map_event_ids.h"
+#include "constants/maps.h"
 #include "constants/mauville_old_man.h"
 #include "constants/trainer_types.h"
 #include "constants/union_room.h"
@@ -1756,6 +1759,140 @@ static bool8 EvictFurthestObjectEvent(float score, s16 left, s16 right, s16 top,
     return TRUE;
 }
 
+struct NeighborTransitionSkipEntry
+{
+    u8 mapGroup;
+    u8 mapNum;
+    u8 localId;
+};
+
+// Unnamed map.json object events mutated by MAP_SCRIPT_ON_TRANSITION (setflag/clearflag).
+#define NEIGHBOR_LOCALID_MAUVILLE_WATTSON      8
+#define NEIGHBOR_LOCALID_ROUTE101_BIRCH        5
+#define NEIGHBOR_LOCALID_ROUTE103_BIRCH        11
+#define NEIGHBOR_LOCALID_ROUTE104_FLORIST      22
+
+// Connected-map NPCs whose ON_TRANSITION script moves, reorients or toggles them.
+// Skipping them during 3D cross-border pre-spawn avoids showing stale ROM positions
+// before crossing; ReconcileTransitionObjectEvents enforces full correctness on entry.
+static const struct NeighborTransitionSkipEntry sNeighborTransitionSkip[] =
+{
+    { MAP_GROUP(MAP_BATTLE_FRONTIER_OUTSIDE_EAST), MAP_NUM(MAP_BATTLE_FRONTIER_OUTSIDE_EAST), LOCALID_FRONTIER_SUDOWOODO },
+    { MAP_GROUP(MAP_LITTLEROOT_TOWN), MAP_NUM(MAP_LITTLEROOT_TOWN), LOCALID_LITTLEROOT_TWIN },
+    { MAP_GROUP(MAP_LITTLEROOT_TOWN), MAP_NUM(MAP_LITTLEROOT_TOWN), LOCALID_LITTLEROOT_MOM },
+    { MAP_GROUP(MAP_MAUVILLE_CITY), MAP_NUM(MAP_MAUVILLE_CITY), NEIGHBOR_LOCALID_MAUVILLE_WATTSON },
+    { MAP_GROUP(MAP_OLDALE_TOWN), MAP_NUM(MAP_OLDALE_TOWN), LOCALID_OLDALE_MART_EMPLOYEE },
+    { MAP_GROUP(MAP_OLDALE_TOWN), MAP_NUM(MAP_OLDALE_TOWN), LOCALID_FOOTPRINTS_MAN },
+    { MAP_GROUP(MAP_PETALBURG_CITY), MAP_NUM(MAP_PETALBURG_CITY), LOCALID_GYM_BOY },
+    { MAP_GROUP(MAP_ROUTE101), MAP_NUM(MAP_ROUTE101), NEIGHBOR_LOCALID_ROUTE101_BIRCH },
+    { MAP_GROUP(MAP_ROUTE103), MAP_NUM(MAP_ROUTE103), NEIGHBOR_LOCALID_ROUTE103_BIRCH },
+    { MAP_GROUP(MAP_ROUTE104), MAP_NUM(MAP_ROUTE104), NEIGHBOR_LOCALID_ROUTE104_FLORIST },
+    { MAP_GROUP(MAP_ROUTE111), MAP_NUM(MAP_ROUTE111), LOCALID_ROUTE111_VICTOR },
+    { MAP_GROUP(MAP_ROUTE111), MAP_NUM(MAP_ROUTE111), LOCALID_ROUTE111_VICTORIA },
+    { MAP_GROUP(MAP_ROUTE111), MAP_NUM(MAP_ROUTE111), LOCALID_ROUTE111_VIVI },
+    { MAP_GROUP(MAP_ROUTE111), MAP_NUM(MAP_ROUTE111), LOCALID_ROUTE111_VICKY },
+    { MAP_GROUP(MAP_ROUTE111), MAP_NUM(MAP_ROUTE111), LOCALID_ROUTE111_TY_1 },
+    { MAP_GROUP(MAP_ROUTE111), MAP_NUM(MAP_ROUTE111), LOCALID_ROUTE111_GABBY_1 },
+    { MAP_GROUP(MAP_ROUTE111), MAP_NUM(MAP_ROUTE111), LOCALID_ROUTE111_GABBY_2 },
+    { MAP_GROUP(MAP_ROUTE111), MAP_NUM(MAP_ROUTE111), LOCALID_ROUTE111_TY_2 },
+    { MAP_GROUP(MAP_ROUTE111), MAP_NUM(MAP_ROUTE111), LOCALID_ROUTE111_GABBY_3 },
+    { MAP_GROUP(MAP_ROUTE111), MAP_NUM(MAP_ROUTE111), LOCALID_ROUTE111_TY_3 },
+    { MAP_GROUP(MAP_ROUTE116), MAP_NUM(MAP_ROUTE116), LOCALID_ROUTE116_WANDAS_BF },
+    { MAP_GROUP(MAP_ROUTE117), MAP_NUM(MAP_ROUTE117), LOCALID_DAYCARE_MAN },
+    { MAP_GROUP(MAP_ROUTE118), MAP_NUM(MAP_ROUTE118), LOCALID_ROUTE118_GABBY_1 },
+    { MAP_GROUP(MAP_ROUTE118), MAP_NUM(MAP_ROUTE118), LOCALID_ROUTE118_TY_1 },
+    { MAP_GROUP(MAP_ROUTE118), MAP_NUM(MAP_ROUTE118), LOCALID_ROUTE118_GABBY_2 },
+    { MAP_GROUP(MAP_ROUTE118), MAP_NUM(MAP_ROUTE118), LOCALID_ROUTE118_TY_2 },
+    { MAP_GROUP(MAP_ROUTE118), MAP_NUM(MAP_ROUTE118), LOCALID_ROUTE118_GABBY_3 },
+    { MAP_GROUP(MAP_ROUTE118), MAP_NUM(MAP_ROUTE118), LOCALID_ROUTE118_TY_3 },
+    { MAP_GROUP(MAP_ROUTE120), MAP_NUM(MAP_ROUTE120), LOCALID_ROUTE120_TY_1 },
+    { MAP_GROUP(MAP_ROUTE120), MAP_NUM(MAP_ROUTE120), LOCALID_ROUTE120_GABBY_1 },
+    { MAP_GROUP(MAP_ROUTE120), MAP_NUM(MAP_ROUTE120), LOCALID_ROUTE120_GABBY_2 },
+    { MAP_GROUP(MAP_ROUTE120), MAP_NUM(MAP_ROUTE120), LOCALID_ROUTE120_TY_2 },
+    { MAP_GROUP(MAP_RUSTBORO_CITY), MAP_NUM(MAP_RUSTBORO_CITY), LOCALID_RUSTBORO_SCIENTIST },
+    { MAP_GROUP(MAP_SAFARI_ZONE_SOUTH), MAP_NUM(MAP_SAFARI_ZONE_SOUTH), LOCALID_SAFARI_EXIT_ATTENDANT },
+    { MAP_GROUP(MAP_SLATEPORT_CITY), MAP_NUM(MAP_SLATEPORT_CITY), LOCALID_SLATEPORT_FAT_MAN },
+    { MAP_GROUP(MAP_SLATEPORT_CITY), MAP_NUM(MAP_SLATEPORT_CITY), LOCALID_SLATEPORT_MAN_1 },
+    { MAP_GROUP(MAP_SLATEPORT_CITY), MAP_NUM(MAP_SLATEPORT_CITY), LOCALID_SLATEPORT_RICH_BOY },
+    { MAP_GROUP(MAP_SLATEPORT_CITY), MAP_NUM(MAP_SLATEPORT_CITY), LOCALID_SLATEPORT_COOK },
+    { MAP_GROUP(MAP_SLATEPORT_CITY), MAP_NUM(MAP_SLATEPORT_CITY), LOCALID_SLATEPORT_OLD_WOMAN },
+    { MAP_GROUP(MAP_SLATEPORT_CITY), MAP_NUM(MAP_SLATEPORT_CITY), LOCALID_SLATEPORT_GIRL },
+    { MAP_GROUP(MAP_SLATEPORT_CITY), MAP_NUM(MAP_SLATEPORT_CITY), LOCALID_SLATEPORT_CAPT_STERN },
+    { MAP_GROUP(MAP_SLATEPORT_CITY), MAP_NUM(MAP_SLATEPORT_CITY), LOCALID_SLATEPORT_SCOTT },
+};
+
+static bool8 ShouldSkipNeighborPreSpawn(u8 mapGroup, u8 mapNum, const struct ObjectEventTemplate *srcTemp)
+{
+    if (srcTemp->graphicsId >= OBJ_EVENT_GFX_VAR_0)
+        return TRUE;
+    if (srcTemp->flagId >= FLAG_TEMP_1 && srcTemp->flagId <= TEMP_FLAGS_END)
+        return TRUE;
+
+    for (u32 i = 0; i < ARRAY_COUNT(sNeighborTransitionSkip); i++)
+    {
+        if (sNeighborTransitionSkip[i].mapGroup == mapGroup
+         && sNeighborTransitionSkip[i].mapNum == mapNum
+         && sNeighborTransitionSkip[i].localId == srcTemp->localId)
+            return TRUE;
+    }
+    return FALSE;
+}
+
+static void ReconcileTransitionObjectEvents(void)
+{
+    const u8 mapNum = gSaveBlock1Ptr->location.mapNum;
+    const u8 mapGroup = gSaveBlock1Ptr->location.mapGroup;
+    u8 objectCount;
+    const struct ObjectEventTemplate *romTemplates;
+    u8 romCount;
+
+    if (gMapHeader.events == NULL)
+        return;
+
+    objectCount = GetSpawnableObjectEventCount();
+    if (objectCount > OBJECT_EVENT_TEMPLATES_COUNT)
+        objectCount = OBJECT_EVENT_TEMPLATES_COUNT;
+    romTemplates = gMapHeader.events->objectEvents;
+    romCount = gMapHeader.events->objectEventCount;
+
+    for (u8 i = 0; i < OBJECT_EVENTS_COUNT; i++)
+    {
+        struct ObjectEvent *const obj = &gObjectEvents[i];
+        u8 idx = OBJECT_EVENT_TEMPLATES_COUNT;
+
+        if (!obj->active || obj->isPlayer || IsLinkPlayerObjectEvent(i)
+         || obj->localId == LOCALID_NONE || obj->localId > OBJECT_EVENT_TEMPLATES_COUNT
+         || FollowerMon_IsFollower(obj))
+            continue;
+        if (obj->mapNum != mapNum || obj->mapGroup != mapGroup)
+            continue;
+
+        for (u8 t = 0; t < objectCount; t++)
+        {
+            if (gSaveBlock1Ptr->objectEventTemplates[t].localId == obj->localId)
+            {
+                idx = t;
+                break;
+            }
+        }
+        if (idx == OBJECT_EVENT_TEMPLATES_COUNT)
+        {
+            RemoveObjectEvent(obj);
+            continue;
+        }
+
+        const struct ObjectEventTemplate *const tmpl = &gSaveBlock1Ptr->objectEventTemplates[idx];
+        const struct ObjectEventTemplate *const rom = (romTemplates != NULL && idx < romCount) ? &romTemplates[idx] : NULL;
+        const bool8 templateMutated = (rom != NULL)
+            && (tmpl->x != rom->x || tmpl->y != rom->y || tmpl->movementType != rom->movementType);
+        const bool8 dynamicOrTemp = (tmpl->graphicsId >= OBJ_EVENT_GFX_VAR_0)
+            || (tmpl->flagId >= FLAG_TEMP_1 && tmpl->flagId <= TEMP_FLAGS_END);
+
+        if (FlagGet(tmpl->flagId) || templateMutated || dynamicOrTemp)
+            RemoveObjectEvent(obj);
+    }
+}
+
 void TrySpawnObjectEvents(s16 cameraX, s16 cameraY)
 {
     u8 i, j, objectCount, waiting = 0;
@@ -1801,7 +1938,7 @@ void TrySpawnObjectEvents(s16 cameraX, s16 cameraY)
         TrySpawnObjectEventTemplate(&gSaveBlock1Ptr->objectEventTemplates[order[i]], mapNum, mapGroup, cameraX, cameraY);
     }
 
-    if (gMapHeader.connections != NULL)
+    if (gMapHeader.connections != NULL && Platform_GetSetting(PLATFORM_SETTING_VOXEL_3D) != 0)
     {
         for (int c = 0; c < gMapHeader.connections->count; c++)
         {
@@ -1842,6 +1979,8 @@ void TrySpawnObjectEvents(s16 cameraX, s16 cameraY)
                 s16 npcX = (s16)(srcTemp->x + connOffX + MAP_OFFSET);
                 s16 npcY = (s16)(srcTemp->y + connOffY + MAP_OFFSET);
 
+                if (ShouldSkipNeighborPreSpawn(conn->mapGroup, conn->mapNum, srcTemp))
+                    continue;
                 if (!IsInObjectEventWindow(npcX, npcY, left, right, top, bottom) || FlagGet(srcTemp->flagId)
                  || GetObjectEventIdByLocalIdAndMap(srcTemp->localId, conn->mapNum, conn->mapGroup) != OBJECT_EVENTS_COUNT)
                     continue;
@@ -2395,7 +2534,11 @@ static bool8 ObjectEventDoesElevationMatch(struct ObjectEvent *objectEvent, u8 e
 
 void UpdateObjectEventsForCameraUpdate(s16 x, s16 y)
 {
+    const bool8 mapTransition = gCamera.active;
+
     UpdateObjectEventCoordsForCameraUpdate();
+    if (mapTransition)
+        ReconcileTransitionObjectEvents();
     RemoveObjectEventsOutsideView();
     TrySpawnObjectEvents(x, y);
 }
