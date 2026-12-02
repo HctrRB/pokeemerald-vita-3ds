@@ -135,7 +135,10 @@ EWRAM_DATA u16 gBattle_WIN0H = 0;
 EWRAM_DATA u16 gBattle_WIN0V = 0;
 EWRAM_DATA u16 gBattle_WIN1H = 0;
 EWRAM_DATA u16 gBattle_WIN1V = 0;
-EWRAM_DATA u8 gDisplayedStringBattle[300] = {0};
+// Sized above vanilla 300B: Juan's defeat text (359B EN / 347B ES) relied on GBA .ewram
+// declaration order to overflow into sFlickerArray, whereas GNU ld places
+// gBattleControllerExecFlags immediately after gDisplayedStringBattle in .bss.
+EWRAM_DATA u8 gDisplayedStringBattle[BATTLE_DISPLAYED_STRING_SIZE] = {0};
 EWRAM_DATA u8 gBattleTextBuff1[TEXT_BUFF_ARRAY_COUNT] = {0};
 EWRAM_DATA u8 gBattleTextBuff2[TEXT_BUFF_ARRAY_COUNT] = {0};
 EWRAM_DATA u8 gBattleTextBuff3[TEXT_BUFF_ARRAY_COUNT] = {0};
