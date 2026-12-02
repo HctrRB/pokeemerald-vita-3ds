@@ -4,7 +4,7 @@
 > **Build your own VPK directly in the browser — no toolchain or setup required:**
 > **[Launch the Web VPK Builder → https://hctrrb.github.io/pokeemerald-vita-3ds/](https://hctrrb.github.io/pokeemerald-vita-3ds/)**
 >
-> Supports **English (`BPEE`)** and **Spanish (`BPES`)** dumps of **your own Pokémon Emerald cartridge**. Everything runs **100% locally in your browser** (WebAssembly) — your ROM never leaves your device.
+> Supports **English (`BPEE`), Spanish (`BPES`), French (`BPEF`) and Italian (`BPEI`)** dumps of **your own Pokémon Emerald cartridge**. Choose **Brazilian Portuguese** after loading an English `BPEE` dump. Everything runs **100% locally in your browser** (WebAssembly) — your ROM never leaves your device.
 
 Unofficial native PS Vita port of Pokémon Emerald, built from the
 [pret/pokeemerald](https://github.com/pret/pokeemerald) decompilation. It is not an emulator:
@@ -222,7 +222,8 @@ Build directly in your browser at **[hctrrb.github.io/pokeemerald-vita-3ds](http
 — no VitaSDK, vitaGL, MSYS2 or Python installation required:
 
 1. Open the [Web VPK Builder](https://hctrrb.github.io/pokeemerald-vita-3ds/) and select your clean
-   Pokémon Emerald `.gba` dump (English `BPEE` or Spanish `BPES`, 16 MB). The ROM stays 100% local
+   16 MiB Pokémon Emerald `.gba` dump. Use `BPEE` for English or Brazilian Portuguese, `BPES`
+   for Spanish, `BPEF` for French or `BPEI` for Italian. The ROM stays 100% local
    in your browser and is never uploaded.
 2. Click **Build VPK**. Pyodide (Python in WebAssembly) reconstructs `emeraldvita.pak`, voxel
    world assets, native UI sprites and optional HGSS followers from your ROM and packages

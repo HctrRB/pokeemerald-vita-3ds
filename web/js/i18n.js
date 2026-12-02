@@ -27,7 +27,7 @@ export const DICTIONARY = Object.freeze({
     hero_badge_clean: "100% LOCAL · NO ROM UPLOADS",
     hero_title: "Return to Hoenn in Living 3D",
     hero_lead:
-      "Explore Pokémon Emerald's tropical region like never before: sunlit 3D voxel cities, rain-swept routes, roaming wild Pokémon, 3D battles, and your partner walking right behind you. Package your own English (BPEE), Spanish (BPES), French (BPEF, Beta) or Italian (BPEI, Beta) cartridge into a PS Vita VPK right in your browser.",
+      "Explore Pokémon Emerald's tropical region like never before: sunlit 3D voxel cities, rain-swept routes, roaming wild Pokémon, 3D battles, and your partner walking right behind you. Build a PS Vita VPK in your browser in English, Spanish, French, Italian or Brazilian Portuguese. Select Brazilian Portuguese after loading a clean English BPEE dump.",
     hero_cta_build: "Build Your VPK Now",
     hero_cta_features: "Explore Hoenn",
     hero_step_1: "Drop your clean .gba / .zip",
@@ -56,13 +56,13 @@ export const DICTIONARY = Object.freeze({
     release_btn: "View Release ↗",
 
     drop_title: "Drop your Pokémon Emerald .gba or .zip here",
-    drop_sub: "Or click to browse · Clean 16 MB BPEE (USA/Europe) / BPES (Spain) / BPEF / BPEI (Beta)",
+    drop_sub: "Or click to browse · Clean 16 MB BPEE (USA/Europe) / BPES (Spain) / BPEF / BPEI",
     build_locale: "Game language",
     rom_lang_pt_br: "Builds Brazilian Portuguese VPK",
     rom_lang_en: "Builds English VPK",
     rom_lang_es: "Builds Spanish VPK",
-    rom_lang_fr: "Builds French VPK (Beta)",
-    rom_lang_it: "Builds Italian VPK (Beta)",
+    rom_lang_fr: "Builds French VPK",
+    rom_lang_it: "Builds Italian VPK",
 
     opt_followers_title: "Include HeartGold/SoulSilver Follower Pokémon (followers.pak)",
     opt_followers_sub:
@@ -86,10 +86,10 @@ export const DICTIONARY = Object.freeze({
     stat_followers_skipped: "Not included",
 
     side_roms_title: "Supported Cartridges",
-    side_rom_en_label: "USA / Europe (English)",
+    side_rom_en_label: "USA / Europe (English or Brazilian Portuguese)",
     side_rom_es_label: "Spain (Español)",
-    side_rom_fr_label: "France (French, Beta)",
-    side_rom_it_label: "Italy (Italian, Beta)",
+    side_rom_fr_label: "France (French)",
+    side_rom_it_label: "Italy (Italian)",
     side_flow_title: "Local Packaging Pipeline",
     side_flow_1: "Verifies cartridge header & clean SHA-1 in your browser.",
     side_flow_2: "Extracts assets & rebuilds 3D scenery and UI inside Pyodide WASM.",
@@ -209,7 +209,7 @@ export const DICTIONARY = Object.freeze({
     hero_badge_clean: "100% EN LOCAL · CERO SUBIDAS",
     hero_title: "Vuelve a Hoenn en un Mundo 3D Vivo",
     hero_lead:
-      "Recorre la región tropical de Hoenn como nunca antes: ciudades voxel en 3D bañadas por el sol, rutas bajo la lluvia, Pokémon salvajes libres por el campo, combates en 3D y tu compañero caminando detrás de ti. Empaqueta tu propio cartucho de Pokémon Esmeralda (BPES, BPEE, BPEF o BPEI) en un VPK desde el navegador.",
+      "Recorre la región tropical de Hoenn como nunca antes: ciudades voxel en 3D bañadas por el sol, rutas bajo la lluvia, Pokémon salvajes libres por el campo, combates en 3D y tu compañero caminando detrás de ti. Genera un VPK para PS Vita en inglés, español, francés, italiano o portugués de Brasil. Para jugar en portugués de Brasil, carga un volcado inglés BPEE y selecciona el idioma.",
     hero_cta_build: "Generar tu VPK Ahora",
     hero_cta_features: "Explorar Hoenn",
     hero_step_1: "Arrastra tu .gba / .zip limpio",
@@ -238,13 +238,13 @@ export const DICTIONARY = Object.freeze({
     release_btn: "Ver Release ↗",
 
     drop_title: "Arrastra aquí tu ROM .gba o .zip de Pokémon Esmeralda",
-    drop_sub: "O haz clic para elegir archivo · Volcado limpio de 16 MB BPES (España) / BPEE (EE. UU./Europa) / BPEF / BPEI (Beta)",
+    drop_sub: "O haz clic para elegir archivo · Volcado limpio de 16 MB BPES (España) / BPEE (EE. UU./Europa) / BPEF / BPEI",
     build_locale: "Idioma del juego",
     rom_lang_pt_br: "Genera VPK en portugués de Brasil",
     rom_lang_en: "Genera VPK en Inglés",
     rom_lang_es: "Genera VPK en Español",
-    rom_lang_fr: "Genera VPK en francés (Beta)",
-    rom_lang_it: "Genera VPK en italiano (Beta)",
+    rom_lang_fr: "Genera VPK en francés",
+    rom_lang_it: "Genera VPK en italiano",
 
     opt_followers_title: "Incluir acompañantes Pokémon de HeartGold/SoulSilver (followers.pak)",
     opt_followers_sub:
@@ -268,10 +268,10 @@ export const DICTIONARY = Object.freeze({
     stat_followers_skipped: "No incluidos",
 
     side_roms_title: "Cartuchos Soportados",
-    side_rom_en_label: "EE. UU. / Europa (Inglés)",
+    side_rom_en_label: "EE. UU. / Europa (inglés o portugués de Brasil)",
     side_rom_es_label: "España (Español)",
-    side_rom_fr_label: "Francia (francés, Beta)",
-    side_rom_it_label: "Italia (italiano, Beta)",
+    side_rom_fr_label: "Francia (francés)",
+    side_rom_it_label: "Italia (italiano)",
     side_flow_title: "Cómo Funciona en Local",
     side_flow_1: "Verifica la cabecera y el SHA-1 limpio dentro del navegador.",
     side_flow_2: "Extrae recursos y reconstruye mundo 3D e interfaz en Pyodide WASM.",

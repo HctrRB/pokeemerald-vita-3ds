@@ -1,18 +1,16 @@
 # Build your own VPK
 
 Type: guide · Audience: players · Status: current
-Verified against: `72713b86` · En español: [BUILD_YOUR_OWN.es.md](BUILD_YOUR_OWN.es.md)
+Verified against: `v0.6.2` · En español: [BUILD_YOUR_OWN.es.md](BUILD_YOUR_OWN.es.md)
 
 > **Work in progress, in active testing.** Please report the bugs you find (see the end of this guide).
 
 This repository does not contain the game's graphics, sounds or binary data, and it does not
 distribute builds. You make your own VPK from your own copy of the game:
 
-1. You need a dump of **your Pokémon Emerald cartridge** (`.gba`, any language). The script reads
-   it to check that it is Pokémon Emerald. If your cartridge is the Spanish one, the game is built
-   in Spanish: its text and the graphics with text are copied from your dump into the build folder
-   on your PC (`build-vita-es/`), never into the repository, and nothing is uploaded. Other
-   languages build in English for now.
+1. Use a clean 16 MiB dump of **your Pokémon Emerald cartridge**. The browser builder
+   supports English (`BPEE`), Spanish (`BPES`), French (`BPEF`) and Italian (`BPEI`).
+   For Brazilian Portuguese, load a clean English `BPEE` dump and select the translated build.
 2. The script then downloads the game files of the
    [pret/pokeemerald](https://github.com/pret/pokeemerald) decompilation (through
    [pokeemerald-multiplatform](https://github.com/gradenGnostic/pokeemerald-multiplatform), the
@@ -30,7 +28,8 @@ You can build your VPK directly in any modern browser (PC or mobile) at
 toolchain installation (no VitaSDK, vitaGL, MSYS2 or Python needed):
 
 1. Open the [Web VPK Builder](https://hctrrb.github.io/pokeemerald-vita-3ds/) and select your clean
-   16 MB Pokémon Emerald `.gba` dump (English `BPEE` or Spanish `BPES`). Your ROM is processed
+   16 MiB Pokémon Emerald `.gba` dump. With `BPEE`, choose English or Brazilian Portuguese.
+   The other supported cartridges select their own language. Your ROM is processed
    100% locally in your browser via WebAssembly and is never uploaded.
 2. Click **Build VPK**. The builder validates the hosted clean `EmeraldVita-WebPayload.zip`,
    reconstructs the game data, 3D voxel assets, native UI sprites and optional HGSS followers from
@@ -92,6 +91,10 @@ skipped, so you can run the script again after a failure.
 **Updating:** `git pull` (or download the ZIP again over the same folder) and run
 `build_all.bat` again. The ROM is only asked for the first time: when a new version needs other
 game files, the script downloads them by itself.
+
+For a localized command-line build, add `-Locale es`, `-Locale fr`, `-Locale it`, or
+`-Locale pt_br` to the PowerShell command and pass the matching ROM with `-Rom`.
+Brazilian Portuguese uses an English `BPEE` dump.
 
 ## 3. Install
 

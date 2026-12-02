@@ -125,8 +125,8 @@ full-colour art (needs `mingw-w64-x86_64-imagemagick`).
 
 ## Packaging the Web Builder payload
 
-After building both English (`build-vita/`) and Spanish (`build-vita-es/`) VPKs, generate the clean
-`dist/` payload and verify zero ROM byte leaks and native VPK parity (architecture details in
+After building the English and localized VPKs, generate the clean
+`dist/` payload and verify the strict ROM audit and native VPK parity (architecture details in
 [WEB_BUILDER.md](../reference/WEB_BUILDER.md)):
 
 ```powershell
@@ -135,12 +135,12 @@ python tools/vita_pak/gen_recipe.py --build-dir build-vita --rom "<en.gba>" --ou
 python tools/vita_pak/voxel_precompile.py --recipe build-vita/emeraldvita.recipe --rom "<en.gba>"
 python tools/vita_pak/gen_recipe.py --build-dir build-vita-es --rom "<es.gba>" --out build-vita-es/emeraldvita.recipe
 python tools/vita_pak/voxel_precompile.py --recipe build-vita-es/emeraldvita.recipe --rom "<es.gba>" --voxel-dir build-vita-es/voxel
+# Repeat for FR and IT using their own ROMs and matching symbol files (`--symbols`).
+# For PT-BR use the English ROM and `gen_recipe.py --translation tools/locales/pt_br`.
 
 # 2. Package EmeraldVita-WebPayload.zip + web-manifest.json and run strict ROM-leak audit
-python tools/vita_pak/build_web_payload.py --en-build build-vita --es-build build-vita-es --out-dir dist
-# Add --fr-build build-vita-fr and --it-build build-vita-it for audited Beta recipes.
-# Include their matching ROMs as additional --rom arguments in the audit.
-python tools/vita_pak/release_audit.py --zip dist/EmeraldVita-WebPayload.zip --web-payload --rom "<en.gba>" --rom "<es.gba>" --strict
+python tools/vita_pak/build_web_payload.py --fr-build build-vita-fr --it-build build-vita-it --pt-br-build build-vita-pt_br --out-dir dist
+python tools/vita_pak/release_audit.py --zip dist/EmeraldVita-WebPayload.zip --web-payload --rom "<en.gba>" --rom "<es.gba>" --rom "<fr.gba>" --rom "<it.gba>" --pt-br-stage build-vita-pt_br/stage --strict
 
 # 3. Run unit, web contract and EN/ES native parity tests, or preview locally
 python -m unittest discover -s builder/tests -v

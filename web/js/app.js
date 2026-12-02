@@ -3,8 +3,8 @@
  * and browser-based VPK generator.
  */
 
-import { applyLanguage, detectInitialLang, t } from "./i18n.js?v=20261202-i18n";
-import { inspectRomFile, readPayloadManifest } from "./rom-check.js?v=20261202-i18n";
+import { applyLanguage, detectInitialLang, t } from "./i18n.js?v=v062";
+import { inspectRomFile, readPayloadManifest } from "./rom-check.js?v=v062";
 
 const DEFAULT_MANIFEST_URL = "./web-manifest.json";
 const DEFAULT_PAYLOAD_URL = "./EmeraldVita-WebPayload.zip";

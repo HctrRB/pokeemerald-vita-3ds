@@ -270,6 +270,9 @@ def stage(locale, rom_path, stage_dir):
         graphics[rel] = rom[offset:offset + size] + bytes(-size % 4)
         if rel.endswith(".lz"):
             graphics[rel[:-3]] = lz77_decompress(rom, offset)
+    if locale == "fr":
+        from french_naming_icons import naming_icons
+        graphics.update(naming_icons())
     # Made from the staged scripts after the text is in place (tools/ui2/gen_town_signs.py)
     town_signs = "src/platform/ui/ui_town_signs.h"
     owned = texts | set(graphics) | {town_signs}

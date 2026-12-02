@@ -72,9 +72,9 @@ when preparing a build for the web payload.
    `EmeraldVita-WebPayload.zip`, and writes `web-manifest.json` (`webmanifest.py`). Only add variants
    that pass the recipe limits and release audit. The build tool accepts `--fr-build`, `--it-build`
    and `--pt-br-build` for explicitly supplied build directories.
-4. **`release_audit.py`:** scans `EmeraldVita-WebPayload.zip` against clean EN and ES ROMs with
+4. **`release_audit.py`:** scans `EmeraldVita-WebPayload.zip` against clean EN, ES, FR and IT ROMs with
    exact sliding-window matching (`--web-payload --strict`), verifying manifest hashes, clean
-   atlases, zero non-ROM texels and zero leaked ROM runs.
+   atlases, zero non-ROM texels and ROM match limits.
 
 For PT-BR, generate the recipe with `gen_recipe.py --translation tools/locales/pt_br` and the
 English dump. The generator reconstructs the staged files, attributes matches to the community
@@ -87,14 +87,14 @@ mixed match still count toward the normal audit limit.
 ## 3. Browser VPK builder (`web/` and `builder/`)
 
 The static site in `web/` runs entirely in the browser. Clean French (`BPEF`) and Italian (`BPEI`)
-dumps select their Beta variants when the payload provides them. The language selector for an
+dumps select their own variants. The language selector for an
 English dump offers Brazilian Portuguese when that variant is present for the same SHA-1.
 
 | File | Role |
 |---|---|
 | `web/index.html`, `web/css/app.css`, `web/css/design-system.css` | Bilingual (`EN` / `ES`) responsive landing page, header `.port-switch` selector linking `Emerald` (`https://hctrrb.github.io/pokeemerald-vita-3ds/`) and `FireRed` (`https://hctrrb.github.io/pokefirered-vita/`), OLED mode showcase, feature overview, 11-capture gallery and VPK builder card (including the top release version panel linking to GitHub Releases) |
 | `web/js/i18n.js` | English and Spanish UI strings kept in strict key parity (`builder/tests/test_web.py`), plus optional `?lang=` query parameter override for cross-port navigation |
-| `web/js/rom-check.js` | Client-side ROM validation (size, header code, SHA-1 for `BPEE` / `BPES`) |
+| `web/js/rom-check.js` | Client-side ROM validation (size, header code, SHA-1 for `BPEE`, `BPES`, `BPEF` and `BPEI`) |
 | `web/js/app.js` | Updates cross-port header links with `?lang=` (`refreshPortLinks`), fetches `./web-manifest.json` and `./EmeraldVita-WebPayload.zip` (with manual ZIP fallback), syncs the builder card's current version badge and GitHub Release link from `web-manifest.json` (falling back to the GitHub latest-release API if unavailable), drives worker progress and triggers VPK download |
 | `web/js/builder-worker.js` | Dedicated Web Worker: loads Pyodide + `lzma`, verifies every payload entry against `web-manifest.json`, prefetches pinned HGSS follower sprites over HTTPS with SHA-256 checks, and runs `pokeemerald_vita_builder.web.run_web_build` |
 | `builder/pokeemerald_vita_builder/` | Pure-Python builder (`web.py`, `build.py`, `recipe.py`, `precompiled.py`, `pak.py`, `ui_atlas.py`, `vtree.py`, `followers.py`, `webmanifest.py`) |
