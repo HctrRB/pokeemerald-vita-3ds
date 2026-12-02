@@ -1,0 +1,112 @@
+Adapted from Emerald 3DS (CC BY-NC-SA 4.0, NOTICE.md).
+
+--- a/src/item.c
++++ b/src/item.c
+@@ -109,9 +109,9 @@
+     else
+         berryString = gText_Berries;
+ 
+-    txtPtr = StringCopy(dst, berryName);
++    txtPtr = StringCopy(dst, berryString);
+     *txtPtr = CHAR_SPACE;
+-    StringCopy(txtPtr + 1, berryString);
++    StringCopy(txtPtr + 1, berryName);
+ }
+ 
+ bool8 IsBagPocketNonEmpty(u8 pocket)
+--- a/src/battle_message.c
++++ b/src/battle_message.c
+@@ -1325,7 +1325,7 @@
+ 
+ // For displaying names of invalid moves.
+ // This is large enough that the text for TYPE_ELECTRIC will exceed TEXT_BUFF_ARRAY_COUNT.
+-static const u8 sATypeMove_Table[NUMBER_OF_MON_TYPES][17] =
++static const u8 sATypeMove_Table[NUMBER_OF_MON_TYPES][22] =
+ {
+     [TYPE_NORMAL]   = _("a NORMAL move"),
+     [TYPE_FIGHTING] = _("a FIGHTING move"),
+--- a/src/naming_screen.c
++++ b/src/naming_screen.c
+@@ -47,7 +47,7 @@
+ };
+ 
+ #define KBROW_COUNT 4
+-#define KBCOL_COUNT 8
++#define KBCOL_COUNT 9
+ 
+ enum {
+     GFXTAG_BACK_BUTTON,
+--- a/src/pokedex.c
++++ b/src/pokedex.c
+@@ -4157,13 +4157,13 @@
+     PrintInfoScreenText(gText_WTWeight, 0x60, 0x49);
+     if (owned)
+     {
+-        PrintMonHeight(gPokedexEntries[num].height, 0x81, 0x39);
+-        PrintMonWeight(gPokedexEntries[num].weight, 0x81, 0x49);
++        PrintMonHeight(gPokedexEntries[num].height, 0x90, 0x39);
++        PrintMonWeight(gPokedexEntries[num].weight, 0x90, 0x49);
+     }
+     else
+     {
+-        PrintInfoScreenText(gText_UnkHeight, 0x81, 0x39);
+-        PrintInfoScreenText(gText_UnkWeight, 0x81, 0x49);
++        PrintInfoScreenText(gText_UnkHeight, 0x90, 0x39);
++        PrintInfoScreenText(gText_UnkWeight, 0x90, 0x49);
+     }
+     if (owned)
+         description = gPokedexEntries[num].description;
+
+diff --git a/src/pokedex.c b/src/pokedex.c
+--- a/src/pokedex.c
++++ b/src/pokedex.c
+@@ -4247,6 +4247,17 @@
+ 
+ static void PrintMonHeight(u16 height, u8 left, u8 top)
+ {
++#if GAME_LANGUAGE == LANGUAGE_FRENCH
++    u8 buffer[16];
++    u8 *end = ConvertIntToDecimalStringN(buffer, height / 10, STR_CONV_MODE_LEFT_ALIGN, 4);
++
++    *end++ = CHAR_COMMA;
++    *end++ = CHAR_0 + height % 10;
++    *end++ = CHAR_SPACE;
++    *end++ = CHAR_m;
++    *end = EOS;
++    PrintInfoScreenText(buffer, left, top);
++#else
+     u8 buffer[16];
+     u32 inches, feet;
+     u8 i = 0;
+@@ -4276,10 +4287,23 @@
+     buffer[i++] = CHAR_DBL_QUOTE_RIGHT;
+     buffer[i++] = EOS;
+     PrintInfoScreenText(buffer, left, top);
++#endif
+ }
+ 
+ static void PrintMonWeight(u16 weight, u8 left, u8 top)
+ {
++#if GAME_LANGUAGE == LANGUAGE_FRENCH
++    u8 buffer[16];
++    u8 *end = ConvertIntToDecimalStringN(buffer, weight / 10, STR_CONV_MODE_LEFT_ALIGN, 4);
++
++    *end++ = CHAR_COMMA;
++    *end++ = CHAR_0 + weight % 10;
++    *end++ = CHAR_SPACE;
++    *end++ = CHAR_k;
++    *end++ = CHAR_g;
++    *end = EOS;
++    PrintInfoScreenText(buffer, left, top);
++#else
+     u8 buffer[16];
+     bool8 output;
+     u8 i;
+@@ -4334,6 +4358,7 @@
+     buffer[i++] = CHAR_PERIOD;
+     buffer[i++] = EOS;
+     PrintInfoScreenText(buffer, left, top);
++#endif
+ }
+ 
+ const u8 *GetPokedexCategoryName(u16 dexNum) // unused
