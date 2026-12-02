@@ -1,7 +1,7 @@
 # Web VPK Builder and externalized game data
 
 Type: reference · Audience: developers · Status: current
-Verified against: `72713b86`
+Verified against: `24eeefaa`
 
 How the port separates copyrighted game data from `eboot.bin` (`PORT_EXTERNAL_ASSETS`) so players
 can build their own English (`BPEE`) or Spanish (`BPES`) `pokeemerald.vpk` directly in a browser
@@ -79,10 +79,10 @@ The static site in `web/` runs completely client-side with zero backend:
 
 | File | Role |
 |---|---|
-| `web/index.html`, `web/css/app.css`, `web/css/design-system.css` | Bilingual (`EN` / `ES`) responsive landing page, OLED mode showcase, feature overview, 11-capture gallery and VPK builder UI |
+| `web/index.html`, `web/css/app.css`, `web/css/design-system.css` | Bilingual (`EN` / `ES`) responsive landing page, OLED mode showcase, feature overview, 11-capture gallery and VPK builder card (including the top release version panel linking to GitHub Releases) |
 | `web/js/i18n.js` | English and Spanish UI strings kept in strict key parity (`builder/tests/test_web.py`) |
 | `web/js/rom-check.js` | Client-side ROM validation (size, header code, SHA-1 for `BPEE` / `BPES`) |
-| `web/js/app.js` | Fetches `./web-manifest.json` and `./EmeraldVita-WebPayload.zip` (with manual ZIP fallback), drives worker progress and triggers VPK download |
+| `web/js/app.js` | Fetches `./web-manifest.json` and `./EmeraldVita-WebPayload.zip` (with manual ZIP fallback), syncs the builder card's current version badge and GitHub Release link from `web-manifest.json` (falling back to the GitHub latest-release API if unavailable), drives worker progress and triggers VPK download |
 | `web/js/builder-worker.js` | Dedicated Web Worker: loads Pyodide + `lzma`, verifies every payload entry against `web-manifest.json`, prefetches pinned HGSS follower sprites over HTTPS with SHA-256 checks, and runs `pokeemerald_vita_builder.web.run_web_build` |
 | `builder/pokeemerald_vita_builder/` | Pure-Python builder (`web.py`, `build.py`, `recipe.py`, `precompiled.py`, `pak.py`, `ui_atlas.py`, `vtree.py`, `followers.py`, `webmanifest.py`) |
 | `tools/vita_pak/serve_web.py` | Local development server exposing `web/` alongside `dist/web-manifest.json` and `dist/EmeraldVita-WebPayload.zip` on one origin |

@@ -1,7 +1,7 @@
 # Architecture
 
 Type: reference · Audience: developers · Status: current
-Verified against: `72713b86`
+Verified against: `24eeefaa`
 
 How the port is put together and what happens in one frame. Thread rules are in
 [THREADS.md](THREADS.md), the GPU passes in [RENDERING.md](RENDERING.md).
@@ -46,7 +46,11 @@ to, so game-side code that keeps heap memory frees it in `SoftReset` first
 (`FollowerMon_ReleaseAll`). The ROM tables the game reads (`gBattleMoves`, `gItems`,
 `gSpeciesNames`, `gSpeciesInfo`) are their const definitions (`gBattleMoves_ROM` and the like)
 under the pret names, never copies in `gamebss`: at the end of the RW segment an out-of-range
-index would fault. The same
+index would fault. Similarly, `gDisplayedStringBattle` is sized to `BATTLE_DISPLAYED_STRING_SIZE`
+(`include/battle.h`, `src/battle_main.c`) so long trainer dialogue strings cannot overflow adjacent
+`gamebss` battle state, and `src/save.c` (`CopySaveSlotData`, `GetSaveValidStatus`,
+`GetSaveBlocksPointersBaseOffset`) validates `SECTOR_SIGNATURE` and `NUM_SECTORS_PER_SLOT` bounds
+before indexing `gRamSaveSectorLocations` on erased flash. The same
 split is what `tools/core_boundary` checks: Core 0 and Core 2 may not reach the game side's code
 or writable state except as [THREADS.md](THREADS.md) allows.
 

@@ -1,7 +1,7 @@
 # User interface
 
 Type: reference · Audience: developers · Status: current
-Verified against: `72713b86`
+Verified against: `24eeefaa`
 
 The port's menus, dialogue boxes, battle HUD and the scenes it replaces are the new UI
 (`src/platform/ui/`), drawn natively over the 3D world, with six menu themes (GBA by default). It is the only
@@ -178,11 +178,15 @@ START) runs the game's checks and ○ asks the facility's cancel question. Every
 party_menu.c (`PartyMenu_HalfParty*ForUi`, `gSelectedOrderFromParty`), so VAR_RESULT and the order
 are what the GBA screen leaves.
 
+### Field item actions from the bag (`ui_game_items.c`)
+
+`UiGame_UseFromBag` handles `ITEM_POWDER_JAR`, `ITEM_WHITE_FLUTE` and `ITEM_BLACK_FLUTE` directly inside the native bag with in-bag toasts, and pre-validates `ITEM_WAILMER_PAIL` (`CanUseWailmerPailOnField`) and fishing rods (`CanFishOnField`) before closing the UI so unusable field actions show feedback without dismissing the bag. When handing off to a GBA field item callback, `AfterClose_FieldFunc` locks field controls and NPCs (`LockPlayerFieldControls`, `FreezeObjectEvents`, `PlayerFreeze`, `StopPlayerAvatar`) before invoking the callback.
+
 ## Game features behind the UI
 
 | File | Role |
 |---|---|
-| `vita_extras.c/h` | QoL switches stored in `settings.txt`; `VitaExtras_GetFast(FAST_EXTRA_*)` is an O(1) cache read by game code |
+| `vita_extras.c/h` | QoL switches stored in `settings.txt`; `VitaExtras_Get` reads the raw option index for the Options screen while `VitaExtras_GetFast(FAST_EXTRA_*)` returns the O(1) runtime-mapped value (`FastValueOf`) read by game and renderer code |
 | `vita_daynight.c/h` | Accelerated clock (1×–1000×) and day/night light |
 | `vita_encounters.c/h` | Time-of-day wild encounter tables for 20 routes |
 | `vita_nuzlocke.c` | Nuzlocke rules and tracking |

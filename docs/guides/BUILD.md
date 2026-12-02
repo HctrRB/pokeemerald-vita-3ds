@@ -1,7 +1,7 @@
 # Building
 
 Type: guide · Audience: developers · Status: current
-Verified against: `72713b86`
+Verified against: `24eeefaa`
 
 `build_all.ps1` (Windows) or `./build_all.sh` (in MSYS2) installs everything below and runs every
 step; users should follow [BUILD_YOUR_OWN.md](BUILD_YOUR_OWN.md). This page is the detail behind
@@ -116,7 +116,7 @@ another checkout path; for a clean rebuild delete `build-vita/`.
    `assets/ui2/` → `ui2/`, and `assets/followers/{mon,text}/*.bin` packed by
    `tools/pack_followers.py` into `followers/followers.pak` (PKF1 container).
 12. Optional web payload packaging (`tools/vita_pak/`): `gen_recipe.py` and `voxel_precompile.py` build `emeraldvita.recipe` for English (`BPEE`) and Spanish (`BPES`) builds, `build_web_payload.py` writes `EmeraldVita-WebPayload.zip` and `web-manifest.json` (executed in Python or Pyodide by `builder/pokeemerald_vita_builder/`), and `release_audit.py` checks the archive against clean ROM dumps.
-13. Browser VPK builder (`web/`, `.github/workflows/pages.yml`): responsive bilingual (`EN | ES`) landing page (`web/index.html`, `web/js/i18n.js`, `web/js/app.js`) with an interactive `960×544` OLED mode showcase, six feature cards, 11-capture gallery/lightbox (`web/assets/web/captures/`), and Pyodide Web Worker (`web/js/builder-worker.js`) running `pokeemerald_vita_builder.web.run_web_build` client-side; `tools/vita_pak/serve_web.py` serves `web/` locally alongside `dist/`, and `builder/tests/test_web.py` validates frontend i18n/design contracts and EN/ES VPK parity.
+13. Browser VPK builder (`web/`, `.github/workflows/pages.yml`): responsive bilingual (`EN | ES`) landing page (`web/index.html`, `web/js/i18n.js`, `web/js/app.js`) with an interactive `960×544` OLED mode showcase, six feature cards, 11-capture gallery/lightbox (`web/assets/web/captures/`), a synced GitHub Release version panel in the builder card, and a Pyodide Web Worker (`web/js/builder-worker.js`) running `pokeemerald_vita_builder.web.run_web_build` client-side; `tools/vita_pak/serve_web.py` serves `web/` locally alongside `dist/`, and `builder/tests/test_web.py` validates frontend i18n/design contracts and EN/ES VPK parity.
 
 Title ID `PKEM00001`. LiveArea PNGs must be 8-bit indexed; `vita/make_livearea.sh` converts
 full-colour art (needs `mingw-w64-x86_64-imagemagick`).
