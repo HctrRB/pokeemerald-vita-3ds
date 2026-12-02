@@ -1,0 +1,70 @@
+Adapted from Emerald 3DS (CC BY-NC-SA 4.0, NOTICE.md).
+
+--- a/include/constants/global.h
++++ b/include/constants/global.h
+@@ -107,7 +107,7 @@
+ #define WONDER_NEWS_TEXT_LENGTH 40
+ #define WONDER_CARD_BODY_TEXT_LINES 4
+ #define WONDER_NEWS_BODY_TEXT_LINES 10
+-#define TYPE_NAME_LENGTH 6
++#define TYPE_NAME_LENGTH 9
+ #define ABILITY_NAME_LENGTH 12
+ #define TRAINER_NAME_LENGTH 10
+ 
+--- a/src/item.c
++++ b/src/item.c
+@@ -109,9 +109,9 @@
+     else
+         berryString = gText_Berries;
+ 
+-    txtPtr = StringCopy(dst, berryName);
++    txtPtr = StringCopy(dst, berryString);
+     *txtPtr = CHAR_SPACE;
+-    StringCopy(txtPtr + 1, berryString);
++    StringCopy(txtPtr + 1, berryName);
+ }
+ 
+ bool8 IsBagPocketNonEmpty(u8 pocket)
+--- a/src/strings.c
++++ b/src/strings.c
+@@ -1829,5 +1829,5 @@
+ const u8 gText_Quiz[] = _("QUIZ");
+ const u8 gText_Answer[] = _("ANSWER");
+ const u8 gText_PokeBalls[] = _("POKé BALLS");
+-const u8 gText_Berry[] = _("BERRY");
+-const u8 gText_Berries[] = _("BERRIES");
++const u8 gText_Berry[] = _("FRUTA");
++const u8 gText_Berries[] = _("FRUTAS");
+--- a/src/pokedex.c
++++ b/src/pokedex.c
+@@ -4827,6 +4827,17 @@
+     AddTextPrinterParameterized4(0, FONT_NORMAL, x, y, 0, 0, color, TEXT_SKIP_DRAW, str);
+ }
+ 
++static void PrintSearchTypeText(const u8 *str, u32 x, u32 y)
++{
++    u8 color[3];
++    u8 font = GetStringWidth(FONT_NORMAL, str, 0) > 46 ? FONT_NARROW : FONT_NORMAL;
++
++    color[0] = TEXT_COLOR_TRANSPARENT;
++    color[1] = TEXT_DYNAMIC_COLOR_6;
++    color[2] = TEXT_COLOR_DARK_GRAY;
++    AddTextPrinterParameterized4(0, font, x, y, 0, 0, color, TEXT_SKIP_DRAW, str);
++}
++
+ static void ClearSearchMenuRect(u32 x, u32 y, u32 width, u32 height)
+ {
+     FillWindowPixelRect(0, PIXEL_FILL(0), x, y, width, height);
+@@ -5447,10 +5458,10 @@
+     PrintSearchText(sDexSearchColorOptions[searchParamId].title, 0x2D, 0x21);
+ 
+     searchParamId = gTasks[taskId].tCursorPos_TypeLeft + gTasks[taskId].tScrollOffset_TypeLeft;
+-    PrintSearchText(sDexSearchTypeOptions[searchParamId].title, 0x2D, 0x31);
++    PrintSearchTypeText(sDexSearchTypeOptions[searchParamId].title, 0x2D, 0x31);
+ 
+     searchParamId = gTasks[taskId].tCursorPos_TypeRight + gTasks[taskId].tScrollOffset_TypeRight;
+-    PrintSearchText(sDexSearchTypeOptions[searchParamId].title, 0x5D, 0x31);
++    PrintSearchTypeText(sDexSearchTypeOptions[searchParamId].title, 0x5D, 0x31);
+ 
+     searchParamId = gTasks[taskId].tCursorPos_Order + gTasks[taskId].tScrollOffset_Order;
+     PrintSearchText(sDexOrderOptions[searchParamId].title, 0x2D, 0x41);

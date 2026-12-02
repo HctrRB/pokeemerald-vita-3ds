@@ -121,6 +121,12 @@ if [ -n "$need_pkgs" ]; then
 fi
 
 # ---------------------------------------------------------------- 3. the game files
+if [ "${BUILD_ALL_LOCALE:-auto}" = "pt_br" ]; then
+    [ -n "$ROM" ] || ROM="$(cat .assets_rom 2>/dev/null || true)"
+    [ -f "$ROM" ] || die "the Portuguese build needs a clean English Emerald (BPEE) dump"
+    [ "$(sha1sum "$ROM" | cut -d' ' -f1)" = "f3ae088181bf583e55daf962a92bb46f4f1d07b7" ] ||
+        die "the Portuguese build needs a clean English Emerald (BPEE) dump"
+fi
 manifest_sha=$(sha1sum tools/assets/manifest.txt | cut -d' ' -f1)
 if [ ! -s .assets_ok ] || [ ! -f graphics/pokemon/bulbasaur/front.png ]; then
     # First run (or the files were removed): the dump is checked
@@ -158,10 +164,13 @@ step "Building the VPK"
 # The cartridge's language (4th letter of its game code) picks the build's language when that
 # language is made from its ROM and its text manifest exists (tools/locales/languages.json)
 LOCALE="$("$PY" -c "import json,os,sys; c=sys.argv[1][3:4]; l=[x for x in json.load(open('tools/locales/languages.json',encoding='utf-8'))['languages'] if x['romCode']==c and x['source']=='rom' and os.path.exists('tools/locales/'+x['code']+'/manifest.json.gz')]; print(l[0]['code'] if l else 'en')" "$(cat .assets_ok)")"
+if [ "${BUILD_ALL_LOCALE:-auto}" = "pt_br" ]; then
+    LOCALE=pt_br
+fi
 if [ "$LOCALE" != "en" ]; then
     [ -n "$ROM" ] || ROM="$(cat .assets_rom 2>/dev/null)"
     [ -f "$ROM" ] || die "this build is in your cartridge's language and needs the dump again: give its path"
-    echo "Language of the cartridge: $LOCALE"
+    echo "Game language: $LOCALE"
     VITA_LOCALE="$LOCALE" VITA_ROM="$ROM" ./build_vita.sh
     cp "build-vita-$LOCALE/pokeemerald.vpk" EmeraldVita.vpk
 else

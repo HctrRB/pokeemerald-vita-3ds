@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Generate `emeraldvita.recipe` describing how to rebuild every game-data file from a GBA ROM.
 
-Supports English (BPEE) and Spanish (BPES) builds, reading from a staged Vita
-build directory (`build-vita` or `build-vita-es`). Every byte of every staged
+Reads data from a staged Vita build directory. Every byte of every staged
 `emeraldvita.pak` file is decomposed into ROM copies, byte fills, record
 remaps (`R`), executable pointer sites (`L`), or port-added literals (`L`), and
 all unexplained non-pointer literals inside `.vita_gamedata` are classified by
@@ -30,6 +29,7 @@ from pokeemerald_vita_builder.rom import load_rom  # noqa: E402
 from elf32 import Elf32, STT_FILE, STT_FUNC  # noqa: E402
 import gba_symbols  # noqa: E402
 import staging  # noqa: E402
+from translation_literals import literal_ranges, translation_mask, translation_texts  # noqa: E402
 import vtree_manifest  # noqa: E402
 
 BUNDLES = {
@@ -148,8 +148,9 @@ def match_len(a: memoryview, i: int, b: memoryview, j: int, limit: int) -> int:
 class Cover:
     """Fast ROM matcher emitting C/F/L/R operations for staging files."""
 
-    def __init__(self, rom: bytes) -> None:
+    def __init__(self, rom: bytes, zero_fill_min: int = FILL_MIN) -> None:
         self.rom = rom
+        self.zero_fill_min = zero_fill_min
         self.romv = memoryview(rom)
         self.literals = bytearray()
         self.bitmaps: list[list[int]] = []
@@ -329,7 +330,7 @@ class Cover:
             j = i
             while j < fill_end and data[j] == byte:
                 j += 1
-            if j - i >= FILL_MIN:
+            if j - i >= (self.zero_fill_min if byte == 0 else FILL_MIN):
                 if pending is not None:
                     literal(pending, i, "literal")
                     pending = None
@@ -474,6 +475,7 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--max-literal", type=int, default=65536, help="Fail if unexplained literals exceed this byte count")
     ap.add_argument("--max-game-literal", type=int, default=8192, help="Fail if game-object literals exceed this count")
     ap.add_argument("--report", type=Path, default=None, help="Write sorted per-file unexplained literal counts")
+    ap.add_argument("--translation", type=Path, help="Fan translation catalog for a BPEE build")
     args = ap.parse_args(argv)
 
     build_dir = args.build_dir.resolve()
@@ -487,6 +489,13 @@ def main(argv: list[str] | None = None) -> None:
     decomp = args.decomp.resolve() if args.decomp else ((build_dir / "stage") if (build_dir / "stage").is_dir() else ROOT)
     src_rom = load_rom(args.rom)
     rom, sha1 = src_rom.data, src_rom.sha1
+    if args.translation and src_rom.code != "BPEE":
+        ap.error("--translation needs a clean English BPEE base ROM")
+    catalog_runs, catalog_shorts = translation_texts(args.translation, decomp) if args.translation else (set(), set())
+    # Text already present in the base cartridge must still be sourced from it.
+    catalog_runs = {text for text in catalog_runs if text not in rom}
+    catalog_shorts = {text for text in catalog_shorts if text not in rom}
+
 
     game_files = staging.collect_game_files(game_dir)
     abi, _ = staging.compute_abi(game_files)
@@ -503,7 +512,10 @@ def main(argv: list[str] | None = None) -> None:
     hints, remaps, known_names = gba_symbols.resolve_gamedata(rom, image_elf, gd_data, gd_mask, decomp, ext_syms)
     print(f"gen_recipe: {len(hints)} symbol hints, {len(remaps)} remaps resolved in {time.time() - t0:.2f}s")
 
-    cover = Cover(rom)
+    # Represent even short zero runs explicitly in catalog builds. They are common
+    # in the bundle and can be reconstructed without contributing to the literal pool.
+    cover = Cover(rom, zero_fill_min=2 if args.translation else FILL_MIN)
+    catalog_bytes = 0
     out = rcp.Recipe(engine_abi=abi, rom_sha1=sha1, release=args.release, entries=[], bitmaps=[], literals=b"")
     totals = {"copy": 0, "fill": 0, "pointer": 0, "literal": 0, "remap": 0}
     domains: dict[str, dict[str, int]] = {}
@@ -522,6 +534,10 @@ def main(argv: list[str] | None = None) -> None:
         if patches:
             entry["patches"] = patches
         out.entries.append(entry)
+        if args.translation and rel in ("gamedata/gamedata.bin", "scripts/scripts.bin"):
+            own = translation_mask(data, catalog_runs, catalog_shorts)
+            for start, _, length in literal_ranges(ops, rom):
+                catalog_bytes += sum(1 for i in range(start, start + length) if own[i] and not mask[i])
         for k in totals:
             totals[k] += stats[k]
         dom = domains.setdefault(domain_of(rel), {"files": 0, "bytes": 0, "rom": 0, "literal": 0})
@@ -592,8 +608,11 @@ def main(argv: list[str] | None = None) -> None:
 
     if kinds["game"] > args.max_game_literal:
         raise SystemExit(f"gen_recipe: {kinds['game']} game-object literal bytes > --max-game-literal {args.max_game_literal}")
-    if totals["literal"] > args.max_literal:
-        raise SystemExit(f"gen_recipe: {totals['literal']} literal bytes > --max-literal {args.max_literal}")
+    unexplained = totals["literal"] - catalog_bytes
+    if args.translation:
+        print(f"gen_recipe: {catalog_bytes} catalog literal bytes, {unexplained} unexplained")
+    if unexplained > args.max_literal:
+        raise SystemExit(f"gen_recipe: {unexplained} unexplained literal bytes > --max-literal {args.max_literal}")
 
     out.save(args.out)
     print(f"gen_recipe: {args.out} ({args.out.stat().st_size >> 10} KiB, ABI {abi:08x})")

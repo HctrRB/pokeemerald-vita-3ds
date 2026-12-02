@@ -25,6 +25,8 @@ from pokeemerald_vita_builder import precompiled as pc  # noqa: E402
 from pokeemerald_vita_builder import recipe as rcp  # noqa: E402
 from pokeemerald_vita_builder import ui_atlas  # noqa: E402
 from pokeemerald_vita_builder import webmanifest as wm  # noqa: E402
+from pokeemerald_vita_builder.rom import ENGLISH_SHA1  # noqa: E402
+from translation_literals import literal_ranges, translation_mask, translation_texts  # noqa: E402
 
 DEFAULT_ALLOW_PATH = Path(__file__).resolve().with_name("release_audit_allow.toml")
 SEED_BYTES = 16
@@ -193,6 +195,26 @@ def _scan_against_roms(
     return totals
 
 
+def _catalog_literal_mask(recipe: rcp.Recipe, base: bytes, stage: Path) -> bytearray:
+    """Map independently verifiable catalog text back to the recipe's literal offsets."""
+    runs, shorts = translation_texts(ROOT / "tools/locales/pt_br", stage)
+    runs = {text for text in runs if text not in base}
+    shorts = {text for text in shorts if text not in base}
+    attributed = bytearray(len(recipe.literals))
+    for entry in recipe.entries:
+        if entry["path"] not in ("scripts/scripts.bin", "gamedata/gamedata.bin"):
+            continue
+        data = rcp.build_entry(entry, base, recipe.literals, recipe.bitmaps)
+        own = translation_mask(data, runs, shorts)
+        for start, offset, length in literal_ranges(entry["ops"], base):
+            # Reject bytes changed by a ROM patch applied after the literal operation.
+            attributed[offset:offset + length] = bytes(
+                mark and value == raw for mark, value, raw in
+                zip(own[start:start + length], data[start:start + length], recipe.literals[offset:offset + length])
+            )
+    return attributed
+
+
 def _audit_recipe(
     path: str,
     raw: bytes,
@@ -200,6 +222,7 @@ def _audit_recipe(
     max_own_texels: int,
     tolerance: int,
     findings: list[Finding],
+    pt_br_stage: Path | None = None,
 ) -> dict[str, dict]:
     recipe = rcp.Recipe.from_bytes(raw)
     v_ranges: list[tuple[int, int]] = []
@@ -233,16 +256,39 @@ def _audit_recipe(
         else:
             findings.append(Finding(f"{path}:{epath}", f"expected precompiled 'V' program op, found {ops!r}"))
 
-    # Audit recipe literals outside precompiled V programs (those were scanned structurally above).
-    totals = _scan_against_roms(
-        f"{path}:literals",
-        recipe.literals,
-        indexes,
-        tolerance,
-        findings,
-        ignore_ranges=tuple(v_ranges),
-    )
+    # Audit recipe literals outside precompiled V programs (scanned structurally above).
+    scope = f"{path}:literals"
+    totals: dict[str, int] = {}
+    catalog_matches: dict[str, int] = {}
+    catalog_mask = None
+    base = None
+    if pt_br_stage is not None:
+        base = next((idx for idx in indexes if hashlib.sha1(idx.rom).hexdigest() == ENGLISH_SHA1), None)
+        if base is None or recipe.rom_sha1 != ENGLISH_SHA1:
+            findings.append(Finding(scope, "PT-BR catalog attribution requires the matching BPEE base ROM"))
+        else:
+            try:
+                catalog_mask = _catalog_literal_mask(recipe, base.rom, pt_br_stage)
+            except (OSError, ValueError) as exc:
+                findings.append(Finding(scope, f"cannot verify PT-BR catalog provenance: {exc}"))
+
+    for idx in indexes:
+        runs = idx.scan(recipe.literals, ignore_ranges=tuple(v_ranges))
+        original = covered_bytes(runs)
+        verified = 0
+        if catalog_mask is not None and idx.rom != base.rom:
+            # Keep all unverified positions, including within partially matched runs.
+            verified = sum(sum(catalog_mask[lo:hi]) for lo, hi, _ in runs)
+        total = original - verified
+        totals[idx.name] = total
+        if verified:
+            catalog_matches[idx.name] = verified
+        if total > tolerance:
+            preview = ", ".join(f"{lo:#x}..{hi:#x} (rom {ro:#x})" for lo, hi, ro in runs[:4])
+            findings.append(Finding(scope, f"matched {total}B against {idx.name} (> {tolerance}B tolerance): {preview}"))
     voxel_summary["_recipe_literals"] = {"bytes": len(recipe.literals), "rom_match_bytes": totals}
+    if catalog_matches:
+        voxel_summary["_recipe_literals"]["catalog_match_bytes"] = catalog_matches
     return voxel_summary
 
 
@@ -272,6 +318,7 @@ def audit_web_payload(
     allow: dict,
     max_own_texels: int,
     tolerance: int,
+    pt_br_stage: Path | None = None,
 ) -> tuple[list[Finding], dict]:
     """Audit EmeraldVita-WebPayload.zip against manifest rules and ROM indexes."""
     findings: list[Finding] = []
@@ -320,6 +367,11 @@ def audit_web_payload(
             if extra:
                 findings.append(Finding("manifest.files", f"unlisted zip members: {extra[:5]}"))
 
+        pt_br_recipes = {
+            v["assets"]["recipe"]["path"]
+            for v in wm.rom_variants(manifest) if v["language"] == "pt_br"
+        }
+
         for name in sorted(actual):
             raw = zf.read(name)
             digest = hashlib.sha256(raw).hexdigest()
@@ -330,7 +382,10 @@ def audit_web_payload(
             if not name.startswith("payload/"):
                 continue
             if name.endswith(".recipe"):
-                report["recipes"][name] = _audit_recipe(name, raw, indexes, max_own_texels, tolerance, findings)
+                report["recipes"][name] = _audit_recipe(
+                    name, raw, indexes, max_own_texels, tolerance, findings,
+                    pt_br_stage if name in pt_br_recipes else None,
+                )
                 continue
             if name.endswith("ui_atlas_clean.bin"):
                 _audit_clean_atlas(name, raw, findings)
@@ -359,6 +414,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--tolerance", type=int, default=ROM_TOLERANCE, help="Coincidental short-match tolerance in bytes")
     ap.add_argument("--strict", action="store_true", help="Exit non-zero on any finding")
     ap.add_argument("--report", type=Path, default=None, help="Optional JSON report path")
+    ap.add_argument("--pt-br-stage", type=Path, help="Verify catalog provenance with the PT-BR staging charmap")
     args = ap.parse_args(argv)
 
     allow = _load_allow(args.allow)
@@ -369,6 +425,7 @@ def main(argv: list[str] | None = None) -> int:
         allow,
         max_own_texels=args.max_own_texels,
         tolerance=args.tolerance,
+        pt_br_stage=args.pt_br_stage,
     )
 
     if args.report is not None:

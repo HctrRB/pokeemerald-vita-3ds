@@ -3,8 +3,8 @@
  * and browser-based VPK generator.
  */
 
-import { applyLanguage, detectInitialLang, t } from "./i18n.js?v=20261202";
-import { inspectRomFile } from "./rom-check.js?v=20261202";
+import { applyLanguage, detectInitialLang, t } from "./i18n.js?v=20261202-i18n";
+import { inspectRomFile, readPayloadManifest } from "./rom-check.js?v=20261202-i18n";
 
 const DEFAULT_MANIFEST_URL = "./web-manifest.json";
 const DEFAULT_PAYLOAD_URL = "./EmeraldVita-WebPayload.zip";
@@ -68,6 +68,8 @@ const els = {
   dropzone: document.getElementById("rom-dropzone"),
   romInput: document.getElementById("rom-file-input"),
   romDetected: document.getElementById("rom-detected"),
+  buildLocale: document.getElementById("build-locale"),
+  buildLocaleChoice: document.getElementById("build-locale-choice"),
   romDetectedCode: document.getElementById("rom-detected-code"),
   romDetectedLang: document.getElementById("rom-detected-lang"),
   romDetectedSha: document.getElementById("rom-detected-sha"),
@@ -205,18 +207,25 @@ function refreshPayloadBar() {
 }
 
 function refreshRomBadge() {
-  if (!state.romInfo) {
-    els.romDetected.hidden = true;
-    return;
-  }
-  els.romDetected.hidden = false;
-  els.romDetectedCode.textContent = `${state.romInfo.code} · ${state.romInfo.name}`;
-  els.romDetectedLang.textContent =
-    state.romInfo.language === "es" ? t(state.lang, "rom_lang_es") : t(state.lang, "rom_lang_en");
-  els.romDetectedSha.textContent = `SHA-1 ${state.romInfo.sha1}`;
+  const rom = state.romInfo;
+  els.romDetected.hidden = !rom;
+  if (!rom) return;
+
+  const variants = state.manifest?.variants;
+  const hasPortuguese = rom.code === "BPEE" && Array.isArray(variants) && variants.some(
+    v => v?.language === "pt_br" && v.rom?.sha1 === rom.sha1
+  );
+  els.buildLocaleChoice.hidden = !hasPortuguese;
+  if (!hasPortuguese && rom.language === "pt_br") rom.language = "en";
+  els.buildLocale.value = rom.language;
+  els.romDetectedCode.textContent = `${rom.code} · ${rom.name}`;
+  els.romDetectedLang.textContent = t(state.lang, `rom_lang_${rom.language}`);
+  els.romDetectedSha.textContent = `SHA-1 ${rom.sha1}`;
 }
 
 function refreshBuildButton() {
+  els.buildLocale.disabled = state.building;
+  els.payloadBtn.disabled = state.building;
   const hasPayload = Boolean(state.payloadBuffer || state.manifest);
   const canBuild = Boolean(!state.building && state.romInfo && hasPayload);
   els.buildBtn.disabled = !canBuild;
@@ -254,7 +263,9 @@ async function probeHostedManifest() {
     }
     const json = await resp.json();
     if (json && json.kind === "emeraldvita-web-payload") {
+      if (state.payloadBuffer) return;
       state.manifest = json;
+      refreshRomBadge();
       state.payloadReady = true;
       if (typeof json.version === "string" && json.version.trim()) {
         state.releaseVersion = json.version.trim();
@@ -275,11 +286,25 @@ async function probeHostedManifest() {
 }
 
 async function handlePayloadFile(file) {
-  if (!file) {
+  if (!file || state.building) {
     return;
   }
   clearError();
-  const ab = await file.arrayBuffer();
+  let ab, manifest;
+  try {
+    ab = await file.arrayBuffer();
+    manifest = await readPayloadManifest(ab);
+  } catch (error) {
+    showError("err_build_failed_title", error.message);
+    return;
+  }
+  if (state.building) return;
+  state.manifest = manifest;
+  if (state.romInfo && !allowedSha1sFromManifest(manifest)?.includes(state.romInfo.sha1)) {
+    state.romInfo = null;
+    els.dropzone.classList.remove("valid");
+  }
+  refreshRomBadge();
   state.payloadBuffer = ab;
   state.payloadSourceLabel = file.name;
   state.payloadReady = true;
@@ -734,6 +759,11 @@ function init() {
   refreshHeroShowcase();
   refreshReleasePanel();
   refreshPayloadBar();
+  els.buildLocale.addEventListener("change", () => {
+    if (!state.romInfo || state.building) return;
+    state.romInfo.language = els.buildLocale.value;
+    refreshRomBadge();
+  });
   refreshBuildButton();
   probeHostedManifest();
 }

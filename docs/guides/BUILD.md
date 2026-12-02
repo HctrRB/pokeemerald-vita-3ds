@@ -115,7 +115,9 @@ another checkout path; for a clean rebuild delete `build-vita/`.
 11. Packs `vita/sce_sys/` (LiveArea), `emeraldvita.pak`, `engine/abi.bin`, `assets/asset_index.bin`, `gamedata/gamedata.rel`, `scripts/scripts.rel`, `sound/songs.rel`, `assets/voxel/` → `voxel/`, `assets/ui/` → `ui/`,
    `assets/ui2/` → `ui2/`, and `assets/followers/{mon,text}/*.bin` packed by
    `tools/pack_followers.py` into `followers/followers.pak` (PKF1 container).
-12. Optional web payload packaging (`tools/vita_pak/`): `gen_recipe.py` and `voxel_precompile.py` build `emeraldvita.recipe` for English (`BPEE`) and Spanish (`BPES`) builds, `build_web_payload.py` writes `EmeraldVita-WebPayload.zip` and `web-manifest.json` (executed in Python or Pyodide by `builder/pokeemerald_vita_builder/`), and `release_audit.py` checks the archive against clean ROM dumps.
+12. Optional web payload packaging (`tools/vita_pak/`). Build with `-RomAudio`, generate and
+    precompile each supported cartridge's recipe, then run `release_audit.py` against all the ROMs
+    accepted by the payload. See [WEB_BUILDER.md](../reference/WEB_BUILDER.md).
 13. Browser VPK builder (`web/`, `.github/workflows/pages.yml`): responsive bilingual (`EN | ES`) landing page (`web/index.html`, `web/js/i18n.js`, `web/js/app.js`) with an interactive `960×544` OLED mode showcase, six feature cards, 11-capture gallery/lightbox (`web/assets/web/captures/`), a synced GitHub Release version panel in the builder card, and a Pyodide Web Worker (`web/js/builder-worker.js`) running `pokeemerald_vita_builder.web.run_web_build` client-side; `tools/vita_pak/serve_web.py` serves `web/` locally alongside `dist/`, and `builder/tests/test_web.py` validates frontend i18n/design contracts and EN/ES VPK parity.
 
 Title ID `PKEM00001`. LiveArea PNGs must be 8-bit indexed; `vita/make_livearea.sh` converts
@@ -136,6 +138,8 @@ python tools/vita_pak/voxel_precompile.py --recipe build-vita-es/emeraldvita.rec
 
 # 2. Package EmeraldVita-WebPayload.zip + web-manifest.json and run strict ROM-leak audit
 python tools/vita_pak/build_web_payload.py --en-build build-vita --es-build build-vita-es --out-dir dist
+# Add --fr-build build-vita-fr and --it-build build-vita-it for audited Beta recipes.
+# Include their matching ROMs as additional --rom arguments in the audit.
 python tools/vita_pak/release_audit.py --zip dist/EmeraldVita-WebPayload.zip --web-payload --rom "<en.gba>" --rom "<es.gba>" --strict
 
 # 3. Run unit, web contract and EN/ES native parity tests, or preview locally

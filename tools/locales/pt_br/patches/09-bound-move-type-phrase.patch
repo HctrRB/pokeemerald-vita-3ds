@@ -1,0 +1,27 @@
+Adapted from Emerald 3DS (CC BY-NC-SA 4.0, NOTICE.md).
+
+--- a/src/battle_message.c
++++ b/src/battle_message.c
+@@ -1325,7 +1325,7 @@
+ 
+ // For displaying names of invalid moves.
+ // This is large enough that the text for TYPE_ELECTRIC will exceed TEXT_BUFF_ARRAY_COUNT.
+-static const u8 sATypeMove_Table[NUMBER_OF_MON_TYPES][17] =
++static const u8 sATypeMove_Table[NUMBER_OF_MON_TYPES][22] =
+ {
+     [TYPE_NORMAL]   = _("a NORMAL move"),
+     [TYPE_FIGHTING] = _("a FIGHTING move"),
+@@ -2156,7 +2156,12 @@
+         ChooseMoveUsedParticle(gBattleTextBuff1); // buff1 doesn't appear in the string, leftover from japanese move names
+ 
+         if (gBattleMsgDataPtr->currentMove >= MOVES_COUNT)
+-            StringCopy(gBattleTextBuff2, sATypeMove_Table[*(&gBattleStruct->stringMoveType)]);
++        {
++            // Reserve room for the punctuation added below and its terminator.
++            u8 *end = StringCopyN(gBattleTextBuff2, sATypeMove_Table[gBattleStruct->stringMoveType],
++                                  TEXT_BUFF_ARRAY_COUNT - 2);
++            *end = EOS;
++        }
+         else
+             StringCopy(gBattleTextBuff2, gMoveNames[gBattleMsgDataPtr->currentMove]);
+ 

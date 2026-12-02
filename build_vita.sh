@@ -49,7 +49,7 @@ if [ "$TEXT_SOURCE" = "unknown" ]; then
     echo "ERROR: VITA_LOCALE '$VITA_LOCALE' is not in tools/locales/languages.json"
     exit 1
 fi
-if [ "$TEXT_SOURCE" = "rom" ]; then
+if [ "$TEXT_SOURCE" = "rom" ] || [ "$TEXT_SOURCE" = "catalog" ]; then
     if [ -z "${VITA_ROM:-}" ] || [ ! -f "$VITA_ROM" ]; then
         echo "ERROR: the '$VITA_LOCALE' build takes its game text from your ROM of that language: set VITA_ROM (build_vita.ps1 -Rom <file>)"
         exit 1

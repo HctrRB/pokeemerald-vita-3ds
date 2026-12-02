@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Package clean EN + ES build artifacts into EmeraldVita-WebPayload.zip.
+"""Package clean language build artifacts into EmeraldVita-WebPayload.zip.
 
 Collects non-copyrighted Vita runtime binaries, stripped UI atlases, and
-precompiled ROM-rebuilding recipes for English and Spanish Emerald builds into
+precompiled ROM-rebuilding recipes for supported Emerald builds into
 `EmeraldVita-WebPayload.zip` and `web-manifest.json`.
 """
 
@@ -25,6 +25,8 @@ from pokeemerald_vita_builder import recipe as rcp  # noqa: E402
 from pokeemerald_vita_builder import ui_atlas  # noqa: E402
 from pokeemerald_vita_builder import webmanifest as wm  # noqa: E402
 
+from pokeemerald_vita_builder.rom import ROM_PROFILES
+
 FIXED_ZIP_TIME = (2020, 1, 1, 0, 0, 0)
 REQUIRED_GENERATED = (
     "voxel/regions.bin",
@@ -33,20 +35,22 @@ REQUIRED_GENERATED = (
     "voxel/relief.bin",
     "ui/intro_margins.bin",
 )
-ROMS_META = {
-    "en": {
-        "name": "Pokemon - Emerald Version (USA, Europe)",
-        "code": "BPEE",
-        "sha1": "f3ae088181bf583e55daf962a92bb46f4f1d07b7",
-        "language": "en",
-    },
-    "es": {
-        "name": "Pokemon - Edicion Esmeralda (Spain)",
-        "code": "BPES",
-        "sha1": "fe1558a3dcb0360ab558969e09b690888b846dd9",
-        "language": "es",
-    },
+ROM_NAMES = {
+    "en": ("BPEE", "Pokemon - Emerald Version (USA, Europe)"),
+    "es": ("BPES", "Pokemon - Edicion Esmeralda (Spain)"),
+    "fr": ("BPEF", "Pokémon Version Émeraude (France)"),
+    "it": ("BPEI", "Pokémon Versione Smeraldo (Italy)"),
 }
+BASE_LOCALE = {"pt_br": "en"}
+OPTIONAL_BUILDS = ("fr", "it", "pt_br")
+
+
+def rom_meta(locale: str) -> dict[str, str]:
+    base = BASE_LOCALE.get(locale, locale)
+    code, name = ROM_NAMES[base]
+    return {"name": name, "code": code, "sha1": ROM_PROFILES[code], "language": base}
+
+
 COMMON_STATIC_SRCS = (
     ("payload/sce_sys/icon0.png", ROOT / "vita" / "sce_sys" / "icon0.png"),
     ("payload/sce_sys/pic0.png", ROOT / "vita" / "sce_sys" / "pic0.png"),
@@ -85,7 +89,7 @@ def _load_variant_blobs(lang: str, build_dir: Path, prefix: str) -> tuple[dict[s
     recipe_path = build_dir / "emeraldvita.recipe"
     recipe_bytes = _read_required(recipe_path)
     loaded = rcp.Recipe.from_bytes(recipe_bytes)
-    want_sha1 = ROMS_META[lang]["sha1"]
+    want_sha1 = rom_meta(lang)["sha1"]
     if loaded.rom_sha1 != want_sha1:
         raise SystemExit(f"build_web_payload: {recipe_path} rom_sha1={loaded.rom_sha1} != expected {want_sha1}")
 
@@ -155,6 +159,7 @@ def build_payload(
     es_build_dir: Path | None,
     out_dir: Path,
     version: str,
+    extra_builds: dict[str, Path] | None = None,
 ) -> tuple[Path, Path]:
     """Assemble EmeraldVita-WebPayload.zip and web-manifest.json in `out_dir`."""
     blobs: dict[str, bytes] = {}
@@ -166,15 +171,18 @@ def build_payload(
     blobs.update(en_blobs)
 
     variants: list[dict] = []
+    builds = dict(extra_builds or {})
     if es_build_dir is not None and es_build_dir.exists():
-        es_blobs, es_assets, es_abi = _load_variant_blobs("es", es_build_dir, "payload/es/")
-        blobs.update(es_blobs)
+        builds["es"] = es_build_dir
+    for lang, directory in builds.items():
+        local_blobs, local_assets, local_abi = _load_variant_blobs(lang, directory, f"payload/{lang}/")
+        blobs.update(local_blobs)
         variants.append(
             {
-                "language": "es",
-                "rom": dict(ROMS_META["es"]),
-                "dataAbi": es_abi,
-                "assets": es_assets,
+                "language": lang,
+                "rom": rom_meta(lang),
+                "dataAbi": local_abi,
+                "assets": local_assets,
             }
         )
 
@@ -185,7 +193,7 @@ def build_payload(
         "version": version,
         "builderVersion": pokeemerald_vita_builder.__version__,
         "dataAbi": en_abi,
-        "supportedRoms": [dict(ROMS_META["en"])],
+        "supportedRoms": [rom_meta("en")],
         "entrypoint": dict(wm.ENTRYPOINT),
         "assets": en_assets,
         "files": files_list,
@@ -211,14 +219,18 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--en-build", type=Path, default=ROOT / "build-vita", help="EN Vita build directory")
     ap.add_argument("--es-build", type=Path, default=ROOT / "build-vita-es", help="ES Vita build directory (optional)")
-    ap.add_argument("--no-es", action="store_true", help="Build EN-only payload even if build-vita-es exists")
+    ap.add_argument("--no-es", action="store_true", help="Omit the Spanish variant even if its build exists")
     ap.add_argument("--out-dir", type=Path, default=ROOT / "dist", help="Output directory for zip and manifest")
     ap.add_argument("--version", type=str, default=None, help="Release version string (defaults to git describe)")
+    for lang in OPTIONAL_BUILDS:
+        option = lang.replace("_", "-")
+        ap.add_argument(f"--{option}-build", type=Path, help=f"{lang} build directory")
     args = ap.parse_args(argv)
 
     es_dir = None if args.no_es else args.es_build
     version = args.version or _git_version()
-    build_payload(args.en_build, es_dir, args.out_dir, version)
+    extra_builds = {lang: path for lang in OPTIONAL_BUILDS if (path := getattr(args, f"{lang}_build")) is not None}
+    build_payload(args.en_build, es_dir, args.out_dir, version, extra_builds)
     return 0
 
 

@@ -8,7 +8,9 @@ export const ROM_SIZE = 16 * 1024 * 1024;
 
 export const ROM_PROFILES = Object.freeze({
   BPEE: "f3ae088181bf583e55daf962a92bb46f4f1d07b7",
-  BPES: "fe1558a3dcb0360ab558969e09b690888b846dd9"
+  BPES: "fe1558a3dcb0360ab558969e09b690888b846dd9",
+  BPEF: "ca666651374d89ca439007bed54d839eb7bd14d0",
+  BPEI: "1692db322400c3141c5de2db38469913ceb1f4d4"
 });
 
 export const KNOWN_CODES = Object.freeze({
@@ -73,16 +75,11 @@ async function inflateRaw(compressed) {
   if (typeof DecompressionStream === "undefined") {
     throw new Error("DecompressionStream unavailable in this browser.");
   }
-  const ds = new DecompressionStream("deflate-raw");
-  const writer = ds.writable.getWriter();
-  writer.write(compressed);
-  writer.close();
-  const res = new Response(ds.readable);
-  const ab = await res.arrayBuffer();
-  return new Uint8Array(ab);
+  const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
-async function extractSingleRomFromZip(zipBytes) {
+async function extractSingleEntry(zipBytes, entryName = null) {
   const view = new DataView(zipBytes.buffer, zipBytes.byteOffset, zipBytes.byteLength);
   const minEocd = zipBytes.byteLength - 22;
   const maxCommentScan = Math.max(0, zipBytes.byteLength - 65557);
@@ -121,7 +118,7 @@ async function extractSingleRomFromZip(zipBytes) {
     const localOff = view.getUint32(cursor + 42, true);
     const name = decoder.decode(zipBytes.subarray(cursor + 46, cursor + 46 + nameLen));
     const lower = name.toLowerCase();
-    if (!name.endsWith("/") && (lower.endsWith(".gba") || lower.endsWith(".agb") || lower.endsWith(".bin"))) {
+    if (entryName ? name === entryName : /\.(gba|agb|bin)$/.test(lower)) {
       romCandidates.push({ name, method, compSize, uncompSize, localOff });
     }
     cursor += 46 + nameLen + extraLen + commentLen;
@@ -137,7 +134,8 @@ async function extractSingleRomFromZip(zipBytes) {
   }
 
   const target = romCandidates[0];
-  if (target.uncompSize > ROM_SIZE) {
+  const sizeLimit = entryName ? 1024 * 1024 : ROM_SIZE;
+  if (target.uncompSize > sizeLimit) {
     return {
       ok: false,
       code: "rom_too_large",
@@ -158,6 +156,9 @@ async function extractSingleRomFromZip(zipBytes) {
   const locNameLen = view.getUint16(target.localOff + 26, true);
   const locExtraLen = view.getUint16(target.localOff + 28, true);
   const dataStart = target.localOff + 30 + locNameLen + locExtraLen;
+  if (dataStart + target.compSize > zipBytes.byteLength) {
+    return { ok: false, code: "rom_unreadable", message: "Truncated ZIP entry.", hint: "" };
+  }
   const slice = zipBytes.subarray(dataStart, dataStart + target.compSize);
 
   if (target.method === 0) {
@@ -175,6 +176,14 @@ async function extractSingleRomFromZip(zipBytes) {
   };
 }
 
+export async function readPayloadManifest(buffer) {
+  const entry = await extractSingleEntry(new Uint8Array(buffer), "web-manifest.json");
+  if (!entry.ok) throw new Error("Missing or unreadable web-manifest.json");
+  const manifest = JSON.parse(new TextDecoder().decode(entry.bytes));
+  if (manifest.kind !== "emeraldvita-web-payload") throw new Error("Invalid web payload");
+  return manifest;
+}
+
 export async function inspectRomFile(file, allowedSha1s = null) {
   const rawBuffer = await file.arrayBuffer();
   const rawBytes = new Uint8Array(rawBuffer);
@@ -182,7 +191,7 @@ export async function inspectRomFile(file, allowedSha1s = null) {
 
   let romBytes = rawBytes;
   if (isZip) {
-    const unzipped = await extractSingleRomFromZip(rawBytes);
+    const unzipped = await extractSingleEntry(rawBytes);
     if (!unzipped.ok) {
       return unzipped;
     }
@@ -194,7 +203,7 @@ export async function inspectRomFile(file, allowedSha1s = null) {
       ok: false,
       code: "rom_too_large",
       message: "This file is larger than a 16 MB GBA cartridge.",
-      hint: "Only unmodified Pokémon Emerald (BPEE / BPES) dumps are supported."
+      hint: "Only unmodified Pokémon Emerald (BPEE / BPES / BPEF / BPEI) dumps are supported."
     };
   }
 
@@ -242,7 +251,7 @@ export async function inspectRomFile(file, allowedSha1s = null) {
     };
   }
 
-  const language = code === "BPES" ? "es" : "en";
+  const language = ({ E: "en", S: "es", F: "fr", I: "it" })[code[3]] || "en";
   return {
     ok: true,
     code,

@@ -1,0 +1,205 @@
+diff --git a/charmap.txt b/charmap.txt
+index 477448c9..cea341a5 100644
+--- a/charmap.txt
++++ b/charmap.txt
+@@ -42,6 +42,11 @@
+ SUPER_ER    = 2C
+ '&'         = 2D
+ '+'         = 2E
++@ Extra Portuguese letters (ZallaxDev localization)
++'Ã'         = 2F
++'Õ'         = 30
++'ã'         = 31
++'õ'         = 32
+ LV          = 34
+ '='         = 35
+ ';'         = 36
+diff --git a/include/constants/characters.h b/include/constants/characters.h
+index 8ed440e6..467d60f0 100644
+--- a/include/constants/characters.h
++++ b/include/constants/characters.h
+@@ -48,6 +48,10 @@
+ #define CHAR_SUPER_ER          0x2C
+ #define CHAR_AMPERSAND         0x2D
+ #define CHAR_PLUS              0x2E
++#define CHAR_A_TILDE           0x2F
++#define CHAR_O_TILDE           0x30
++#define CHAR_a_TILDE           0x31
++#define CHAR_o_TILDE           0x32
+ //
+ #define CHAR_LV                0x34
+ #define CHAR_EQUALS            0x35
+diff --git a/src/fonts.c b/src/fonts.c
+index 8ef32bfe..1dc67c8e 100644
+--- a/src/fonts.c
++++ b/src/fonts.c
+@@ -4,8 +4,8 @@ ALIGNED(4) const u16 gFontSmallNarrowLatinGlyphs[] = INCBIN_U16("graphics/fonts/
+ ALIGNED(4) const u8 gFontSmallNarrowLatinGlyphWidths[] = {
+     3,  5,  5,  5,  5,  5,  5,  5,  5,  4,  3,  4,  4,  5,  5,  5,
+     5,  5,  5,  5,  5,  5,  5,  5,  3,  4,  5,  5,  5,  5,  4,  3,
+-    4,  4,  5,  5,  5,  5,  5,  5,  5,  5,  5,  5,  8,  5,  6,  3,
+-    3,  3,  3,  3,  8,  0,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,
++    4,  4,  5,  5,  5,  5,  5,  5,  5,  5,  5,  5,  8,  5,  6,  5,
++    5,  5,  5,  3,  8,  0,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,
+     3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,
+     5,  5,  3,  8,  8,  8,  8,  8,  8,  8,  4,  5,  4,  4,  3,  3,
+     3,  3,  3,  3,  3,  3,  3,  3,  5,  3,  3,  3,  3,  3,  3,  4,
+@@ -40,8 +40,8 @@ ALIGNED(4) const u16 gFontSmallLatinGlyphs[] = INCBIN_U16("graphics/fonts/small.
+ ALIGNED(4) const u8 gFontSmallLatinGlyphWidths[] = {
+     3,  5,  5,  5,  5,  5,  5,  5,  5,  4,  3,  4,  4,  5,  5,  5,
+     5,  5,  5,  5,  5,  5,  5,  5,  3,  5,  5,  5,  5,  5,  4,  3,
+-    4,  4,  5,  5,  5,  6,  5,  5,  5,  5,  5,  5,  8,  7,  8,  3,
+-    3,  3,  3,  3,  8,  8,  7,  3,  3,  3,  3,  3,  3,  3,  3,  3,
++    4,  4,  5,  5,  5,  6,  5,  5,  5,  5,  5,  5,  8,  7,  8,  5,
++    5,  5,  5,  3,  8,  8,  7,  3,  3,  3,  3,  3,  3,  3,  3,  3,
+     3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,
+     5,  5,  5,  8,  8,  8,  8,  8,  8,  8,  4,  7,  5,  5,  3,  3,
+     3,  3,  3,  3,  3,  3,  3,  3,  5,  3,  3,  3,  3,  3,  3,  4,
+@@ -76,8 +76,8 @@ ALIGNED(4) const u16 gFontNarrowLatinGlyphs[] = INCBIN_U16("graphics/fonts/narro
+ ALIGNED(4) const u8 gFontNarrowLatinGlyphWidths[] = {
+     3,  5,  5,  5,  5,  5,  5,  5,  5,  4,  3,  4,  4,  5,  5,  5,
+     8,  5,  5,  5,  5,  6,  5,  5,  3,  5,  5,  5,  5,  5,  4,  3,
+-    4,  4,  5,  5,  5,  8,  5,  5,  5,  5,  5,  6,  9,  6,  6,  3,
+-    3,  3,  3,  3,  8,  8,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,
++    4,  4,  5,  5,  5,  8,  5,  5,  5,  5,  5,  6,  9,  6,  6,  5,
++    5,  5,  5,  3,  8,  8,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,
+     3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,
+     5,  5,  4,  8,  8,  8,  7,  8,  8,  4,  4,  6,  4,  4,  3,  3,
+     3,  3,  3,  3,  3,  3,  3,  3,  5,  3,  3,  3,  3,  3,  3,  4,
+@@ -112,8 +112,8 @@ ALIGNED(4) const u16 gFontShortLatinGlyphs[] = INCBIN_U16("graphics/fonts/short.
+ ALIGNED(4) const u8 gFontShortLatinGlyphWidths[] = {
+     3,  6,  6,  6,  6,  6,  6,  6,  6,  6,  3,  6,  6,  6,  6,  6,
+     8,  6,  6,  6,  6,  6,  6,  6,  3,  6,  6,  6,  6,  6,  6,  3,
+-    6,  6,  6,  6,  6,  8,  6,  6,  6,  6,  6,  6,  9,  8,  8,  3,
+-    3,  3,  3,  3, 10,  8,  5,  3,  3,  3,  3,  3,  3,  3,  3,  3,
++    6,  6,  6,  6,  6,  8,  6,  6,  6,  6,  6,  6,  9,  8,  8,  6,
++    6,  6,  6,  3, 10,  8,  5,  3,  3,  3,  3,  3,  3,  3,  3,  3,
+     3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,
+     6,  6,  6,  8,  8,  8,  8,  8,  8,  4,  6,  8,  5,  5,  3,  3,
+     3,  3,  3,  3,  3,  3,  3,  3,  6,  3,  3,  3,  3,  3,  3,  6,
+@@ -148,8 +148,8 @@ ALIGNED(4) const u16 gFontNormalLatinGlyphs[] = INCBIN_U16("graphics/fonts/norma
+ ALIGNED(4) const u8 gFontNormalLatinGlyphWidths[] = {
+     3,  6,  6,  6,  6,  6,  6,  6,  6,  6,  3,  6,  6,  6,  6,  6,
+     8,  6,  6,  6,  6,  6,  6,  6,  3,  6,  6,  6,  6,  6,  6,  3,
+-    6,  6,  6,  6,  6,  8,  6,  6,  6,  6,  6,  6,  9,  7,  6,  3,
+-    3,  3,  3,  3, 10,  8,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,
++    6,  6,  6,  6,  6,  8,  6,  6,  6,  6,  6,  6,  9,  7,  6,  6,
++    6,  6,  6,  3, 10,  8,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,
+     3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,  3,
+     6,  6,  4,  8,  8,  8,  7,  8,  8,  4,  6,  6,  4,  4,  3,  3,
+     3,  3,  3,  3,  3,  3,  3,  3,  6,  3,  3,  3,  3,  3,  3,  6,
+diff --git a/src/text.c b/src/text.c
+index d5503e8f..87eefbd7 100644
+--- a/src/text.c
++++ b/src/text.c
+@@ -1694,6 +1694,65 @@ u8 GetMenuCursorDimensionByFont(u8 fontId, u8 whichDimension)
+     return sMenuCursorDimensions[fontId][whichDimension];
+ }
+ 
++
++/* PT-BR synthesized tilde glyphs: base Latin letter plus the tilde of n-tilde. */
++/* The original 2-bpp fonts do not include glyphs for A/O/a/o with a tilde.
++ * Draw the base glyph in the current palette and copy only the accent rows
++ * from N-tilde/n-tilde where the corresponding N/n row is blank. */
++static void ComposePortugueseGlyph(u16 glyphId, const u16 *font, const u8 *widths)
++{
++    static const struct { u8 slot, letter, tilde, plain; } sLetters[] =
++    {
++        { CHAR_A_TILDE, CHAR_A, CHAR_N_TILDE, CHAR_N },
++        { CHAR_O_TILDE, CHAR_O, CHAR_N_TILDE, CHAR_N },
++        { CHAR_a_TILDE, CHAR_a, CHAR_n_TILDE, CHAR_n },
++        { CHAR_o_TILDE, CHAR_o, CHAR_n_TILDE, CHAR_n },
++    };
++    u32 tildeTop[8], tildeBottom[8], plainTop[8], plainBottom[8];
++    u32 emptyTop[8], emptyBottom[8];
++    u32 row, old, blank;
++    unsigned y, x;
++    int shift;
++    const u16 *glyphs;
++    const unsigned idx = (unsigned)(glyphId - CHAR_A_TILDE);
++    if (glyphId < CHAR_A_TILDE || glyphId > CHAR_o_TILDE)
++        return;
++    glyphs = font + 0x20 * sLetters[idx].letter;
++    DecompressGlyphTile(glyphs, gCurGlyph.gfxBufferTop);
++    DecompressGlyphTile(glyphs + 0x10, gCurGlyph.gfxBufferBottom);
++
++    glyphs = font + 0x20 * sLetters[idx].tilde;
++    DecompressGlyphTile(glyphs, tildeTop);
++    DecompressGlyphTile(glyphs + 0x10, tildeBottom);
++    glyphs = font + 0x20 * sLetters[idx].plain;
++    DecompressGlyphTile(glyphs, plainTop);
++    DecompressGlyphTile(glyphs + 0x10, plainBottom);
++    glyphs = font + 0x20 * CHAR_SPACE;
++    DecompressGlyphTile(glyphs, emptyTop);
++    DecompressGlyphTile(glyphs + 0x10, emptyBottom);
++
++    shift = ((int)widths[sLetters[idx].letter] - (int)widths[sLetters[idx].tilde]) / 2;
++    for (y = 0; y < 16; ++y)
++    {
++        u32 *dest = y < 8 ? gCurGlyph.gfxBufferTop + y : gCurGlyph.gfxBufferBottom + (y - 8);
++        row = y < 8 ? tildeTop[y] : tildeBottom[y - 8];
++        old = y < 8 ? plainTop[y] : plainBottom[y - 8];
++        blank = y < 8 ? emptyTop[y] : emptyBottom[y - 8];
++        if (old != blank)
++            continue;
++        for (x = 0; x < 8; ++x)
++        {
++            unsigned dx;
++            const u32 pixel = (row >> (x * 4)) & 15;
++            const u32 bg = (blank >> (x * 4)) & 15;
++            if (pixel == bg || (int)x + shift < 0 || (int)x + shift >= 8)
++                continue;
++            dx = (unsigned)((int)x + shift);
++            *dest = (*dest & ~((u32)15 << (dx * 4))) | (pixel << (dx * 4));
++        }
++    }
++}
++
+ static void DecompressGlyph_Small(u16 glyphId, bool32 isJapanese)
+ {
+     const u16 *glyphs;
+@@ -1725,6 +1784,8 @@ static void DecompressGlyph_Small(u16 glyphId, bool32 isJapanese)
+         }
+ 
+         gCurGlyph.height = 13;
++        if (glyphId >= CHAR_A_TILDE && glyphId <= CHAR_o_TILDE)
++            ComposePortugueseGlyph(glyphId, gFontSmallLatinGlyphs, gFontSmallLatinGlyphWidths);
+     }
+ }
+ 
+@@ -1767,6 +1828,8 @@ static void DecompressGlyph_Narrow(u16 glyphId, bool32 isJapanese)
+         }
+ 
+         gCurGlyph.height = 15;
++        if (glyphId >= CHAR_A_TILDE && glyphId <= CHAR_o_TILDE)
++            ComposePortugueseGlyph(glyphId, gFontNarrowLatinGlyphs, gFontNarrowLatinGlyphWidths);
+     }
+ }
+ 
+@@ -1809,6 +1872,8 @@ static void DecompressGlyph_SmallNarrow(u16 glyphId, bool32 isJapanese)
+         }
+ 
+         gCurGlyph.height = 12;
++        if (glyphId >= CHAR_A_TILDE && glyphId <= CHAR_o_TILDE)
++            ComposePortugueseGlyph(glyphId, gFontSmallNarrowLatinGlyphs, gFontSmallNarrowLatinGlyphWidths);
+     }
+ }
+ 
+@@ -1853,6 +1918,8 @@ static void DecompressGlyph_Short(u16 glyphId, bool32 isJapanese)
+         }
+ 
+         gCurGlyph.height = 14;
++        if (glyphId >= CHAR_A_TILDE && glyphId <= CHAR_o_TILDE)
++            ComposePortugueseGlyph(glyphId, gFontShortLatinGlyphs, gFontShortLatinGlyphWidths);
+     }
+ }
+ 
+@@ -1895,6 +1962,8 @@ static void DecompressGlyph_Normal(u16 glyphId, bool32 isJapanese)
+         }
+ 
+         gCurGlyph.height = 15;
++        if (glyphId >= CHAR_A_TILDE && glyphId <= CHAR_o_TILDE)
++            ComposePortugueseGlyph(glyphId, gFontNormalLatinGlyphs, gFontNormalLatinGlyphWidths);
+     }
+ }
+ 

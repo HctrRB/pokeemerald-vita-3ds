@@ -28,6 +28,7 @@ from pokeemerald_vita_builder import vtree  # noqa: E402
 from pokeemerald_vita_builder import web  # noqa: E402
 from pokeemerald_vita_builder import webmanifest as wm  # noqa: E402
 import release_audit as ra  # noqa: E402
+from translation_literals import translation_mask  # noqa: E402
 
 
 ROM_US = ROOT / "rom us" / "Pokemon - Emerald Version (USA, Europe).gba"
@@ -243,6 +244,26 @@ class BuilderUnitTests(unittest.TestCase):
             self.assertTrue(len(text_bin) > 0)
             blob = fl.pack_followers_pak({"text/en.bin": text_bin, "mon/0001.bin": bytes(64)})
             self.assertEqual(blob[:4], b"PKF1")
+
+    def test_shared_english_and_portuguese_cartridge(self) -> None:
+        sha1 = "a" * 40
+        rom = {"name": "English Emerald", "code": "BPEE", "sha1": sha1, "language": "en"}
+        manifest = {
+            "supportedRoms": [rom],
+            "dataAbi": "12345678",
+            "assets": {},
+            "variants": [{"language": "pt_br", "rom": rom, "dataAbi": "abcdef01", "assets": {}}],
+        }
+        self.assertEqual(wm.variant_for(manifest, sha1)["language"], "en")
+        self.assertEqual(wm.variant_for(manifest, sha1, "pt_br")["dataAbi"], "abcdef01")
+        self.assertIsNone(wm.variant_for(manifest, "b" * 40, "pt_br"))
+
+    def test_catalog_mask_requires_short_text_boundary(self) -> None:
+        short_text = b"abc\xff"
+        long_text = b"longer"
+        data = b"xabc\xff\x00abc\xfflonger"
+        self.assertEqual(translation_mask(data, {long_text}, {short_text}),
+                         bytearray(6) + bytearray([1] * 10))
 
     def test_synthetic_web_build_and_audit(self) -> None:
         rom = _minimal_gba_rom(size=16 * 1024 * 1024)

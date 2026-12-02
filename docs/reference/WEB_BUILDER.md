@@ -54,7 +54,8 @@ When `PORT_EXTERNAL_ASSETS` is enabled in `CMakeLists.txt`, game data is kept ou
 
 ## 2. Clean payload packaging (`tools/vita_pak/`)
 
-For each supported language (`en` from `build-vita/`, `es` from `build-vita-es/`):
+Build English in `build-vita/` and each localized variant in `build-vita-<locale>/`. Pass `-RomAudio`
+when preparing a build for the web payload.
 
 1. **`gen_recipe.py`:** decomposes every entry of `emeraldvita.pak` into ROM copies, byte fills,
    record remaps, LZ77 decompressions and `VITAREL` pointer sites (`emeraldvita.recipe`), auditing
@@ -66,16 +67,28 @@ For each supported language (`en` from `build-vita/`, `es` from `build-vita-es/`
    texels. Spanish builds pass `--voxel-dir` pointing at `build-vita-es/voxel` so localized building
    textures match the native Spanish VPK.
 3. **`build_web_payload.py`:** strips GBA UI sprites into `ui2/ui_atlas_clean.bin` (`strip_ui_atlas`
-   in `builder/pokeemerald_vita_builder/ui_atlas.py`), packages EN (`payload/`) and ES (`payload/es/`)
+   in `builder/pokeemerald_vita_builder/ui_atlas.py`), packages the English (`payload/`) and optional localized (`payload/<locale>/`)
    binaries, recipes, LiveArea art, licences and `builder/pokeemerald_vita_builder/` into
-   `EmeraldVita-WebPayload.zip`, and writes `web-manifest.json` (`webmanifest.py`).
+   `EmeraldVita-WebPayload.zip`, and writes `web-manifest.json` (`webmanifest.py`). Only add variants
+   that pass the recipe limits and release audit. The build tool accepts `--fr-build`, `--it-build`
+   and `--pt-br-build` for explicitly supplied build directories.
 4. **`release_audit.py`:** scans `EmeraldVita-WebPayload.zip` against clean EN and ES ROMs with
    exact sliding-window matching (`--web-payload --strict`), verifying manifest hashes, clean
    atlases, zero non-ROM texels and zero leaked ROM runs.
 
+For PT-BR, generate the recipe with `gen_recipe.py --translation tools/locales/pt_br` and the
+English dump. The generator reconstructs the staged files, attributes matches to the community
+catalog and checks the unexplained bytes against its usual limits. When auditing a PT-BR payload,
+pass the staged tree with `--pt-br-stage build-vita-pt_br/stage`. The auditor still scans the
+complete recipe against BPEE. It reports individual matching bytes in other cartridges separately only where the
+reconstructed script or game data verifies their catalog origin. Unverified bytes inside a
+mixed match still count toward the normal audit limit.
+
 ## 3. Browser VPK builder (`web/` and `builder/`)
 
-The static site in `web/` runs completely client-side with zero backend:
+The static site in `web/` runs entirely in the browser. Clean French (`BPEF`) and Italian (`BPEI`)
+dumps select their Beta variants when the payload provides them. The language selector for an
+English dump offers Brazilian Portuguese when that variant is present for the same SHA-1.
 
 | File | Role |
 |---|---|

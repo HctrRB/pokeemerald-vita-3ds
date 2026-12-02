@@ -17,6 +17,7 @@ Nothing from the ROM is written outside the staging tree. Based on Emerald 3DS's
 tools/localize_*.py and tools/locale_lists.py (CC BY-NC-SA 4.0, NOTICE.md).
 """
 import argparse
+import glob
 import gzip
 import hashlib
 import json
@@ -32,7 +33,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 LANGUAGES = os.path.join(HERE, "languages.json")
 # Copied into the staging tree: everything the build reads, nothing it writes or ignores
-SKIP_TOP = {".git", ".trail", ".codex", ".gemini", ".assets_src", "logs", "releases", "imagenes", "voxelgen", "rom esp", "rom us", "node_modules"}
+SKIP_TOP = {".git", ".trail", ".codex", ".gemini", ".assets_src", "logs", "releases", "imagenes", "voxelgen", "rom esp", "rom us", "rom fr", "rom it", "node_modules"}
 SKIP_PREFIX = ("build", "cmake-build")
 # Easy Chat's move and species groups: bare ID lists in the alphabetical order of their names
 ID_LISTS = (
@@ -97,7 +98,7 @@ def encoded(data):
 
 
 def replacement(kind, data, size):
-    if kind == "c":
+    if kind in ("c", "u8array"):
         return "{" + encoded(data) + "}"
     if kind == "asm":
         return "\n\t.byte " + encoded(data) + "\n"
@@ -107,6 +108,12 @@ def replacement(kind, data, size):
         return ",".join("0x%04X" % n for n in struct.unpack("<6H", data))
     if kind == "u16array":
         return ",".join("0x%04X" % n for n in struct.unpack("<%dH" % (size // 2), data))
+    if kind == "u16rows2":
+        return ",".join("{0x%04X,0x%04X}" % pair for pair in struct.iter_unpack("<2H", data))
+    if kind == "u8rows9":
+        if size != 27:
+            raise ValueError("naming column dimensions")
+        return "{" + ",".join("{" + encoded(data[i:i + 9]) + "}" for i in range(0, size, 9)) + "}"
     if kind == "u8rows22":
         if size != 18 * 22:
             raise ValueError("type name table dimensions")
@@ -231,6 +238,21 @@ def write_if_changed(stage, rel, data):
 
 def stage(locale, rom_path, stage_dir):
     lang = next((l for l in json.load(open(LANGUAGES, encoding="utf-8"))["languages"] if l["code"] == locale), None)
+    if locale == "pt_br":
+        base_sha1 = "f3ae088181bf583e55daf962a92bb46f4f1d07b7"
+        with open(rom_path, "rb") as source:
+            if hashlib.file_digest(source, "sha1").hexdigest() != base_sha1:
+                sys.exit("Portuguese uses a clean English BPEE cartridge")
+        patches = sorted(glob.glob(os.path.join(HERE, locale, "patches", "*.patch")))
+        sync(stage_dir, set())
+        for rel in patched_files(patches):
+            write_if_changed(stage_dir, rel, open(os.path.join(ROOT, rel), encoding="utf-8").read())
+        apply_patches(stage_dir, patches)
+        subprocess.run([sys.executable, os.path.join(ROOT, "tools/localize_portuguese.py"),
+                        "--tree", stage_dir], check=True)
+        subprocess.run([sys.executable, os.path.join(ROOT, "tools/ui2/gen_town_signs.py"),
+                        "--root", stage_dir], check=True)
+        return
     if lang is None or lang.get("source") != "rom":
         sys.exit(f"'{locale}' is not a language made from a ROM in {LANGUAGES}")
     rom = open(rom_path, "rb").read()
@@ -268,6 +290,7 @@ def stage(locale, rom_path, stage_dir):
            for rel in texts if os.path.exists(os.path.join(base_dir, rel))}
     shutil.rmtree(base_dir, ignore_errors=True)
 
+    id_sources = {rel: out[rel] for _, rel, _, _, _ in manifest["idLists"]}
     stale = [rel for rel, f in manifest["files"].items()
              if hashlib.sha256(out[rel].encode("utf-8")).hexdigest() != f["sha256"]]
     if stale:
@@ -285,7 +308,7 @@ def stage(locale, rom_path, stage_dir):
     out["src/data/battle_frontier/trainer_hill.h"] = floors(out["src/data/battle_frontier/trainer_hill.h"], rom, manifest["floors"])
     for name, rel, constants, offset, size in manifest["idLists"]:
         consts = open(os.path.join(ROOT, constants), encoding="utf-8").read()
-        out[rel] = id_list(out[rel], consts, rom, offset, size, name)
+        out[rel] = id_list(id_sources[rel], consts, rom, offset, size, name)
 
     written = sum(write_if_changed(stage_dir, rel, data) for rel, data in out.items())
     written += sum(write_if_changed(stage_dir, rel, data) for rel, data in graphics.items())

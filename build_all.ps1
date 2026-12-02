@@ -4,7 +4,7 @@
 # time (to get the game files). Installs MSYS2 in C:\msys64 when it is missing, then runs
 # build_all.sh in it; the result is EmeraldVita.vpk next to this script. Work in progress:
 # please report bugs as GitHub issues.
-param([string]$Rom = "")
+param([string]$Rom = "", [ValidateSet("auto", "pt_br")][string]$Locale = "auto")
 $ErrorActionPreference = "Stop"
 
 function Fail([string]$msg) {
@@ -93,6 +93,7 @@ if (-not (Test-Path -LiteralPath $bashExe)) {
 
 $env:BUILD_ALL_DIR = $scriptDir
 $env:BUILD_ALL_ROM = $Rom
+$env:BUILD_ALL_LOCALE = $Locale.ToLowerInvariant()
 
 # An MSYS2 installed earlier may be missing packages and be out of date. Installing them needs
 # a full update first, and when that updates MSYS2 itself it closes every MSYS2 program, the

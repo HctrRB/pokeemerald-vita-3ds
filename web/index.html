@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Pokémon Emerald Vita — Hoenn in 3D Voxels for PS Vita &amp; Web VPK Builder</title>
-  <meta name="description" content="Explore Hoenn in 3D voxels, HD-2D lighting, 3D battles, roaming wild Pokémon, and HGSS followers on PS Vita. Build pokeemerald.vpk locally in your browser from your own English (BPEE) or Spanish (BPES) Pokémon Emerald cartridge dump.">
+  <meta name="description" content="Explore Hoenn in 3D voxels, HD-2D lighting, 3D battles, roaming wild Pokémon, and HGSS followers on PS Vita. Build pokeemerald.vpk locally in your browser from your own Pokémon Emerald cartridge dump (BPEE, BPES, BPEF or BPEI).">
   <meta name="theme-color" content="#07100D">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/web/media/favicon-32.png">
   <link rel="icon" type="image/png" sizes="512x512" href="assets/web/media/favicon-512.png">
@@ -109,7 +109,7 @@
 
           <h1 class="hero-title" data-i18n="hero_title">Return to Hoenn in Living 3D</h1>
           <p class="hero-lead" data-i18n="hero_lead">
-            Explore Pokémon Emerald's tropical region like never before: sunlit 3D voxel cities, rain-swept routes, roaming wild Pokémon, 3D battles, and your partner walking right behind you. Package your own English (BPEE) or Spanish (BPES) cartridge into a PS Vita VPK right in your browser.
+            Explore Pokémon Emerald's tropical region like never before: sunlit 3D voxel cities, rain-swept routes, roaming wild Pokémon, 3D battles, and your partner walking right behind you. Package your own English (BPEE), Spanish (BPES), French (BPEF, Beta) or Italian (BPEI, Beta) cartridge into a PS Vita VPK right in your browser.
           </p>
 
           <div class="cta-row">
@@ -206,7 +206,7 @@
                 </svg>
               </div>
               <p class="dropzone-title" data-i18n="drop_title">Drop your Pokémon Emerald .gba or .zip here</p>
-              <p id="dropzone-subtext" class="dropzone-sub" data-i18n="drop_sub">Or click to browse · Clean 16 MB BPEE (USA/Europe) or BPES (Spain)</p>
+              <p id="dropzone-subtext" class="dropzone-sub" data-i18n="drop_sub">Or click to browse · Clean 16 MB BPEE / BPES / BPEF / BPEI</p>
               <input type="file" id="rom-file-input" class="sr-only" accept=".gba,.agb,.bin,.zip">
             </div>
 
@@ -215,6 +215,10 @@
                 <strong id="rom-detected-code" class="rom-detected-code"></strong>
                 <div id="rom-detected-sha" class="rom-detected-sha"></div>
               </div>
+              <label id="build-locale-choice" hidden>
+                <span data-i18n="build_locale">Game language</span>
+                <select id="build-locale"><option value="en">English</option><option value="pt_br">Português (Brasil)</option></select>
+              </label>
               <span id="rom-detected-lang" class="badge-vita"></span>
             </div>
 
@@ -304,6 +308,20 @@
                   <span class="badge-vita">BPES</span>
                 </div>
                 <span class="rom-spec-sha">SHA-1: fe1558a3dcb0360ab558969e09b690888b846dd9</span>
+              </li>
+              <li class="rom-spec-item">
+                <div class="rom-spec-head">
+                  <span data-i18n="side_rom_fr_label">France (French, Beta)</span>
+                  <span class="badge-vita">BPEF</span>
+                </div>
+                <span class="rom-spec-sha">SHA-1: ca666651374d89ca439007bed54d839eb7bd14d0</span>
+              </li>
+              <li class="rom-spec-item">
+                <div class="rom-spec-head">
+                  <span data-i18n="side_rom_it_label">Italy (Italian, Beta)</span>
+                  <span class="badge-vita">BPEI</span>
+                </div>
+                <span class="rom-spec-sha">SHA-1: 1692db322400c3141c5de2db38469913ceb1f4d4</span>
               </li>
             </ul>
 
@@ -741,6 +759,6 @@
     </div>
   </footer>
 
-  <script type="module" src="js/app.js?v=20261202"></script>
+  <script type="module" src="js/app.js?v=20261202-i18n"></script>
 </body>
 </html>

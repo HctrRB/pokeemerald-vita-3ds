@@ -178,6 +178,11 @@ add_custom_command(
     COMMENT "Externalising map layouts (gen_map_data)"
     VERBATIM)
 
+# The script preprocessor expands assembly includes before invoking the assembler.
+# CMake needs the included sources to detect text changes in a localized stage.
+file(GLOB VITA_MYSTERY_GIFT_INCLUDES CONFIGURE_DEPENDS "${ROOT}/data/scripts/gift_*.inc")
+file(GLOB_RECURSE VITA_EVENT_SCRIPT_INCLUDES CONFIGURE_DEPENDS
+    "${ROOT}/data/maps/*.inc" "${ROOT}/data/scripts/*.inc" "${ROOT}/data/text/*.inc")
 file(GLOB DATA_ASM CONFIGURE_DEPENDS "${ROOT}/data/*.s")
 list(FILTER DATA_ASM EXCLUDE REGEX "/data/(maps|multiboot_berry_glitch_fix|multiboot_ereader|multiboot_pokemon_colosseum)\\.s$")
 set(SCRIPT_ASM_REGEX "/data/(battle_ai_scripts|battle_anim_scripts|battle_scripts_1|battle_scripts_2|contest_ai_scripts|event_scripts|field_effect_scripts)\\.s$")
@@ -225,6 +230,10 @@ foreach(SOURCE IN LISTS DATA_ASM SCRIPT_ASM SONG_ASM)
             else()
                 set(EXTRA_ASM_DEPS "${VITA_ROM_AUDIO_MODE_STAMP}")
             endif()
+        elseif(RELATIVE_SOURCE STREQUAL "data/mystery_gift.s")
+            set(EXTRA_ASM_DEPS ${VITA_MYSTERY_GIFT_INCLUDES})
+        elseif(RELATIVE_SOURCE STREQUAL "data/event_scripts.s")
+            set(EXTRA_ASM_DEPS ${VITA_EVENT_SCRIPT_INCLUDES})
         else()
             set(EXTRA_ASM_DEPS "")
         endif()

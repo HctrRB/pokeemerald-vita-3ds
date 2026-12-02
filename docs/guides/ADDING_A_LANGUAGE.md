@@ -33,12 +33,12 @@ Everything a language brings lives in one row of `tools/locales/languages.json` 
 3. **Game text.** For a `rom` language, make its manifest: `python tools/locales/remap_manifest.py
    --locale <code> --source <manifest> --reference <folder> --symbols <symbols>` imports one made
    for another tree (this is how the Spanish one came from Emerald 3DS, see `NOTICE.md`). See
-   "Importing a manifest" below. A `catalog` language (no official cartridge: its game text kept in
-   its folder, over a ROM of its `base` language) is not staged yet: `tools/locales/localize.py`
-   only handles `rom` languages.
+   "Importing a manifest" below. Brazilian Portuguese (`pt_br`) applies the community catalogs
+   and its glyph patch in staging, using a clean English (`BPEE`) dump as its base. To prepare assets and build in one step, use
+   `build_all.ps1 -Locale pt_br -Rom <English dump>`.
 4. **Build it.** `.\build_vita.ps1 -Locale <code> -Rom <your ROM of that language>` builds in
-   `build-vita-<code>\`. `tools/locales/compile_ui.py` stops the build on a translation whose
-   `printf` conversions differ from the English ones or that uses a letter not listed for it, and
+   `build-vita-<code>\`. Pass the English dump with `-Locale pt_br`. `tools/locales/compile_ui.py`
+   stops the build if a translation changes the `printf` arguments or uses an unlisted letter. It
    writes `build-vita-<code>/ui2/locale.bin.txt` with the missing strings and the ones much wider
    than the English text.
 5. **Fix the layout.** Play it. Where a game screen cuts or overlaps the longer text, or puts words

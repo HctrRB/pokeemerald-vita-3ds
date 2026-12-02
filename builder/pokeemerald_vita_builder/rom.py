@@ -1,6 +1,6 @@
 """Recognize and validate supported Pokémon Emerald GBA ROM dumps.
 
-Supports retail English (BPEE) and Spanish (BPES) 16 MiB dumps by SHA-1
+Supports retail English, Spanish, French and Italian 16 MiB dumps by SHA-1
 (also accepts trimmed dumps missing trailing 0xFF padding or a ZIP archive
 containing a single .gba file). Adapted from Emerald 3DS (CC BY-NC-SA 4.0).
 """
@@ -21,6 +21,8 @@ SUPPORTED_SHA1 = ENGLISH_SHA1
 ROM_PROFILES: dict[str, str] = {
     "BPEE": ENGLISH_SHA1,
     "BPES": SPANISH_SHA1,
+    "BPEF": "ca666651374d89ca439007bed54d839eb7bd14d0",
+    "BPEI": "1692db322400c3141c5de2db38469913ceb1f4d4",
 }
 ROM_SIZE = 16 * 1024 * 1024
 KNOWN_CODES: dict[str, str] = {

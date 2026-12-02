@@ -1,0 +1,45 @@
+Adapted from Emerald 3DS (CC BY-NC-SA 4.0, NOTICE.md).
+
+--- a/src/international_string_util.c
++++ b/src/international_string_util.c
+@@ -85,9 +85,9 @@
+ 
+ void CopyMonCategoryText(int dexNum, u8 *dest)
+ {
+-    u8 *str = StringCopy(dest, gPokedexEntries[dexNum].categoryName);
++    u8 *str = StringCopy(dest, gText_Pokemon);
+     *str = CHAR_SPACE;
+-    StringCopy(str + 1, gText_Pokemon);
++    StringCopy(str + 1, gPokedexEntries[dexNum].categoryName);
+ }
+ 
+ u8 *GetStringClearToWidth(u8 *dest, int fontId, const u8 *str, int totalStringWidth)
+--- a/src/battle_message.c
++++ b/src/battle_message.c
+@@ -301,6 +301,8 @@
+ const u8 gText_StatRose[] = _("rose!");
+ static const u8 sText_StatHarshly[] = _("harshly ");
+ static const u8 sText_StatFell[] = _("fell!");
++static const u8 sText_StatRoseSubstantially[] = _("subiu muito!");
++static const u8 sText_StatFellSubstantially[] = _("caiu muito!");
+ static const u8 sText_AttackersStatRose[] = _("{B_ATK_NAME_WITH_PREFIX}'s {B_BUFF1}\n{B_BUFF2}");
+ const u8 gText_DefendersStatRose[] = _("{B_DEF_NAME_WITH_PREFIX}'s {B_BUFF1}\n{B_BUFF2}");
+ static const u8 sText_UsingItemTheStatOfPkmnRose[] = _("Using {B_LAST_ITEM}, the {B_BUFF1}\nof {B_SCR_ACTIVE_NAME_WITH_PREFIX} {B_BUFF2}");
+@@ -2775,6 +2777,17 @@
+         {
+         case B_BUFF_STRING: // battle string
+             hword = T1_READ_16(&src[srcID + 1]);
++            if (srcID + 5 < TEXT_BUFF_ARRAY_COUNT && src[srcID + 3] == B_BUFF_STRING)
++            {
++                const u16 next = T1_READ_16(&src[srcID + 4]);
++                if ((hword == STRINGID_STATSHARPLY && next == STRINGID_STATROSE)
++                 || (hword == STRINGID_STATHARSHLY && next == STRINGID_STATFELL))
++                {
++                    StringAppend(dst, hword == STRINGID_STATSHARPLY ? sText_StatRoseSubstantially : sText_StatFellSubstantially);
++                    srcID += 6;
++                    break;
++                }
++            }
+             StringAppend(dst, gBattleStringsTable[hword - BATTLESTRINGS_TABLE_START]);
+             srcID += 3;
+             break;
