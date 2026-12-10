@@ -10,10 +10,20 @@ from __future__ import annotations
 import hashlib
 import io
 import zipfile
+import zlib
 from dataclasses import dataclass
 from pathlib import Path
+from typing import BinaryIO
 
 from .errors import BuilderError
+
+ZIP_READ_ERRORS = (zipfile.BadZipFile, NotImplementedError, RuntimeError, EOFError, zlib.error, OSError)
+try:
+    from lzma import LZMAError
+except ImportError:
+    pass
+else:
+    ZIP_READ_ERRORS += (LZMAError,)
 
 ENGLISH_SHA1 = "f3ae088181bf583e55daf962a92bb46f4f1d07b7"
 SPANISH_SHA1 = "fe1558a3dcb0360ab558969e09b690888b846dd9"
@@ -68,12 +78,27 @@ class Rom:
     source: Path
 
 
-def _unzip(data: bytes) -> bytes:
-    with zipfile.ZipFile(io.BytesIO(data)) as zf:
-        names = [n for n in zf.namelist() if n.lower().endswith((".gba", ".agb", ".bin"))]
-        if len(names) != 1:
-            raise BuilderError("The ZIP file must contain exactly one .gba file.", code="rom_zip_contents")
-        return zf.read(names[0])
+def _unzip(source: BinaryIO) -> bytes:
+    try:
+        with zipfile.ZipFile(source) as archive:
+            entries = [
+                entry for entry in archive.infolist()
+                if not entry.is_dir() and entry.filename.lower().endswith((".gba", ".agb", ".bin"))
+            ]
+            if len(entries) != 1:
+                raise BuilderError("The ZIP file must contain exactly one .gba file.", code="rom_zip_contents")
+            entry = entries[0]
+            if entry.flag_bits & 1:
+                raise BuilderError("The ROM entry is encrypted.", code="rom_unreadable")
+            if entry.file_size > ROM_SIZE:
+                raise BuilderError("This file is larger than a GBA cartridge.", code="rom_too_large")
+            with archive.open(entry) as stream:
+                payload = stream.read(ROM_SIZE + 1)
+            if len(payload) > ROM_SIZE or len(payload) != entry.file_size:
+                raise BuilderError("The ROM entry has an invalid size.", code="rom_unreadable")
+            return payload
+    except ZIP_READ_ERRORS as exc:
+        raise BuilderError("The ROM file could not be read.", str(exc), code="rom_unreadable") from exc
 
 
 def header(data: bytes) -> tuple[str, str]:
@@ -87,10 +112,11 @@ def header(data: bytes) -> tuple[str, str]:
 def check_rom_bytes(data: bytes, source: Path, supported: tuple[str, ...] | None = None) -> Rom:
     """Validate ROM bytes already in memory and normalize trimmed dumps."""
     if source.suffix.lower() == ".zip":
-        try:
-            data = _unzip(data)
-        except zipfile.BadZipFile as exc:
-            raise BuilderError("The ROM file could not be read.", str(exc), code="rom_unreadable") from exc
+        data = _unzip(io.BytesIO(data))
+    return _check_plain_rom(data, source, supported)
+
+
+def _check_plain_rom(data: bytes, source: Path, supported: tuple[str, ...] | None) -> Rom:
     if len(data) > ROM_SIZE:
         raise BuilderError(
             "This file is larger than a GBA cartridge; it is not the supported ROM.",
@@ -127,7 +153,8 @@ def load_rom(path: Path, supported: tuple[str, ...] | None = None) -> Rom:
     if not path.is_file():
         raise BuilderError(f"The ROM file was not found:\n{path.name}", code="rom_not_found")
     try:
-        data = path.read_bytes()
+        with path.open("rb") as stream:
+            data = _unzip(stream) if path.suffix.lower() == ".zip" else stream.read(ROM_SIZE + 1)
     except OSError as exc:
         raise BuilderError("The ROM file could not be read.", str(exc), code="rom_unreadable") from exc
-    return check_rom_bytes(data, path, supported)
+    return _check_plain_rom(data, path, supported)

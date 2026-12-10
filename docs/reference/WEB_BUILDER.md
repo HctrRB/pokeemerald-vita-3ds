@@ -52,6 +52,12 @@ When `PORT_EXTERNAL_ASSETS` is enabled in `CMakeLists.txt`, game data is kept ou
   - `PortDoor_Get` (`src/field_door.c`): resolves `sPortDoor.gfx->tiles` before adding
     `sPortDoor.offset` and checks `Port_GetAssetSizeExact` on the raw stub pointer.
 
+Before normalizing or hashing a ROM, the browser checks a flat file's size and reads ZIP archives
+by range. It reads a bounded tail and directory, then reads or streams just the chosen ROM entry.
+The Python CLI opens ZIP paths as files and bounds the selected member's read. Both apply the
+cartridge size limit before padding trimmed dumps with FF bytes. The browser extracts the
+distribution manifest under its own 1 MiB entry limit.
+
 ## 2. Clean payload packaging (`tools/vita_pak/`)
 
 Build English in `build-vita/` and each localized variant in `build-vita-<locale>/`. Pass `-RomAudio`

@@ -71,113 +71,147 @@ function readAscii(bytes, start, end) {
   return out;
 }
 
-async function inflateRaw(compressed) {
+const ZIP_END_SIZE = 22;
+const ZIP_TAIL_LIMIT = ZIP_END_SIZE + 65535;
+const ZIP_DIRECTORY_LIMIT = 8 * 1024 * 1024;
+const ZIP_DEFLATE_OVERHEAD_LIMIT = 64 * 1024;
+const PAYLOAD_MANIFEST_LIMIT = 1024 * 1024;
+
+async function readView(file, start, end) {
+  return new DataView(await file.slice(start, end).arrayBuffer());
+}
+
+async function readZipDirectory(file) {
+  const tailStart = Math.max(0, file.size - ZIP_TAIL_LIMIT);
+  const tail = await readView(file, tailStart, file.size);
+
+  for (let pos = tail.byteLength - ZIP_END_SIZE; pos >= 0; pos -= 1) {
+    if (tail.getUint32(pos, true) !== ZIP_EOCD_SIG ||
+        pos + ZIP_END_SIZE + tail.getUint16(pos + 20, true) !== tail.byteLength) {
+      continue;
+    }
+    const entries = tail.getUint16(pos + 10, true);
+    const length = tail.getUint32(pos + 12, true);
+    const offset = tail.getUint32(pos + 16, true);
+    if (tail.getUint32(pos + 4, true) !== 0 ||
+        tail.getUint16(pos + 8, true) !== entries ||
+        length > ZIP_DIRECTORY_LIMIT || offset + length > tailStart + pos) {
+      break;
+    }
+    return { view: await readView(file, offset, offset + length), entries, offset };
+  }
+  throw new Error("The ZIP archive directory could not be read.");
+}
+
+function findZipEntry(directory, entryName) {
+  const { view, entries } = directory;
+  const decoder = new TextDecoder("utf-8");
+  const candidates = [];
+  let cursor = 0;
+  for (let index = 0; index < entries; index += 1) {
+    if (cursor + 46 > view.byteLength || view.getUint32(cursor, true) !== ZIP_CEN_SIG) {
+      throw new Error("Truncated ZIP directory.");
+    }
+    const nameLen = view.getUint16(cursor + 28, true);
+    const end = cursor + 46 + nameLen + view.getUint16(cursor + 30, true) + view.getUint16(cursor + 32, true);
+    if (end > view.byteLength) {
+      throw new Error("Truncated ZIP directory entry.");
+    }
+    const name = decoder.decode(new Uint8Array(view.buffer, cursor + 46, nameLen));
+    if (entryName ? name === entryName : /\.(gba|agb|bin)$/i.test(name)) {
+      candidates.push({
+        flags: view.getUint16(cursor + 8, true),
+        method: view.getUint16(cursor + 10, true),
+        compSize: view.getUint32(cursor + 20, true),
+        uncompSize: view.getUint32(cursor + 24, true),
+        localOff: view.getUint32(cursor + 42, true)
+      });
+    }
+    cursor = end;
+  }
+  return candidates;
+}
+
+async function inflateRaw(compressed, size) {
   if (typeof DecompressionStream === "undefined") {
     throw new Error("DecompressionStream unavailable in this browser.");
   }
-  const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
-  return new Uint8Array(await new Response(stream).arrayBuffer());
+  const output = new Uint8Array(size);
+  const reader = compressed.stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader();
+  let written = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value.byteLength > output.byteLength - written) {
+        await reader.cancel();
+        throw new Error("The ZIP entry exceeds its declared size.");
+      }
+      output.set(value, written);
+      written += value.byteLength;
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  if (written !== output.byteLength) {
+    throw new Error("The ZIP entry does not match its declared size.");
+  }
+  return output;
 }
 
-async function extractSingleEntry(zipBytes, entryName = null) {
-  const view = new DataView(zipBytes.buffer, zipBytes.byteOffset, zipBytes.byteLength);
-  const minEocd = zipBytes.byteLength - 22;
-  const maxCommentScan = Math.max(0, zipBytes.byteLength - 65557);
-  let eocdOffset = -1;
-  for (let pos = minEocd; pos >= maxCommentScan; pos -= 1) {
-    if (view.getUint32(pos, true) === ZIP_EOCD_SIG) {
-      eocdOffset = pos;
-      break;
-    }
-  }
-  if (eocdOffset < 0) {
-    return {
-      ok: false,
-      code: "rom_unreadable",
-      message: "The ZIP archive could not be read.",
-      hint: "Extract the .gba file and drop it directly."
-    };
-  }
-
-  const totalEntries = view.getUint16(eocdOffset + 10, true);
-  const cdOffset = view.getUint32(eocdOffset + 16, true);
-  const decoder = new TextDecoder("utf-8");
-  const romCandidates = [];
-
-  let cursor = cdOffset;
-  for (let i = 0; i < totalEntries && cursor + 46 <= zipBytes.byteLength; i += 1) {
-    if (view.getUint32(cursor, true) !== ZIP_CEN_SIG) {
-      break;
-    }
-    const method = view.getUint16(cursor + 10, true);
-    const compSize = view.getUint32(cursor + 20, true);
-    const uncompSize = view.getUint32(cursor + 24, true);
-    const nameLen = view.getUint16(cursor + 28, true);
-    const extraLen = view.getUint16(cursor + 30, true);
-    const commentLen = view.getUint16(cursor + 32, true);
-    const localOff = view.getUint32(cursor + 42, true);
-    const name = decoder.decode(zipBytes.subarray(cursor + 46, cursor + 46 + nameLen));
-    const lower = name.toLowerCase();
-    if (entryName ? name === entryName : /\.(gba|agb|bin)$/.test(lower)) {
-      romCandidates.push({ name, method, compSize, uncompSize, localOff });
-    }
-    cursor += 46 + nameLen + extraLen + commentLen;
-  }
-
-  if (romCandidates.length !== 1) {
+async function extractSingleEntry(file, entryName = null) {
+  const directory = await readZipDirectory(file);
+  const candidates = findZipEntry(directory, entryName);
+  if (candidates.length !== 1) {
     return {
       ok: false,
       code: "rom_zip_contents",
       message: "The ZIP file must contain exactly one .gba file.",
-      hint: `Found ${romCandidates.length} ROM candidate(s) inside the archive.`
+      hint: "Found " + candidates.length + " ROM candidate(s) inside the archive."
     };
   }
-
-  const target = romCandidates[0];
-  const sizeLimit = entryName ? 1024 * 1024 : ROM_SIZE;
-  if (target.uncompSize > sizeLimit) {
+  const { flags, method, compSize, uncompSize, localOff } = candidates[0];
+  const sizeLimit = entryName ? PAYLOAD_MANIFEST_LIMIT : ROM_SIZE;
+  if (uncompSize > sizeLimit) {
     return {
       ok: false,
       code: "rom_too_large",
-      message: "This file is larger than a 16 MB GBA cartridge.",
+      message: "The ZIP entry exceeds the permitted size.",
       hint: "Select a clean Pokémon Emerald .gba dump."
     };
   }
-
-  if (target.localOff + 30 > zipBytes.byteLength || view.getUint32(target.localOff, true) !== ZIP_LOC_SIG) {
-    return {
-      ok: false,
-      code: "rom_unreadable",
-      message: "Corrupted local header in ZIP archive.",
-      hint: ""
-    };
+  if (flags & 1) throw new Error("The ZIP entry is encrypted.");
+  if (method !== 0 && method !== 8) throw new Error("Unsupported ZIP compression method.");
+  if (method === 0 && compSize !== uncompSize) throw new Error("Invalid stored ZIP entry size.");
+  if (compSize > sizeLimit + ZIP_DEFLATE_OVERHEAD_LIMIT || localOff + 30 > directory.offset) {
+    throw new Error("Invalid ZIP entry extent.");
   }
 
-  const locNameLen = view.getUint16(target.localOff + 26, true);
-  const locExtraLen = view.getUint16(target.localOff + 28, true);
-  const dataStart = target.localOff + 30 + locNameLen + locExtraLen;
-  if (dataStart + target.compSize > zipBytes.byteLength) {
-    return { ok: false, code: "rom_unreadable", message: "Truncated ZIP entry.", hint: "" };
+  const local = await readView(file, localOff, localOff + 30);
+  if (local.getUint32(0, true) !== ZIP_LOC_SIG ||
+      (local.getUint16(6, true) & 1) !== 0 || local.getUint16(8, true) !== method) {
+    throw new Error("Corrupted local header in ZIP archive.");
   }
-  const slice = zipBytes.subarray(dataStart, dataStart + target.compSize);
+  const dataStart = localOff + 30 + local.getUint16(26, true) + local.getUint16(28, true);
+  if (dataStart + compSize > directory.offset) throw new Error("Truncated ZIP entry.");
 
-  if (target.method === 0) {
-    return { ok: true, bytes: slice };
-  }
-  if (target.method === 8) {
-    const inflated = await inflateRaw(slice);
-    return { ok: true, bytes: inflated };
-  }
-  return {
-    ok: false,
-    code: "rom_unreadable",
-    message: `Unsupported ZIP compression method (${target.method}).`,
-    hint: "Unzip the .gba file first and drop it directly."
-  };
+  const compressed = file.slice(dataStart, dataStart + compSize);
+  const bytes = method === 0
+    ? new Uint8Array(await compressed.arrayBuffer())
+    : await inflateRaw(compressed, uncompSize);
+  return { ok: true, bytes };
 }
 
+
 export async function readPayloadManifest(buffer) {
-  const entry = await extractSingleEntry(new Uint8Array(buffer), "web-manifest.json");
+  const bytes = ArrayBuffer.isView(buffer)
+    ? new Uint8Array(buffer.buffer, buffer.byteOffset, buffer.byteLength)
+    : new Uint8Array(buffer);
+  const source = {
+    size: bytes.byteLength,
+    slice: (start, end) => new Blob([bytes.subarray(start, end)])
+  };
+  const entry = await extractSingleEntry(source, "web-manifest.json");
   if (!entry.ok) throw new Error("Missing or unreadable web-manifest.json");
   const manifest = JSON.parse(new TextDecoder().decode(entry.bytes));
   if (manifest.kind !== "emeraldvita-web-payload") throw new Error("Invalid web payload");
@@ -185,26 +219,27 @@ export async function readPayloadManifest(buffer) {
 }
 
 export async function inspectRomFile(file, allowedSha1s = null) {
-  const rawBuffer = await file.arrayBuffer();
-  const rawBytes = new Uint8Array(rawBuffer);
   const isZip = file.name.toLowerCase().endsWith(".zip");
-
-  let romBytes = rawBytes;
-  if (isZip) {
-    const unzipped = await extractSingleEntry(rawBytes);
-    if (!unzipped.ok) {
-      return unzipped;
-    }
-    romBytes = unzipped.bytes;
-  }
-
-  if (romBytes.byteLength > ROM_SIZE) {
+  if (!isZip && file.size > ROM_SIZE) {
     return {
       ok: false,
       code: "rom_too_large",
       message: "This file is larger than a 16 MB GBA cartridge.",
       hint: "Only unmodified Pokémon Emerald (BPEE / BPES / BPEF / BPEI) dumps are supported."
     };
+  }
+
+  let romBytes;
+  try {
+    if (isZip) {
+      const entry = await extractSingleEntry(file);
+      if (!entry.ok) return entry;
+      romBytes = entry.bytes;
+    } else {
+      romBytes = new Uint8Array(await file.arrayBuffer());
+    }
+  } catch (error) {
+    return { ok: false, code: "rom_unreadable", message: error.message, hint: "" };
   }
 
   let normalized = romBytes;
