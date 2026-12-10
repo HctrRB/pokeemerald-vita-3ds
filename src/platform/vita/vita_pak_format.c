@@ -4,6 +4,7 @@
 #include <string.h>
 
 #define VITA_PAK_MAX_ENTRIES (1u << 20)
+#define VITA_PAK_SEEK_MAX UINT64_C(0x7FFFFFFF)
 
 static uint16_t ReadLe16(const uint8_t *p)
 {
@@ -23,9 +24,14 @@ static uint64_t ReadLe64(const uint8_t *p)
     return (uint64_t)ReadLe32(p) | ((uint64_t)ReadLe32(p + 4) << 32);
 }
 
+static bool ExtentFits(const uint64_t offset, const uint64_t size, const uint64_t end)
+{
+    return offset <= end && size <= end - offset;
+}
+
 static bool ReadExactAt(FILE *const fp, const uint64_t offset, void *const out, const size_t size)
 {
-    if (offset > (uint64_t)0x7FFFFFFFu)
+    if (!ExtentFits(offset, size, VITA_PAK_SEEK_MAX))
         return false;
     if (fseek(fp, (long)offset, SEEK_SET) != 0)
         return false;
@@ -78,13 +84,21 @@ bool VitaPakFormat_OpenPath(struct VitaPak *const pak, const char *const filePat
     uint8_t *rawIndex = NULL;
     struct VitaPakEntry *entries = NULL;
     size_t indexBytes;
+    long fileSize;
+    uint64_t fileEnd;
 
     memset(pak, 0, sizeof(*pak));
     pak->fp = fopen(filePath, "rb");
     if (pak->fp == NULL)
         return false;
 
-    if (!ReadExactAt(pak->fp, 0, headerBuf, sizeof(headerBuf)))
+    if (fseek(pak->fp, 0, SEEK_END) != 0)
+        goto fail;
+    fileSize = ftell(pak->fp);
+    if (fileSize < 0 || (uint64_t)fileSize > VITA_PAK_SEEK_MAX)
+        goto fail;
+    fileEnd = (uint64_t)fileSize;
+    if (fileEnd < sizeof(headerBuf) || !ReadExactAt(pak->fp, 0, headerBuf, sizeof(headerBuf)))
         goto fail;
 
     ParseHeader(headerBuf, &pak->header);
@@ -100,6 +114,11 @@ bool VitaPakFormat_OpenPath(struct VitaPak *const pak, const char *const filePat
         goto fail;
 
     indexBytes = (size_t)pak->header.entryCount * VITA_PAK_ENTRY_SIZE;
+    if (pak->header.indexOffset < sizeof(headerBuf)
+        || pak->header.dataOffset > fileEnd
+        || !ExtentFits(pak->header.indexOffset, indexBytes, pak->header.dataOffset))
+        goto fail;
+
     rawIndex = (uint8_t *)malloc(indexBytes);
     entries = (struct VitaPakEntry *)malloc((size_t)pak->header.entryCount * sizeof(*entries));
     if (rawIndex == NULL || entries == NULL)
@@ -121,6 +140,11 @@ bool VitaPakFormat_OpenPath(struct VitaPak *const pak, const char *const filePat
         entries[i].rawSize = ReadLe32(e + 28);
         entries[i].crc32 = ReadLe32(e + 32);
         entries[i].reserved = ReadLe32(e + 36);
+        if ((entries[i].flags & VITA_PAK_FLAG_COMPRESSED) != 0u
+            || entries[i].storedSize != entries[i].rawSize
+            || entries[i].offset < pak->header.dataOffset
+            || !ExtentFits(entries[i].offset, entries[i].storedSize, fileEnd))
+            goto fail;
         if (i > 0u && entries[i].id <= entries[i - 1u].id)
             goto fail;
     }
@@ -172,6 +196,18 @@ const struct VitaPakEntry *VitaPakFormat_Find(const struct VitaPak *const pak, c
             hi = mid;
     }
     return NULL;
+}
+
+bool VitaPakFormat_ReadRange(const struct VitaPak *const pak, const struct VitaPakEntry *const entry,
+                             const uint64_t offset, void *const outBuffer, const size_t size)
+{
+    if (pak == NULL || pak->fp == NULL || entry == NULL || outBuffer == NULL)
+        return false;
+    if ((entry->flags & VITA_PAK_FLAG_COMPRESSED) != 0u || entry->storedSize != entry->rawSize)
+        return false;
+    if (!ExtentFits(offset, size, entry->rawSize) || !ExtentFits(entry->offset, offset, VITA_PAK_SEEK_MAX))
+        return false;
+    return ReadExactAt(pak->fp, entry->offset + offset, outBuffer, size);
 }
 
 bool VitaPakFormat_ReadPayload(const struct VitaPak *const pak, const struct VitaPakEntry *const entry, void *const outBuffer, const size_t outCapacity)

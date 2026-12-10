@@ -19,6 +19,12 @@ What the game reads from the VPK and reads or writes on the memory card.
 | `ui2/` | `src/platform/ui/ui_assets.c` | The new UI's fixed atlas (and `ui2/locale.bin` on non-English builds) |
 | `followers/followers.pak` | `src/follower_mon.c` (`vita_pak.c`) | Follower sprites and messages (PKF1 container) |
 
+The runtime validates the physical file size, index bounds and every entry's stored extent before
+mounting an EM3DPAK. Compressed entries and mismatched stored/raw sizes fail at mount. The index
+retains its ID order and CRC checks. Partial reads through `VitaData_ReadRange` check the requested
+range without rereading the entire entry. Full reads through `VitaPakFormat_ReadPayload` still verify the
+payload CRC.
+
 ## On the memory card (`ux0:data/POKEVITA/`)
 
 | File | Written by | When | Content |

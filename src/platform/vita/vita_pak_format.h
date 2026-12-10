@@ -51,6 +51,8 @@ uint64_t VitaPakFormat_PathId(const char *path);
 bool VitaPakFormat_OpenPath(struct VitaPak *pak, const char *filePath, uint32_t expectedAbi, bool verifyHeaderCrc);
 void VitaPakFormat_Close(struct VitaPak *pak);
 const struct VitaPakEntry *VitaPakFormat_Find(const struct VitaPak *pak, const char *path);
+bool VitaPakFormat_ReadRange(const struct VitaPak *pak, const struct VitaPakEntry *entry,
+                             uint64_t offset, void *outBuffer, size_t size);
 bool VitaPakFormat_ReadPayload(const struct VitaPak *pak, const struct VitaPakEntry *entry, void *outBuffer, size_t outCapacity);
 
 #endif // GUARD_VITA_PAK_FORMAT_H

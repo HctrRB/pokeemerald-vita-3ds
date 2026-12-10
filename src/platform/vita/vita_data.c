@@ -336,20 +336,8 @@ bool VitaData_ReadRange(const char *const relPath, const uint64_t offset, void *
         const struct VitaPakEntry *const entry = VitaPakFormat_Find(&sPak, relPath);
         if (entry != NULL)
         {
-            uint64_t absOffset;
-            bool ok = false;
-
-            if ((entry->flags & VITA_PAK_FLAG_COMPRESSED) != 0u || entry->storedSize != entry->rawSize)
-                return false;
-            if (offset > entry->rawSize || len > (size_t)(entry->rawSize - offset))
-                return false;
-            absOffset = entry->offset + offset;
-            if (absOffset > (uint64_t)0x7FFFFFFFu)
-                return false;
-
             sceKernelLockLwMutex(&sPakMutex, 1, NULL);
-            if (fseek(sPak.fp, (long)absOffset, SEEK_SET) == 0)
-                ok = (fread(outBuffer, 1, len, sPak.fp) == len);
+            const bool ok = VitaPakFormat_ReadRange(&sPak, entry, offset, outBuffer, len);
             sceKernelUnlockLwMutex(&sPakMutex, 1);
             return ok;
         }
