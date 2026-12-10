@@ -39,6 +39,8 @@ Emerald 3DS (see [NOTICE.md](../../NOTICE.md)); the GPU code is written for vita
 
 `VoxelRelief_Init` checks the VXL4 layout and height records, cut variant references and optional edge table before installing the decoded relief. A failed load preserves the installed blob, shadow surface data and lookup state. Reload at renderer initialization while chunk workers are idle.
 
+`VoxelBuildings_Init` stages VXB8 and VXB9 tables, verifies texture extents (including glass) and validates ANIM references before installation. It keeps separate page streams for the renderer and I/O worker. Treat an installed pack as immutable and load a replacement only during quiescent renderer initialization. A failed replacement preserves the previous tables and streams.
+
 ## Chunks
 
 - The world is split into chunks of `CHUNK_SIZE`×`CHUNK_SIZE` metatiles. Up to `MAX_CHUNKS`

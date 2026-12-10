@@ -104,25 +104,6 @@ typedef struct
 
 #define NO_CONDITION 0xFFFFu
 
-static BuildingPage *sPages;
-static uint32_t sPageCount;
-static BuildingModel *sModels;
-static uint32_t sModelCount;
-static BuildingPageModel *sPageModels;
-static uint32_t sPageModelCount;
-static BuildingPlacement *sPlacements;
-static uint32_t sPlacementCount;
-static uint8_t *sHeights;
-static uint16_t *sFootprints;   /* one per height byte */
-static uint16_t *sMasks;        /* 16 rows each */
-static uint32_t sMaskCount;
-static VoxelVertex *sVertices;
-static uint32_t sVertexCount;
-static uint8_t *sQuarters;      /* one per height byte */
-static uint8_t *sVariants;      /* 6 bytes each */
-static uint32_t sVariantCount;
-static uint8_t *sDecks;         /* 8 bytes each */
-static uint32_t sDeckCount;
 /* A placement whose cells keep their own metatile (gen_voxel_buildings.py
  * OWN_GROUND). */
 #define OWN_GROUND 0xFFFFu
@@ -130,10 +111,10 @@ static uint32_t sDeckCount;
  * set by voxel_world.c, which knows the game's layouts. Unset (host tools),
  * a variant is told by its metatile and quarters alone. */
 static bool (*sVariantFits)(const VoxelMapInstance *inst, uint32_t layout, uint32_t metatile);
-static float sMaxTop;
 /* Kept open for the page reads, which come one slice at a time: opening the
  * file again for every slice cost a RomFS path lookup per slice. */
 static FILE *sPageFile;
+static FILE *sWorkerPageFile;
 /* The placements last looked up: a build or a shadow ray asks about every
  * cell it touches, nearly always of the layout it asked about last. */
 static int32_t sLastLayout = -1;
@@ -212,14 +193,40 @@ typedef struct
     uint16_t bg;
 } AnimLive;
 
-static AnimRun *sAnimRuns;
-static uint32_t sAnimRunCount;
-static AnimLive *sAnimLives;
-static uint32_t sAnimLiveCount;
-static uint16_t *sAnimPalettes;     /* sixteen colours each */
-static uint32_t sAnimPaletteCount;
-static uint16_t *sAnimStatics;
-static uint32_t sAnimStaticCount;
+typedef struct
+{
+    BuildingPage *pages;
+    uint32_t pageCount;
+    BuildingModel *models;
+    uint32_t modelCount;
+    BuildingPageModel *pageModels;
+    uint32_t pageModelCount;
+    BuildingPlacement *placements;
+    uint32_t placementCount;
+    uint8_t *heights;
+    uint16_t *footprints;   /* one per height byte */
+    uint16_t *masks;        /* 16 rows each */
+    uint32_t maskCount;
+    VoxelVertex *vertices;
+    uint32_t vertexCount;
+    uint8_t *quarters;      /* one per height byte */
+    uint8_t *variants;      /* 6 bytes each */
+    uint32_t variantCount;
+    uint8_t *decks;         /* 8 bytes each */
+    uint32_t deckCount;
+    AnimRun *animRuns;
+    uint32_t animRunCount;
+    AnimLive *animLives;
+    uint32_t animLiveCount;
+    uint16_t *animPalettes;     /* sixteen colours each */
+    uint32_t animPaletteCount;
+    uint16_t *animStatics;
+    uint32_t animStaticCount;
+    float maxTop;
+    uint32_t heightBytes;
+} BuildingData;
+
+static BuildingData sData;
 
 /*
  * The placements of a layout by the rows they cover: bit i of band b is set
@@ -257,15 +264,14 @@ static uint32_t U32(const uint8_t *p)
 }
 
 static bool ReadRows(FILE *file, uint32_t count, uint32_t size, uint8_t *row,
-                     bool (*take)(uint32_t, const uint8_t *))
+                     BuildingData *data, bool (*take)(BuildingData *, uint32_t, const uint8_t *))
 {
     for (uint32_t i = 0; i < count; ++i)
-        if (fread(row, 1, size, file) != size || !take(i, row))
+        if (fread(row, 1, size, file) != size || !take(data, i, row))
             return false;
     return true;
 }
 
-static uint32_t sHeightBytes;
 static void FreeCellGrids(void);
 
 /*
@@ -275,23 +281,23 @@ static void FreeCellGrids(void);
  * face's uv reaches them. They still take their VRAM (ctr_voxel.c
  * PageBytes): an emulator's texture cache claims the texture's whole range.
  */
-static bool TakePage(uint32_t i, const uint8_t *r)
+static bool TakePage(BuildingData *data, uint32_t i, const uint8_t *r)
 {
     uint32_t w = U16(r), h = U16(r + 2) & 0x7FFFu, th = 8;
 
     while (th < h)
         th <<= 1;
-    sPages[i].w = (uint16_t)w;
-    sPages[i].h = (uint16_t)h;
-    sPages[i].texHeight = (uint16_t)th;
-    sPages[i].glow = (U16(r + 2) & 0x8000u) != 0;
-    sPages[i].offset = U32(r + 4);
+    data->pages[i].w = (uint16_t)w;
+    data->pages[i].h = (uint16_t)h;
+    data->pages[i].texHeight = (uint16_t)th;
+    data->pages[i].glow = (U16(r + 2) & 0x8000u) != 0;
+    data->pages[i].offset = U32(r + 4);
     return w >= 8 && w <= 1024 && (w & (w - 1)) == 0 && h > 0 && h % 8 == 0 && th <= 1024;
 }
 
-static bool TakeModel(uint32_t i, const uint8_t *r)
+static bool TakeModel(BuildingData *data, uint32_t i, const uint8_t *r)
 {
-    BuildingModel *m = &sModels[i];
+    BuildingModel *m = &data->models[i];
     m->w = r[0];
     m->h = r[1];
     m->ground = (uint16_t)U16(r + 2);
@@ -301,23 +307,23 @@ static bool TakeModel(uint32_t i, const uint8_t *r)
     m->heights = U32(r + 12);
     m->top = 0.0f;
     /* Subtractive bounds: a sum of two u32s from the file can wrap. */
-    return m->vertexCount <= sVertexCount && m->firstVertex <= sVertexCount - m->vertexCount
-        && (uint32_t)m->w * m->h <= sHeightBytes && m->heights <= sHeightBytes - (uint32_t)m->w * m->h;
+    return m->vertexCount <= data->vertexCount && m->firstVertex <= data->vertexCount - m->vertexCount
+        && (uint32_t)m->w * m->h <= data->heightBytes && m->heights <= data->heightBytes - (uint32_t)m->w * m->h;
 }
 
-static bool TakePageModel(uint32_t i, const uint8_t *r)
+static bool TakePageModel(BuildingData *data, uint32_t i, const uint8_t *r)
 {
-    BuildingPageModel *pm = &sPageModels[i];
+    BuildingPageModel *pm = &data->pageModels[i];
     pm->model = (uint16_t)U16(r);
     pm->page = (uint16_t)U16(r + 2);
     pm->ox = (int16_t)U16(r + 4);
     pm->oy = (int16_t)U16(r + 6);
-    return pm->model < sModelCount && pm->page < sPageCount;
+    return pm->model < data->modelCount && pm->page < data->pageCount;
 }
 
-static bool TakePlacement(uint32_t i, const uint8_t *r)
+static bool TakePlacement(BuildingData *data, uint32_t i, const uint8_t *r)
 {
-    BuildingPlacement *p = &sPlacements[i];
+    BuildingPlacement *p = &data->placements[i];
     p->layout = (uint16_t)U16(r);
     p->pageModel = (uint16_t)U16(r + 2);
     p->x = (uint16_t)U16(r + 4);
@@ -326,44 +332,40 @@ static bool TakePlacement(uint32_t i, const uint8_t *r)
     p->extraCount = (uint16_t)U16(r + 10);
     p->extraFirst = U32(r + 12);
     p->when = NO_CONDITION;
-    return p->pageModel < sPageModelCount
-        && p->extraCount <= sVertexCount && p->extraFirst <= sVertexCount - p->extraCount;
+    return (i == 0 || p->layout >= data->placements[i - 1].layout)
+        && p->pageModel < data->pageModelCount
+        && p->extraCount <= data->vertexCount && p->extraFirst <= data->vertexCount - p->extraCount;
 }
 
 /* The animated texels' table, when the file ends with one; true with none. */
-static bool ReadAnims(FILE *file)
+static bool ReadAnims(FILE *file, BuildingData *data, long at, long end)
 {
-    uint8_t tail[8], head[12], row[20];
-    long size, at;
+    uint8_t head[12], row[20];
+    uint64_t tableBytes;
 
-    if (fseek(file, 0, SEEK_END) != 0 || (size = ftell(file)) < 8
-     || fseek(file, size - 8, SEEK_SET) != 0 || fread(tail, 1, sizeof(tail), file) != sizeof(tail))
-        return false;
-    if (memcmp(tail + 4, "ANIM", 4) != 0)
+    if (at == end)
         return true;
-    at = (long)U32(tail);
-    if (at < 0 || at + (long)sizeof(head) > size - 8 || fseek(file, at, SEEK_SET) != 0
-     || fread(head, 1, sizeof(head), file) != sizeof(head))
+    if (fseek(file, at, SEEK_SET) != 0 || fread(head, 1, sizeof(head), file) != sizeof(head))
         return false;
-    sAnimRunCount = U16(head);
-    sAnimPaletteCount = U16(head + 2);
-    sAnimLiveCount = U32(head + 4);
-    sAnimStaticCount = U32(head + 8);
-    if (sAnimRunCount == 0)
+    data->animRunCount = U16(head);
+    data->animPaletteCount = U16(head + 2);
+    data->animLiveCount = U32(head + 4);
+    data->animStaticCount = U32(head + 8);
+    tableBytes = sizeof(head) + 20u * data->animRunCount + 32u * data->animPaletteCount
+               + 8ull * data->animLiveCount + 2ull * data->animStaticCount;
+    if (tableBytes != (uint64_t)(end - at))
+        return false;
+    if (data->animRunCount == 0 && tableBytes == sizeof(head))
         return true;
-    /* Counts bounded by the bytes left, so the sizes below cannot wrap. */
-    if (sAnimLiveCount > (unsigned long)(size - at) / 8u
-     || sAnimStaticCount > (unsigned long)(size - at) / sizeof(uint16_t))
+    data->animRuns = malloc(data->animRunCount * sizeof(*data->animRuns) + 1);
+    data->animPalettes = malloc(data->animPaletteCount * 16u * sizeof(uint16_t) + 1);
+    data->animLives = malloc(data->animLiveCount * sizeof(*data->animLives) + 1);
+    data->animStatics = malloc(data->animStaticCount * sizeof(uint16_t) + 1);
+    if (!data->animRuns || !data->animPalettes || !data->animLives || !data->animStatics)
         return false;
-    sAnimRuns = malloc(sAnimRunCount * sizeof(*sAnimRuns));
-    sAnimPalettes = malloc(sAnimPaletteCount * 16u * sizeof(uint16_t) + 1);
-    sAnimLives = malloc(sAnimLiveCount * sizeof(*sAnimLives) + 1);
-    sAnimStatics = malloc(sAnimStaticCount * sizeof(uint16_t) + 1);
-    if (!sAnimRuns || !sAnimPalettes || !sAnimLives || !sAnimStatics)
-        return false;
-    for (uint32_t i = 0; i < sAnimRunCount; ++i)
+    for (uint32_t i = 0; i < data->animRunCount; ++i)
     {
-        AnimRun *r = &sAnimRuns[i];
+        AnimRun *r = &data->animRuns[i];
 
         if (fread(row, 1, 20, file) != 20)
             return false;
@@ -374,19 +376,19 @@ static bool ReadAnims(FILE *file)
         r->lives = (uint16_t)U16(row + 10);
         r->firstLive = U32(row + 12);
         r->firstStatic = U32(row + 16);
-        if (r->page >= sPageCount || r->blocks == 0
-         || r->blocks * 128u > (uint32_t)sPages[r->page].w * sPages[r->page].h * 2u
-         || r->offset > (uint32_t)sPages[r->page].w * sPages[r->page].h * 2u - r->blocks * 128u
-         || r->lives > sAnimLiveCount || r->firstLive > sAnimLiveCount - r->lives
-         || r->blocks * 64u > sAnimStaticCount || r->firstStatic > sAnimStaticCount - r->blocks * 64u)
+        if (r->page >= data->pageCount || r->blocks == 0 || (r->offset % 128u) != 0
+         || r->blocks * 128u > (uint32_t)data->pages[r->page].w * data->pages[r->page].h * 2u
+         || r->offset > (uint32_t)data->pages[r->page].w * data->pages[r->page].h * 2u - r->blocks * 128u
+         || r->lives > data->animLiveCount || r->firstLive > data->animLiveCount - r->lives
+         || r->blocks * 64u > data->animStaticCount || r->firstStatic > data->animStaticCount - r->blocks * 64u)
             return false;
     }
     /* Little-endian u16s, the console's own order. */
-    if (fread(sAnimPalettes, 16u * sizeof(uint16_t), sAnimPaletteCount, file) != sAnimPaletteCount)
+    if (fread(data->animPalettes, 16u * sizeof(uint16_t), data->animPaletteCount, file) != data->animPaletteCount)
         return false;
-    for (uint32_t i = 0; i < sAnimLiveCount; ++i)
+    for (uint32_t i = 0; i < data->animLiveCount; ++i)
     {
-        AnimLive *l = &sAnimLives[i];
+        AnimLive *l = &data->animLives[i];
 
         if (fread(row, 1, 8, file) != 8)
             return false;
@@ -395,29 +397,71 @@ static bool ReadAnims(FILE *file)
         l->pixel = row[4];
         l->palette = row[5];
         l->bg = (uint16_t)U16(row + 6);
-        if (l->tile >= 1024u || l->pixel >= 64u || l->palette >= sAnimPaletteCount)
+        if (l->tile >= 1024u || l->pixel >= 64u || l->palette >= data->animPaletteCount)
             return false;
     }
-    if (fread(sAnimStatics, sizeof(uint16_t), sAnimStaticCount, file) != sAnimStaticCount)
+    if (fread(data->animStatics, sizeof(uint16_t), data->animStaticCount, file) != data->animStaticCount)
         return false;
-    for (uint32_t i = 0; i < sAnimRunCount; ++i)
-        for (uint32_t k = 0; k < sAnimRuns[i].lives; ++k)
-            if (sAnimLives[sAnimRuns[i].firstLive + k].texel >= sAnimRuns[i].blocks * 64u)
+    for (uint32_t i = 0; i < data->animRunCount; ++i)
+        for (uint32_t k = 0; k < data->animRuns[i].lives; ++k)
+            if (data->animLives[data->animRuns[i].firstLive + k].texel >= data->animRuns[i].blocks * 64u)
                 return false;
     return true;
 }
 
-static void FreeAnims(void)
+static void FreeBuildingData(BuildingData *data)
 {
-    free(sAnimRuns);
-    free(sAnimLives);
-    free(sAnimPalettes);
-    free(sAnimStatics);
-    sAnimRuns = NULL;
-    sAnimLives = NULL;
-    sAnimPalettes = NULL;
-    sAnimStatics = NULL;
-    sAnimRunCount = sAnimLiveCount = sAnimPaletteCount = sAnimStaticCount = 0;
+    free(data->pages);
+    free(data->models);
+    free(data->pageModels);
+    free(data->placements);
+    free(data->heights);
+    free(data->footprints);
+    free(data->masks);
+    free(data->vertices);
+    free(data->quarters);
+    free(data->variants);
+    free(data->decks);
+    free(data->animRuns);
+    free(data->animLives);
+    free(data->animPalettes);
+    free(data->animStatics);
+}
+
+static bool FindBuildingDataEnd(FILE *file, long *anim, long *end)
+{
+    uint8_t tail[8];
+
+    if (fseek(file, 0, SEEK_END) != 0 || (*end = ftell(file)) < 24
+     || fseek(file, *end - (long)sizeof(tail), SEEK_SET) != 0
+     || fread(tail, 1, sizeof(tail), file) != sizeof(tail))
+        return false;
+    *anim = *end;
+    if (memcmp(tail + 4, "ANIM", 4) == 0)
+    {
+        const uint32_t offset = U32(tail);
+
+        *end -= (long)sizeof(tail);
+        if (*end < 12 || offset > (unsigned long)(*end - 12))
+            return false;
+        *anim = (long)offset;
+    }
+    return fseek(file, 0, SEEK_SET) == 0;
+}
+
+static bool CheckPageExtents(const BuildingData *data, uint64_t firstPageByte, uint64_t end)
+{
+    uint64_t next = firstPageByte;
+    for (uint32_t i = 0; i < data->pageCount; ++i)
+    {
+        const BuildingPage *p = &data->pages[i];
+        const uint32_t bytes = (uint32_t)p->w * p->h * (p->glow ? 3u : 2u);
+
+        if (p->offset < next || p->offset > end || bytes > end - p->offset)
+            return false;
+        next = (uint64_t)p->offset + bytes;
+    }
+    return true;
 }
 
 bool VoxelBuildings_Init(void)
@@ -425,11 +469,13 @@ bool VoxelBuildings_Init(void)
     uint8_t header[28], row[16];
     uint32_t conditions = 0;
     bool conditioned;
-    long offset;
-    FILE *file;
+    long offset, anim, end;
+    uint64_t tableEnd;
+    BuildingData candidate = {0};
+    BuildingData *const data = &candidate;
+    FILE *file, *workerFile = NULL;
     bool ok = false;
 
-    VoxelBuildings_Shutdown();
     file = VoxelFile_Open(VOXEL_BUILDINGS_PATH);
     if (file == NULL)
     {
@@ -438,9 +484,8 @@ bool VoxelBuildings_Init(void)
         return false;
     }
     // 64KB buffered stream to accelerate sequential reads on Vita SD card
-    static char sBuildingsIoBuffer[65536];
-    setvbuf(file, sBuildingsIoBuffer, _IOFBF, sizeof(sBuildingsIoBuffer));
-    if (fread(header, 1, 24, file) != 24)
+    setvbuf(file, NULL, _IOFBF, 65536);
+    if (!FindBuildingDataEnd(file, &anim, &end) || fread(header, 1, 24, file) != 24)
         goto done;
     conditioned = memcmp(header, "VXB9", 4) == 0;
     if (!conditioned && memcmp(header, "VXB8", 4) != 0)
@@ -451,137 +496,128 @@ bool VoxelBuildings_Init(void)
             goto done;
         conditions = U16(header + 24);
     }
-    sPageCount = U16(header + 4);
-    sModelCount = U16(header + 6);
-    sPageModelCount = U16(header + 8);
-    sPlacementCount = U16(header + 10);
-    sHeightBytes = U16(header + 12);
-    sMaskCount = U16(header + 14);
-    sVertexCount = U32(header + 16);
-    sVariantCount = U16(header + 20);
-    sDeckCount = U16(header + 22);
+    data->pageCount = U16(header + 4);
+    data->modelCount = U16(header + 6);
+    data->pageModelCount = U16(header + 8);
+    data->placementCount = U16(header + 10);
+    data->heightBytes = U16(header + 12);
+    data->maskCount = U16(header + 14);
+    data->vertexCount = U32(header + 16);
+    data->variantCount = U16(header + 20);
+    data->deckCount = U16(header + 22);
 
-    /* A u32 count times the record size wraps a 32-bit size_t. */
-    if (sVertexCount > 0x7FFFFFFFu / sizeof(VoxelVertex))
+    tableEnd = (conditioned ? 28u : 24u) + 8u * data->pageCount + 16u * data->modelCount
+             + 8u * data->pageModelCount + 16u * data->placementCount + 4u * data->heightBytes
+             + 2u * (data->heightBytes & 1u) + 32u * data->maskCount + 6u * data->variantCount
+             + 8u * data->deckCount + 6u * conditions;
+    tableEnd = ((tableEnd + 3u) & ~3ull) + (uint64_t)data->vertexCount * sizeof(VoxelVertex);
+    if (tableEnd > (uint64_t)anim)
         goto done;
-    sPages = malloc(sPageCount * sizeof(*sPages) + 1);
-    sModels = malloc(sModelCount * sizeof(*sModels) + 1);
-    sPageModels = malloc(sPageModelCount * sizeof(*sPageModels) + 1);
-    sPlacements = malloc(sPlacementCount * sizeof(*sPlacements) + 1);
-    sHeights = malloc(sHeightBytes + 1);
-    sFootprints = malloc(sHeightBytes * sizeof(uint16_t) + 1);
-    sMasks = malloc(sMaskCount * 16 * sizeof(uint16_t) + 1);
-    sVertices = malloc(sVertexCount * sizeof(VoxelVertex) + 1);
-    sQuarters = malloc(sHeightBytes + 1);
-    sVariants = malloc(sVariantCount * 6u + 1);
-    sDecks = malloc(sDeckCount * 8u + 1);
-    if (!sPages || !sModels || !sPageModels || !sPlacements || !sHeights || !sVertices
-     || !sFootprints || !sMasks || !sQuarters || !sVariants || !sDecks)
+    data->pages = malloc(data->pageCount * sizeof(*data->pages) + 1);
+    data->models = malloc(data->modelCount * sizeof(*data->models) + 1);
+    data->pageModels = malloc(data->pageModelCount * sizeof(*data->pageModels) + 1);
+    data->placements = malloc(data->placementCount * sizeof(*data->placements) + 1);
+    data->heights = malloc(data->heightBytes + 1);
+    data->footprints = malloc(data->heightBytes * sizeof(uint16_t) + 1);
+    data->masks = malloc(data->maskCount * 16 * sizeof(uint16_t) + 1);
+    data->vertices = malloc(data->vertexCount * sizeof(VoxelVertex) + 1);
+    data->quarters = malloc(data->heightBytes + 1);
+    data->variants = malloc(data->variantCount * 6u + 1);
+    data->decks = malloc(data->deckCount * 8u + 1);
+    if (!data->pages || !data->models || !data->pageModels || !data->placements || !data->heights || !data->vertices
+     || !data->footprints || !data->masks || !data->quarters || !data->variants || !data->decks)
         goto done;
-    if (!ReadRows(file, sPageCount, 8, row, TakePage)
-     || !ReadRows(file, sModelCount, 16, row, TakeModel)
-     || !ReadRows(file, sPageModelCount, 8, row, TakePageModel)
-     || !ReadRows(file, sPlacementCount, 16, row, TakePlacement))
+    if (!ReadRows(file, data->pageCount, 8, row, data, TakePage)
+     || !ReadRows(file, data->modelCount, 16, row, data, TakeModel)
+     || !ReadRows(file, data->pageModelCount, 8, row, data, TakePageModel)
+     || !ReadRows(file, data->placementCount, 16, row, data, TakePlacement)
+     || !CheckPageExtents(data, tableEnd, (uint64_t)anim))
         goto done;
-    if (fread(sHeights, 1, sHeightBytes, file) != sHeightBytes)
+    if (fread(data->heights, 1, data->heightBytes, file) != data->heightBytes)
         goto done;
-    if ((sHeightBytes & 1) != 0 && fseek(file, 1, SEEK_CUR) != 0)
+    if ((data->heightBytes & 1) != 0 && fseek(file, 1, SEEK_CUR) != 0)
         goto done;
     /* Little-endian u16s, the console's own order. */
-    if (fread(sFootprints, sizeof(uint16_t), sHeightBytes, file) != sHeightBytes
-     || fread(sMasks, 16 * sizeof(uint16_t), sMaskCount, file) != sMaskCount
-     || fread(sQuarters, 1, sHeightBytes, file) != sHeightBytes
-     || ((sHeightBytes & 1) != 0 && fseek(file, 1, SEEK_CUR) != 0)
-     || fread(sVariants, 6, sVariantCount, file) != sVariantCount
-     || fread(sDecks, 8, sDeckCount, file) != sDeckCount)
+    if (fread(data->footprints, sizeof(uint16_t), data->heightBytes, file) != data->heightBytes
+     || fread(data->masks, 16 * sizeof(uint16_t), data->maskCount, file) != data->maskCount
+     || fread(data->quarters, 1, data->heightBytes, file) != data->heightBytes
+     || ((data->heightBytes & 1) != 0 && fseek(file, 1, SEEK_CUR) != 0)
+     || fread(data->variants, 6, data->variantCount, file) != data->variantCount
+     || fread(data->decks, 8, data->deckCount, file) != data->deckCount)
         goto done;
     for (uint32_t i = 0; i < conditions; ++i)
     {
         BuildingPlacement *p;
 
-        if (fread(row, 1, 6, file) != 6 || U16(row) >= sPlacementCount)
+        if (fread(row, 1, 6, file) != 6 || U16(row) >= data->placementCount)
             goto done;
-        p = &sPlacements[U16(row)];
+        p = &data->placements[U16(row)];
+        const BuildingModel *model = &data->models[data->pageModels[p->pageModel].model];
+        if (p->when != NO_CONDITION || U16(row + 2) >= 1024u || row[4] >= model->w || row[5] >= model->h)
+            goto done;
         p->when = (uint16_t)U16(row + 2);
         p->whenX = row[4];
         p->whenY = row[5];
     }
-    for (uint32_t i = 0; i < sHeightBytes; ++i)
-        if (sFootprints[i] != 0xFFFF && sFootprints[i] >= sMaskCount)
+    for (uint32_t i = 0; i < data->heightBytes; ++i)
+        if (data->footprints[i] != 0xFFFF && data->footprints[i] >= data->maskCount)
             goto done;
     offset = ftell(file);
     if (offset < 0 || fseek(file, (4 - (offset & 3)) & 3, SEEK_CUR) != 0)
         goto done;
     /* The file's vertex record is VoxelVertex exactly: six little-endian
      * floats, which is also the console's layout. */
-    if (fread(sVertices, sizeof(VoxelVertex), sVertexCount, file) != sVertexCount)
+    if (fread(data->vertices, sizeof(VoxelVertex), data->vertexCount, file) != data->vertexCount)
         goto done;
-    if (!ReadAnims(file))
+    if (!ReadAnims(file, data, anim, end))
         goto done;
-    sMaxTop = 0.0f;
-    for (uint32_t i = 0; i < sHeightBytes; ++i)
-        if (sHeights[i] != 0xFF && sHeights[i] / 16.0f > sMaxTop)
-            sMaxTop = sHeights[i] / 16.0f;
-    for (uint32_t i = 0; i < sModelCount; ++i)
+    for (uint32_t i = 0; i < data->heightBytes; ++i)
+        if (data->heights[i] != 0xFF && data->heights[i] / 16.0f > data->maxTop)
+            data->maxTop = data->heights[i] / 16.0f;
+    for (uint32_t i = 0; i < data->modelCount; ++i)
     {
-        BuildingModel *m = &sModels[i];
+        BuildingModel *m = &data->models[i];
 
         for (uint32_t c = 0; c < (uint32_t)m->w * m->h; ++c)
-            if (sHeights[m->heights + c] != 0xFF && sHeights[m->heights + c] / 16.0f > m->top)
-                m->top = sHeights[m->heights + c] / 16.0f;
+            if (data->heights[m->heights + c] != 0xFF && data->heights[m->heights + c] / 16.0f > m->top)
+                m->top = data->heights[m->heights + c] / 16.0f;
     }
+    // Keep an independent stream for each reading thread. The pack remains
+    // immutable while installed and neither reader resolves the path again.
+    workerFile = VoxelFile_Open(VOXEL_BUILDINGS_PATH);
+    if (workerFile == NULL)
+        goto done;
+    setvbuf(workerFile, NULL, _IOFBF, 32768);
     ok = true;
 
 done:
-    fclose(file);
     if (!ok)
     {
         PORT_LOG("[ERROR] VOXEL buildings: %s is truncated or malformed\n",
                 VOXEL_BUILDINGS_PATH);
-        VoxelBuildings_Shutdown();
+        fclose(file);
+        FreeBuildingData(data);
         return false;
     }
+    VoxelBuildings_Shutdown();
+    sData = candidate;
+    sPageFile = file;
+    sWorkerPageFile = workerFile;
     PORT_LOG("[VIDEO] VOXEL buildings: %u models on %u pages, %u placements, %u vertices, "
-            "%u animated runs\n", sModelCount, sPageCount, sPlacementCount, sVertexCount,
-            sAnimRunCount);
+            "%u animated runs\n", data->modelCount, data->pageCount, data->placementCount, data->vertexCount,
+            data->animRunCount);
     return true;
 }
 
 void VoxelBuildings_Shutdown(void)
 {
-    free(sPages);
-    free(sModels);
-    free(sPageModels);
-    free(sPlacements);
-    free(sHeights);
-    free(sFootprints);
-    free(sMasks);
-    free(sVertices);
-    free(sQuarters);
-    free(sVariants);
+    FreeBuildingData(&sData);
+    sData = (BuildingData){0};
     sLive.valid = false;
-    FreeAnims();
-    free(sDecks);
-    sQuarters = NULL;
-    sVariants = NULL;
-    sVariantCount = 0;
-    sDecks = NULL;
-    sDeckCount = 0;
-    sPages = NULL;
-    sModels = NULL;
-    sPageModels = NULL;
-    sPlacements = NULL;
-    sHeights = NULL;
-    sFootprints = NULL;
-    sMasks = NULL;
-    sMaskCount = 0;
-    sVertices = NULL;
-    sPageCount = sModelCount = sPageModelCount = sPlacementCount = sVertexCount = 0;
     sLastLayout = -1;
     memset(sBands, 0, sizeof(sBands));
     FreeCellGrids();
     memset(sFrontCells, 0, sizeof(sFrontCells));
-    sMaxTop = 0.0f;
     if (sPageFile != NULL)
     {
         fclose(sPageFile);
@@ -592,35 +628,28 @@ void VoxelBuildings_Shutdown(void)
 
 float VoxelBuildings_MaxTop(void)
 {
-    return sMaxTop;
+    return sData.maxTop;
 }
 
 bool VoxelBuildings_PageSize(uint32_t page, uint32_t *width, uint32_t *height,
                              uint32_t *texHeight)
 {
-    if (page >= sPageCount)
+    if (page >= sData.pageCount)
         return false;
-    *width = sPages[page].w;
-    *height = sPages[page].h;
-    *texHeight = sPages[page].texHeight;
+    *width = sData.pages[page].w;
+    *height = sData.pages[page].h;
+    *texHeight = sData.pages[page].texHeight;
     return true;
 }
 
 bool VoxelBuildings_ReadPage(uint32_t page, uint32_t first, uint32_t count, uint16_t *dest)
 {
-    if (page >= sPageCount || first > (uint32_t)sPages[page].w * sPages[page].h
-     || count > (uint32_t)sPages[page].w * sPages[page].h - first)
+    if (page >= sData.pageCount || first > (uint32_t)sData.pages[page].w * sData.pages[page].h
+     || count > (uint32_t)sData.pages[page].w * sData.pages[page].h - first)
         return false;
     if (sPageFile == NULL)
-    {
-        sPageFile = VoxelFile_Open(VOXEL_BUILDINGS_PATH);
-        if (sPageFile == NULL)
-            return false;
-        /* 32 KB full buffering prevents small slice reads from stalling Vita app0:/ux0: I/O. */
-        static char sPageIoBuffer[32768];
-        setvbuf(sPageFile, sPageIoBuffer, _IOFBF, sizeof(sPageIoBuffer));
-    }
-    if (fseek(sPageFile, (long)(sPages[page].offset + first * sizeof(uint16_t)), SEEK_SET) != 0
+        return false;
+    if (fseek(sPageFile, (long)(sData.pages[page].offset + first * sizeof(uint16_t)), SEEK_SET) != 0
      || fread(dest, sizeof(uint16_t), count, sPageFile) != count)
         return false;
     /* On the reading thread, off the render thread's frame. */
@@ -628,22 +657,14 @@ bool VoxelBuildings_ReadPage(uint32_t page, uint32_t first, uint32_t count, uint
     return true;
 }
 
-static FILE *sWorkerPageFile = NULL;
-static char sWorkerPageIoBuffer[32768];
-
 bool VoxelBuildings_ReadPageWorker(uint32_t page, uint32_t first, uint32_t count, uint16_t *dest)
 {
-    if (page >= sPageCount || first > (uint32_t)sPages[page].w * sPages[page].h
-     || count > (uint32_t)sPages[page].w * sPages[page].h - first)
+    if (page >= sData.pageCount || first > (uint32_t)sData.pages[page].w * sData.pages[page].h
+     || count > (uint32_t)sData.pages[page].w * sData.pages[page].h - first)
         return false;
     if (sWorkerPageFile == NULL)
-    {
-        sWorkerPageFile = VoxelFile_Open(VOXEL_BUILDINGS_PATH);
-        if (sWorkerPageFile == NULL)
-            return false;
-        setvbuf(sWorkerPageFile, sWorkerPageIoBuffer, _IOFBF, sizeof(sWorkerPageIoBuffer));
-    }
-    if (fseek(sWorkerPageFile, (long)(sPages[page].offset + first * sizeof(uint16_t)), SEEK_SET) != 0
+        return false;
+    if (fseek(sWorkerPageFile, (long)(sData.pages[page].offset + first * sizeof(uint16_t)), SEEK_SET) != 0
      || fread(dest, sizeof(uint16_t), count, sWorkerPageFile) != count)
         return false;
     /* On Core 2 worker thread, off Core 0 render thread. */
@@ -662,18 +683,18 @@ void VoxelBuildings_CloseWorkerFile(void)
 
 uint32_t VoxelBuildings_AnimRunCount(void)
 {
-    return sAnimRunCount;
+    return sData.animRunCount;
 }
 
 bool VoxelBuildings_AnimRun(uint32_t run, uint32_t *page, int32_t *layout, uint32_t *offset,
                             uint32_t *bytes)
 {
-    if (run >= sAnimRunCount)
+    if (run >= sData.animRunCount)
         return false;
-    *page = sAnimRuns[run].page;
-    *layout = sAnimRuns[run].layout;
-    *offset = sAnimRuns[run].offset;
-    *bytes = sAnimRuns[run].blocks * 128u;
+    *page = sData.animRuns[run].page;
+    *layout = sData.animRuns[run].layout;
+    *offset = sData.animRuns[run].offset;
+    *bytes = sData.animRuns[run].blocks * 128u;
     return true;
 }
 
@@ -681,12 +702,12 @@ bool VoxelBuildings_AnimRunDirty(uint32_t run, const uint8_t dirty[128])
 {
     const AnimRun *r;
 
-    if (run >= sAnimRunCount)
+    if (run >= sData.animRunCount)
         return false;
-    r = &sAnimRuns[run];
+    r = &sData.animRuns[run];
     for (uint32_t k = 0; k < r->lives; ++k)
     {
-        uint32_t tile = sAnimLives[r->firstLive + k].tile;
+        uint32_t tile = sData.animLives[r->firstLive + k].tile;
 
         if (dirty[tile >> 3] & (1u << (tile & 7)))
             return true;
@@ -699,18 +720,18 @@ void VoxelBuildings_ComposeAnimRun(uint32_t run, const uint8_t *liveTiles, uint1
     const AnimRun *r;
     uint32_t count;
 
-    if (run >= sAnimRunCount)
+    if (run >= sData.animRunCount)
         return;
-    r = &sAnimRuns[run];
+    r = &sData.animRuns[run];
     count = r->blocks * 64u;
-    memcpy(dest, sAnimStatics + r->firstStatic, count * sizeof(uint16_t));
+    memcpy(dest, sData.animStatics + r->firstStatic, count * sizeof(uint16_t));
     for (uint32_t k = 0; k < r->lives; ++k)
     {
-        const AnimLive *l = &sAnimLives[r->firstLive + k];
+        const AnimLive *l = &sData.animLives[r->firstLive + k];
         /* 4bpp, eight rows of four bytes, the left pixel in the low nibble */
         uint8_t b = liveTiles[l->tile * 32u + (l->pixel >> 3) * 4u + ((l->pixel & 7u) >> 1)];
         uint32_t index = (l->pixel & 1u) ? (uint32_t)(b >> 4) : (uint32_t)(b & 15u);
-        uint16_t c = index != 0 ? sAnimPalettes[l->palette * 16u + index] : 0;
+        uint16_t c = index != 0 ? sData.animPalettes[l->palette * 16u + index] : 0;
 
         dest[l->texel] = c == l->bg ? 0 : c;
     }
@@ -720,7 +741,7 @@ void VoxelBuildings_ComposeAnimRun(uint32_t run, const uint8_t *liveTiles, uint1
 
 bool VoxelBuildings_PageHasGlow(uint32_t page)
 {
-    return page < sPageCount && sPages[page].glow;
+    return page < sData.pageCount && sData.pages[page].glow;
 }
 
 bool VoxelBuildings_ReadGlow(uint32_t page, uint32_t first, uint32_t count, uint8_t *dest)
@@ -729,10 +750,10 @@ bool VoxelBuildings_ReadGlow(uint32_t page, uint32_t first, uint32_t count, uint
 
     if (!VoxelBuildings_PageHasGlow(page) || sPageFile == NULL)
         return false;
-    pixels = (uint32_t)sPages[page].w * sPages[page].h;
+    pixels = (uint32_t)sData.pages[page].w * sData.pages[page].h;
     if (first > pixels || count > pixels - first)
         return false;
-    return fseek(sPageFile, (long)(sPages[page].offset + pixels * 2u + first), SEEK_SET) == 0
+    return fseek(sPageFile, (long)(sData.pages[page].offset + pixels * 2u + first), SEEK_SET) == 0
         && fread(dest, 1, count, sPageFile) == count;
 }
 
@@ -742,27 +763,22 @@ bool VoxelBuildings_ReadGlowWorker(uint32_t page, uint32_t first, uint32_t count
 
     if (!VoxelBuildings_PageHasGlow(page))
         return false;
-    pixels = (uint32_t)sPages[page].w * sPages[page].h;
+    pixels = (uint32_t)sData.pages[page].w * sData.pages[page].h;
     if (first > pixels || count > pixels - first)
         return false;
     if (sWorkerPageFile == NULL)
-    {
-        sWorkerPageFile = VoxelFile_Open(VOXEL_BUILDINGS_PATH);
-        if (sWorkerPageFile == NULL)
-            return false;
-        setvbuf(sWorkerPageFile, sWorkerPageIoBuffer, _IOFBF, sizeof(sWorkerPageIoBuffer));
-    }
-    return fseek(sWorkerPageFile, (long)(sPages[page].offset + pixels * 2u + first), SEEK_SET) == 0
+        return false;
+    return fseek(sWorkerPageFile, (long)(sData.pages[page].offset + pixels * 2u + first), SEEK_SET) == 0
         && fread(dest, 1, count, sWorkerPageFile) == count;
 }
 
 /* The placements of one layout, which the generator sorted by layout. */
 static const BuildingPlacement *PlacementsOf(int32_t layout, uint32_t *count)
 {
-    uint32_t lo = 0, hi = sPlacementCount, n = 0;
+    uint32_t lo = 0, hi = sData.placementCount, n = 0;
 
     *count = 0;
-    if (sPlacementCount == 0)
+    if (sData.placementCount == 0)
         return NULL;
     if (layout != sLastLayout)
     {
@@ -770,19 +786,19 @@ static const BuildingPlacement *PlacementsOf(int32_t layout, uint32_t *count)
         {
             uint32_t mid = (lo + hi) / 2;
 
-            if ((int32_t)sPlacements[mid].layout < layout)
+            if ((int32_t)sData.placements[mid].layout < layout)
                 lo = mid + 1;
             else
                 hi = mid;
         }
-        while (lo + n < sPlacementCount && (int32_t)sPlacements[lo + n].layout == layout)
+        while (lo + n < sData.placementCount && (int32_t)sData.placements[lo + n].layout == layout)
             ++n;
         sLastLayout = layout;
         sLastFirst = lo;
         sLastCount = n;
     }
     *count = sLastCount;
-    return sLastCount ? &sPlacements[sLastFirst] : NULL;
+    return sLastCount ? &sData.placements[sLastFirst] : NULL;
 }
 
 void VoxelBuildings_SetDrawings(const uint16_t *(*drawing)(int32_t layoutId, int32_t *width, int32_t *height))
@@ -807,7 +823,7 @@ static void Tally(const VoxelMapInstance *inst, const BuildingPlacement *p,
                   const uint16_t *drawing, const uint16_t *other, int32_t width, int32_t height,
                   uint32_t *covered, uint32_t *live, uint32_t *twin)
 {
-    const BuildingModel *m = &sModels[sPageModels[p->pageModel].model];
+    const BuildingModel *m = &sData.models[sData.pageModels[p->pageModel].model];
 
     *covered = *live = *twin = 0;
     for (int32_t cy = 0; cy < m->h; ++cy)
@@ -817,7 +833,7 @@ static void Tally(const VoxelMapInstance *inst, const BuildingPlacement *p,
             uint32_t own;
 
             if (x >= width || y >= height
-             || sHeights[m->heights + (uint32_t)cy * m->w + (uint32_t)cx] == 0xFF)
+             || sData.heights[m->heights + (uint32_t)cy * m->w + (uint32_t)cx] == 0xFF)
                 continue;
             own = drawing[(size_t)y * width + x] & LIVE_METATILE_MASK;
             ++*covered;
@@ -879,7 +895,7 @@ static void RefreshLive(const VoxelMapInstance *inst)
  * map the drawing the live grid shows (sLive). */
 static int32_t BuildingLayout(const VoxelMapInstance *inst)
 {
-    if (!inst->live || sDrawingOf == NULL || sModels == NULL)
+    if (!inst->live || sDrawingOf == NULL || sData.models == NULL)
         return inst->layoutId;
     if (!sLive.valid || sLive.layout != inst->layoutId || sLive.header != inst->headerLayoutId
      || sLive.originX != inst->originX || sLive.originY != inst->originY)
@@ -890,7 +906,7 @@ static int32_t BuildingLayout(const VoxelMapInstance *inst)
 static const BuildingPlacement *LayoutPlacements(const VoxelMapInstance *inst, uint32_t *count)
 {
     *count = 0;
-    if (inst == NULL || sPlacementCount == 0)
+    if (inst == NULL || sData.placementCount == 0)
         return NULL;
     return PlacementsOf(BuildingLayout(inst), count);
 }
@@ -902,7 +918,7 @@ int32_t VoxelBuildings_LayoutOf(const VoxelMapInstance *inst)
 
 uint32_t VoxelBuildings_LiveSignature(const VoxelMapInstance *inst)
 {
-    if (inst == NULL || !inst->live || sDrawingOf == NULL || sModels == NULL)
+    if (inst == NULL || !inst->live || sDrawingOf == NULL || sData.models == NULL)
         return 0;
     BuildingLayout(inst);
     return sLive.signature;
@@ -932,7 +948,7 @@ float VoxelBuildings_LayoutTop(const VoxelMapInstance *inst)
 
     int32_t layout;
 
-    if (inst == NULL || sModels == NULL)
+    if (inst == NULL || sData.models == NULL)
         return 0.0f;
     layout = BuildingLayout(inst);
     for (uint32_t i = 0; i < LAYOUT_TOPS; ++i)
@@ -941,11 +957,11 @@ float VoxelBuildings_LayoutTop(const VoxelMapInstance *inst)
     p = PlacementsOf(layout, &count);
     for (uint32_t i = 0; i < count; ++i)
     {
-        const BuildingModel *m = &sModels[sPageModels[p[i].pageModel].model];
+        const BuildingModel *m = &sData.models[sData.pageModels[p[i].pageModel].model];
 
         for (uint32_t k = 0; k < (uint32_t)m->w * m->h; ++k)
-            if (sHeights[m->heights + k] != 0xFF && sHeights[m->heights + k] / 16.0f > top)
-                top = sHeights[m->heights + k] / 16.0f;
+            if (sData.heights[m->heights + k] != 0xFF && sData.heights[m->heights + k] / 16.0f > top)
+                top = sData.heights[m->heights + k] / 16.0f;
     }
     sTopLayout[sTopNext] = layout + 1;
     sTop[sTopNext] = top;
@@ -958,7 +974,7 @@ int32_t VoxelBuildings_PageOf(const VoxelMapInstance *inst)
     uint32_t count;
     const BuildingPlacement *p = LayoutPlacements(inst, &count);
 
-    return p ? (int32_t)sPageModels[p[0].pageModel].page : -1;
+    return p ? (int32_t)sData.pageModels[p[0].pageModel].page : -1;
 }
 
 /* The bands of the layout `p` and `count` are the placements of (NULL when
@@ -983,7 +999,7 @@ static const PlacementBands *LayoutBands(const VoxelMapInstance *inst,
     }
     for (uint32_t i = 0; i < count; ++i)
     {
-        int32_t end = (int32_t)p[i].y + sModels[sPageModels[p[i].pageModel].model].h;
+        int32_t end = (int32_t)p[i].y + sData.models[sData.pageModels[p[i].pageModel].model].h;
 
         if (end > rows)
             rows = end;
@@ -997,7 +1013,7 @@ static const PlacementBands *LayoutBands(const VoxelMapInstance *inst,
     memset(b->bits, 0, sizeof(b->bits));
     for (uint32_t i = 0; i < count; ++i)
     {
-        const BuildingModel *m = &sModels[sPageModels[p[i].pageModel].model];
+        const BuildingModel *m = &sData.models[sData.pageModels[p[i].pageModel].model];
 
         if (m->h == 0)
             continue;
@@ -1087,7 +1103,7 @@ static const RowIndex *RowIndexOf(const VoxelMapInstance *inst, const BuildingPl
         return NULL;
     for (uint32_t i = 0; i < count; ++i)
     {
-        int32_t h = sModels[sPageModels[p[i].pageModel].model].h;
+        int32_t h = sData.models[sData.pageModels[p[i].pageModel].model].h;
 
         if ((int32_t)p[i].y + h > rows)
             rows = (int32_t)p[i].y + h;
@@ -1105,7 +1121,7 @@ static const RowIndex *RowIndexOf(const VoxelMapInstance *inst, const BuildingPl
     }
     /* counted per row, offsets, then filled in placement order */
     for (uint32_t i = 0; i < count; ++i)
-        for (int32_t y = p[i].y; y < (int32_t)p[i].y + sModels[sPageModels[p[i].pageModel].model].h; ++y)
+        for (int32_t y = p[i].y; y < (int32_t)p[i].y + sData.models[sData.pageModels[p[i].pageModel].model].h; ++y)
             ++r->start[y + 1];
     for (int32_t y = 0; y < rows; ++y)
         r->start[y + 1] += r->start[y];
@@ -1119,7 +1135,7 @@ static const RowIndex *RowIndexOf(const VoxelMapInstance *inst, const BuildingPl
         }
         memcpy(fill, r->start, (size_t)rows * sizeof(uint32_t));
         for (uint32_t i = 0; i < count; ++i)
-            for (int32_t y = p[i].y; y < (int32_t)p[i].y + sModels[sPageModels[p[i].pageModel].model].h; ++y)
+            for (int32_t y = p[i].y; y < (int32_t)p[i].y + sData.models[sData.pageModels[p[i].pageModel].model].h; ++y)
                 r->placements[fill[y]++] = (uint16_t)i;
         free(fill);
     }
@@ -1163,7 +1179,7 @@ static const CellGrid *CellGridOf(const VoxelMapInstance *inst, const BuildingPl
     memset(g->cells, 0xFF, size * sizeof(uint16_t));
     for (uint32_t i = 0; i < count; ++i)
     {
-        const BuildingModel *m = &sModels[sPageModels[p[i].pageModel].model];
+        const BuildingModel *m = &sData.models[sData.pageModels[p[i].pageModel].model];
 
         for (int32_t cy = 0; cy < m->h; ++cy)
             for (int32_t cx = 0; cx < m->w; ++cx)
@@ -1173,7 +1189,7 @@ static const CellGrid *CellGridOf(const VoxelMapInstance *inst, const BuildingPl
 
                 /* A hedge's rectangle holds the house it runs round. */
                 if (x >= inst->width || y >= inst->height
-                 || sHeights[m->heights + (uint32_t)cy * m->w + (uint32_t)cx] == 0xFF)
+                 || sData.heights[m->heights + (uint32_t)cy * m->w + (uint32_t)cx] == 0xFF)
                     continue;
                 cell = &g->cells[(size_t)y * inst->width + x];
                 if (*cell == NO_CELL)
@@ -1219,14 +1235,14 @@ static long ModelCell(const VoxelMapInstance *inst, int32_t x, int32_t y, uint32
                 uint32_t i = w * 32u + (uint32_t)__builtin_ctz(bits);
                 if (i >= count)
                     break;
-                const BuildingModel *m = &sModels[sPageModels[p[i].pageModel].model];
+                const BuildingModel *m = &sData.models[sData.pageModels[p[i].pageModel].model];
                 int32_t cx = lx - p[i].x, cy = ly - p[i].y;
                 uint32_t k;
 
                 if (cx < 0 || cy < 0 || cx >= m->w || cy >= m->h)
                     continue;
                 k = m->heights + (uint32_t)cy * m->w + (uint32_t)cx;
-                if (sHeights[k] == 0xFF || !PlacementLive(inst, &p[i]))
+                if (sData.heights[k] == 0xFF || !PlacementLive(inst, &p[i]))
                     continue;
                 if (placement != NULL)
                     *placement = i;
@@ -1244,7 +1260,7 @@ static long ModelCell(const VoxelMapInstance *inst, int32_t x, int32_t y, uint32
         /* (a grid being rebuilt for another layout may hold any index) */
         if (i == NO_CELL || i >= count)
             return -1;
-        m = &sModels[sPageModels[p[i].pageModel].model];
+        m = &sData.models[sData.pageModels[p[i].pageModel].model];
         if (ly < p[i].y || lx < p[i].x || ly - p[i].y >= m->h || lx - p[i].x >= m->w)
             return -1;
         if (placement != NULL)
@@ -1253,7 +1269,7 @@ static long ModelCell(const VoxelMapInstance *inst, int32_t x, int32_t y, uint32
     }
     for (uint32_t i = 0; i < count; ++i)
     {
-        const BuildingModel *m = &sModels[sPageModels[p[i].pageModel].model];
+        const BuildingModel *m = &sData.models[sData.pageModels[p[i].pageModel].model];
         int32_t cx = lx - p[i].x, cy = ly - p[i].y;
         uint32_t k;
 
@@ -1261,7 +1277,7 @@ static long ModelCell(const VoxelMapInstance *inst, int32_t x, int32_t y, uint32
             continue;
         /* A hedge's rectangle holds the house it runs round. */
         k = m->heights + (uint32_t)cy * m->w + (uint32_t)cx;
-        if (sHeights[k] == 0xFF || !PlacementLive(inst, &p[i]))
+        if (sData.heights[k] == 0xFF || !PlacementLive(inst, &p[i]))
             continue;
         if (placement != NULL)
             *placement = i;
@@ -1284,7 +1300,7 @@ bool VoxelBuildings_CellAt(const VoxelMapInstance *inst, int32_t x, int32_t y,
         /* A relief_bare cell the relief does not lift (e.g. beach behind Lilycove's
          * beacon, or stone around Sootopolis houses) keeps its own drawing less the
          * model's quarters instead of taking the model's base ground metatile. */
-        if (*groundMetatile == (int32_t)OWN_GROUND || (sHeights[k] == 0 && sQuarters[k] != 0))
+        if (*groundMetatile == (int32_t)OWN_GROUND || (sData.heights[k] == 0 && sData.quarters[k] != 0))
         {
             /* the cell's own drawing, less what the model stands for */
             uint32_t own = (uint32_t)VoxelWorld_GetMetatileId(x, y);
@@ -1294,9 +1310,9 @@ bool VoxelBuildings_CellAt(const VoxelMapInstance *inst, int32_t x, int32_t y,
              * quarters: the same metatile id of another secondary tileset
              * (Slateport's 0x22B, Route 111's) is another variant, one the
              * atlas of these tilesets never composes (AtlasSourceOf). */
-            for (uint32_t v = 0; sQuarters[k] != 0 && v < sVariantCount && v < VOXEL_VARIANTS; ++v)
-                if (U16(sVariants + 6u * v + 2) == own && sVariants[6u * v + 4] == sQuarters[k]
-                 && (sVariantFits == NULL || sVariantFits(inst, U16(sVariants + 6u * v), own)))
+            for (uint32_t v = 0; sData.quarters[k] != 0 && v < sData.variantCount && v < VOXEL_VARIANTS; ++v)
+                if (U16(sData.variants + 6u * v + 2) == own && sData.variants[6u * v + 4] == sData.quarters[k]
+                 && (sVariantFits == NULL || sVariantFits(inst, U16(sData.variants + 6u * v), own)))
                 {
                     *groundMetatile = (int32_t)(VOXEL_METATILE_REAL + v);
                     break;
@@ -1304,7 +1320,7 @@ bool VoxelBuildings_CellAt(const VoxelMapInstance *inst, int32_t x, int32_t y,
         }
     }
     if (top != NULL)
-        *top = sHeights[k] / 16.0f;
+        *top = sData.heights[k] / 16.0f;
     return true;
 }
 
@@ -1316,12 +1332,12 @@ bool VoxelBuildings_BareVariant(const VoxelMapInstance *inst, int32_t x, int32_t
 
     /* a cell of the model it stands over nothing of, with quarters to
      * leave out: a relief_bare house's roof drawn over the terrace face */
-    if (k < 0 || sHeights[k] != 0 || sQuarters[k] == 0)
+    if (k < 0 || sData.heights[k] != 0 || sData.quarters[k] == 0)
         return false;
     own = (uint32_t)VoxelWorld_GetMetatileId(x, y);
-    for (uint32_t v = 0; v < sVariantCount && v < VOXEL_VARIANTS; ++v)
-        if (U16(sVariants + 6u * v + 2) == own && sVariants[6u * v + 4] == sQuarters[k]
-         && (sVariantFits == NULL || sVariantFits(inst, U16(sVariants + 6u * v), own)))
+    for (uint32_t v = 0; v < sData.variantCount && v < VOXEL_VARIANTS; ++v)
+        if (U16(sData.variants + 6u * v + 2) == own && sData.variants[6u * v + 4] == sData.quarters[k]
+         && (sVariantFits == NULL || sVariantFits(inst, U16(sData.variants + 6u * v), own)))
         {
             *metatile = (int32_t)(VOXEL_METATILE_REAL + v);
             return true;
@@ -1332,9 +1348,9 @@ bool VoxelBuildings_BareVariant(const VoxelMapInstance *inst, int32_t x, int32_t
 static const uint8_t *FindDeck(const VoxelMapInstance *inst, float worldX, float worldZ)
 {
     int32_t x, y;
-    uint32_t lo = 0, hi = sDeckCount, key;
+    uint32_t lo = 0, hi = sData.deckCount, key;
 
-    if (inst == NULL || sDeckCount == 0)
+    if (inst == NULL || sData.deckCount == 0)
         return NULL;
     x = (int32_t)floorf(worldX) - inst->originX;
     y = (int32_t)floorf(worldZ) - inst->originY;
@@ -1344,7 +1360,7 @@ static const uint8_t *FindDeck(const VoxelMapInstance *inst, float worldX, float
     while (lo < hi)
     {
         uint32_t mid = (lo + hi) / 2;
-        const uint8_t *d = sDecks + 8u * mid;
+        const uint8_t *d = sData.decks + 8u * mid;
         uint32_t k = (U16(d) << 16) | ((uint32_t)d[3] << 8) | d[2];
 
         if (k < key)
@@ -1382,11 +1398,11 @@ void VoxelBuildings_SetVariantFits(bool (*fits)(const VoxelMapInstance *inst, ui
 
 bool VoxelBuildings_Variant(uint32_t i, uint32_t *layout, uint32_t *metatile, uint32_t *quarters)
 {
-    if (i >= sVariantCount)
+    if (i >= sData.variantCount)
         return false;
-    *layout = U16(sVariants + 6u * i);
-    *metatile = U16(sVariants + 6u * i + 2);
-    *quarters = sVariants[6u * i + 4];
+    *layout = U16(sData.variants + 6u * i);
+    *metatile = U16(sData.variants + 6u * i + 2);
+    *quarters = sData.variants[6u * i + 4];
     return true;
 }
 
@@ -1394,9 +1410,9 @@ const uint16_t *VoxelBuildings_Footprint(const VoxelMapInstance *inst, int32_t x
 {
     long k = ModelCell(inst, x, y, NULL);
 
-    if (k < 0 || sFootprints[k] == 0xFFFF)
+    if (k < 0 || sData.footprints[k] == 0xFFFF)
         return NULL;
-    return &sMasks[(uint32_t)sFootprints[k] * 16u];
+    return &sData.masks[(uint32_t)sData.footprints[k] * 16u];
 }
 
 /*
@@ -1427,8 +1443,8 @@ static uint32_t CollectFronts(const VoxelMapInstance *inst, int32_t x, int32_t y
     for (uint32_t t = 0; p != NULL && t < n; ++t)
     {
         uint32_t i = rows != NULL ? rows->placements[first + t] : t;
-        const BuildingModel *m = &sModels[sPageModels[p[i].pageModel].model];
-        const VoxelVertex *v = &sVertices[m->firstVertex];
+        const BuildingModel *m = &sData.models[sData.pageModels[p[i].pageModel].model];
+        const VoxelVertex *v = &sData.vertices[m->firstVertex];
         int32_t lx = x - inst->originX - p[i].x, ly = y - inst->originY - p[i].y;
         float left = (float)(inst->originX + p[i].x), north = (float)ly;
 
@@ -1544,12 +1560,12 @@ bool VoxelBuildings_StaticModel(uint32_t pageModel, const VoxelVertex **vertices
     const BuildingModel *m;
     const BuildingPage *page;
 
-    if (pageModel >= sPageModelCount)
+    if (pageModel >= sData.pageModelCount)
         return false;
-    pm = &sPageModels[pageModel];
-    m = &sModels[pm->model];
-    page = &sPages[pm->page];
-    *vertices = &sVertices[m->firstVertex];
+    pm = &sData.pageModels[pageModel];
+    m = &sData.models[pm->model];
+    page = &sData.pages[pm->page];
+    *vertices = &sData.vertices[m->firstVertex];
     *count = m->vertexCount;
     *ox = (float)pm->ox;
     *oy = (float)pm->oy;
@@ -1575,9 +1591,9 @@ bool VoxelBuildings_EmitSome(VoxelBuilder *builder, const VoxelMapInstance *inst
                                                      cursor->vertex = 0)
     {
         uint32_t i = cursor->placement;
-        const BuildingPageModel *pm = &sPageModels[p[i].pageModel];
-        const BuildingModel *m = &sModels[pm->model];
-        const BuildingPage *page = &sPages[pm->page];
+        const BuildingPageModel *pm = &sData.pageModels[p[i].pageModel];
+        const BuildingModel *m = &sData.models[pm->model];
+        const BuildingPage *page = &sData.pages[pm->page];
         float wx = (float)(inst->originX + p[i].x);
         float wz = (float)(inst->originY + p[i].y);
         float su = 1.0f / page->w, sv = 1.0f / page->texHeight;
@@ -1629,7 +1645,7 @@ bool VoxelBuildings_EmitSome(VoxelBuilder *builder, const VoxelMapInstance *inst
         for (; cursor->part < 2; ++cursor->part, cursor->vertex = 0)
         {
             uint32_t r = cursor->part;
-            const VoxelVertex *v = &sVertices[first[r]];
+            const VoxelVertex *v = &sData.vertices[first[r]];
 
             /* The ground patches are ground: a quad a cell, lit like the
              * terrain they lie on, so a shadow falls across them too. The
