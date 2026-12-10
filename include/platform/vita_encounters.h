@@ -29,6 +29,7 @@ uint16_t VitaEncounters_Resolve(const VitaTimedEncounterRule *rules, const size_
                                 const uint16_t original, const unsigned phase);
 
 struct WildPokemonInfo;
+/* Each entry point owns a separate temporary result. Consume it before the next call to that entry point. */
 const struct WildPokemonInfo *VitaEncounters_Land(const struct WildPokemonInfo *original,
                                                   const unsigned mapGroup, const unsigned mapNum);
 

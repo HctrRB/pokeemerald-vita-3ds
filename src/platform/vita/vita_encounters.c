@@ -114,58 +114,50 @@ uint16_t VitaEncounters_Resolve(const VitaTimedEncounterRule *const rules, const
     return original;
 }
 
-// Land slots of a map for one time of day (the new UI's encounter table), even if the clock is elsewhere
-const struct WildPokemonInfo *VitaEncounters_LandPhase(const struct WildPokemonInfo *const original,
-                                                       const uint32_t mapGroup, const uint32_t mapNum, const uint32_t phase)
+static bool TimedLandEnabled(const struct WildPokemonInfo *original)
 {
-    static struct WildPokemon slots[12];
-    static struct WildPokemonInfo timed;
-    if (original == NULL || original->wildPokemon == NULL || VitaExtras_GetFast(FAST_EXTRA_TIMED_ENCOUNTERS) != 1)
-        return original;
-    for (size_t index = 0; index < ARRAY_COUNT(slots); ++index)
+    return original != NULL && original->wildPokemon != NULL
+        && VitaExtras_GetFast(FAST_EXTRA_TIMED_ENCOUNTERS) == 1;
+}
+
+static bool FillTimedLand(const struct WildPokemonInfo *original, uint32_t mapGroup, uint32_t mapNum,
+                          uint32_t phase, struct WildPokemonInfo *timed, struct WildPokemon *slots)
+{
+    bool changed = false;
+
+    for (size_t index = 0; index < LAND_WILD_COUNT; index++)
     {
         slots[index] = original->wildPokemon[index];
         slots[index].species = VitaEncounters_Resolve(sRules, ARRAY_COUNT(sRules), mapGroup, mapNum,
                                                      (uint32_t)index, slots[index].species, phase);
+        changed |= slots[index].species != original->wildPokemon[index].species;
     }
-    timed = *original;
-    timed.wildPokemon = slots;
+    *timed = *original;
+    timed->wildPokemon = slots;
+    return changed;
+}
+
+const struct WildPokemonInfo *VitaEncounters_LandPhase(const struct WildPokemonInfo *original,
+                                                       uint32_t mapGroup, uint32_t mapNum, uint32_t phase)
+{
+    static struct WildPokemon slots[LAND_WILD_COUNT];
+    static struct WildPokemonInfo timed;
+    if (!TimedLandEnabled(original))
+        return original;
+
+    FillTimedLand(original, mapGroup, mapNum, phase, &timed, slots);
     return &timed;
 }
 
-const struct WildPokemonInfo *VitaEncounters_Land(const struct WildPokemonInfo *const original,
-                                                  const uint32_t mapGroup, const uint32_t mapNum)
+const struct WildPokemonInfo *VitaEncounters_Land(const struct WildPokemonInfo *original,
+                                                  uint32_t mapGroup, uint32_t mapNum)
 {
-    static struct WildPokemon slots[12];
+    static struct WildPokemon slots[LAND_WILD_COUNT];
     static struct WildPokemonInfo timed;
-    uint32_t seconds = 0;
-    uint32_t rate = 0;
-    bool changed = false;
-
-    if (original == NULL || original->wildPokemon == NULL
-     || VitaExtras_GetFast(FAST_EXTRA_TIMED_ENCOUNTERS) != 1
-     || !VitaDayNight_Time(&seconds, &rate))
-    {
+    uint32_t seconds = 0, rate = 0;
+    if (!TimedLandEnabled(original) || !VitaDayNight_Time(&seconds, &rate))
         return original;
-    }
 
-    const uint32_t phase = VitaEncounters_Phase(seconds);
-
-    for (size_t index = 0; index < ARRAY_COUNT(slots); ++index)
-    {
-        slots[index] = original->wildPokemon[index];
-        slots[index].species = VitaEncounters_Resolve(sRules, ARRAY_COUNT(sRules),
-                                                     mapGroup, mapNum,
-                                                     (uint32_t)index, slots[index].species, phase);
-        changed |= (slots[index].species != original->wildPokemon[index].species);
-    }
-
-    if (!changed)
-    {
-        return original;
-    }
-
-    timed = *original;
-    timed.wildPokemon = slots;
-    return &timed;
+    return FillTimedLand(original, mapGroup, mapNum, VitaEncounters_Phase(seconds), &timed, slots)
+        ? &timed : original;
 }

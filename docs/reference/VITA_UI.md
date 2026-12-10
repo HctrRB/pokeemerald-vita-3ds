@@ -199,3 +199,7 @@ are what the GBA screen leaves.
 | `vita_encounters.c/h` | Time-of-day wild encounter tables for 20 routes |
 | `vita_nuzlocke.c` | Nuzlocke rules and tracking |
 | `src/follower_mon.c` | HGSS follower Pokémon (`assets/followers/`) |
+
+Timed land encounters in the field and the PokéNav use the same rules. The field uses the live
+clock and the PokéNav uses its selected phase. The navigator consumes each map's temporary
+table before querying the next map. Surfing, fishing and Rock Smash use their original tables.
