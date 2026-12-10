@@ -450,6 +450,9 @@
   "BALANCE": [
    "src/platform/ui/ui_scr_card.c"
   ],
+  "BALANCED": [
+   "src/platform/vita/vita_extras.c"
+  ],
   "BALL": [
    "src/platform/ui/ui_battle_hud.c",
    "src/platform/ui/ui_scr_bag.c"

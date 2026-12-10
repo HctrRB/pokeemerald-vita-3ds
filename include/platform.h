@@ -35,7 +35,7 @@ enum PlatformSetting
     PLATFORM_SETTING_AUTO_RUN,            // Vita: run without holding B (B walks)
     PLATFORM_SETTING_HM_SHORTCUTS,        // Vita: field HMs work with the badge and the HM in the bag
     PLATFORM_SETTING_STATS_INFO,          // Vita: nature colours and IV/EV pages in the summary
-    PLATFORM_SETTING_EXP_SHARE,           // Vita: 0 = off, 1 = global exp share
+    PLATFORM_SETTING_EXP_SHARE,           // Vita: enum PlatformExpShareMode
     PLATFORM_SETTING_EXP_MULTIPLIER,      // Vita: 0 = 1x, 1 = 2x, 2 = 4x, 3 = 10x
     PLATFORM_SETTING_VOXEL_3D,            // Vita: 0 = off (2D), 1 = 2.5D hardware voxel overworld
     PLATFORM_SETTING_UI_SCALE,            // Vita: 0 = PIXEL PERFECT (640x480), 1 = FULLSCREEN (725x544)
@@ -43,6 +43,18 @@ enum PlatformSetting
     PLATFORM_SETTING_VOXEL_FPS,           // Vita: 0 = 30 FPS (Locked), 1 = Libre (Up to 60)
     PLATFORM_SETTING_COUNT,
 };
+
+enum PlatformExpShareMode
+{
+    PLATFORM_EXP_SHARE_OFF,
+    PLATFORM_EXP_SHARE_LEGACY,
+    PLATFORM_EXP_SHARE_BALANCED,
+};
+
+static inline u8 Platform_NormalizeExpShare(u32 value)
+{
+    return value <= PLATFORM_EXP_SHARE_BALANCED ? value : PLATFORM_EXP_SHARE_OFF;
+}
 
 u8 Platform_GetSetting(enum PlatformSetting setting);
 void Platform_SetSetting(enum PlatformSetting setting, u8 value);

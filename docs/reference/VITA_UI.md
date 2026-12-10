@@ -221,3 +221,7 @@ a disabled chase clear the pursuit. Terrain and Repel still use the field rules.
 In PokéNav Encounters, Square and the Uncaught only chip toggle the regional list filter.
 UiGame_Wild checks national Pokédex flags before filling the limited list, for the
 selected map section, method, phase and rod. Opening PokéNav resets the filter to all.
+
+Party EXP Share Balanced divides the full base award among eligible participants and half among
+eligible reserves. Held Exp. Share adds no second award in Balanced. The existing OFF and ON
+distribution rules still apply. The selected mode is latched once per defeated or caught opponent.

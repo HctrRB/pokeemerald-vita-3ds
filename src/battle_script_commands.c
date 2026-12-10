@@ -3259,13 +3259,40 @@ static void Cmd_jumpiftype(void)
         gBattlescriptCurrInstr += 7;
 }
 
+// Balanced mode adapts Emerald 3DS patch 0011; see NOTICE.md.
+static bool8 BalancedExpEligible(struct Pokemon *mon)
+{
+    return GetMonData(mon, MON_DATA_SPECIES) != SPECIES_NONE
+        && !GetMonData(mon, MON_DATA_IS_EGG)
+        && GetMonData(mon, MON_DATA_HP) != 0
+        && GetMonData(mon, MON_DATA_LEVEL) < MAX_LEVEL;
+}
+
+static void SplitBalancedExp(u16 total, u32 sentIn, u16 *participantExp, u16 *reserveExp)
+{
+    u32 participants = 0, reserves = 0;
+    for (u32 slot = 0; slot < PARTY_SIZE; slot++)
+    {
+        if (!BalancedExpEligible(&gPlayerParty[slot]))
+            continue;
+        if (gBitTable[slot] & sentIn)
+            participants++;
+        else
+            reserves++;
+    }
+    const u16 fought = participants != 0 ? total / participants : 0;
+    const u16 benched = reserves != 0 ? total / 2 / reserves : 0;
+
+    *participantExp = participants != 0 && fought == 0 ? 1 : fought;
+    *reserveExp = reserves != 0 && benched == 0 ? 1 : benched;
+}
+
 static void Cmd_getexp(void)
 {
     u16 item;
     s32 i; // also used as stringId
     u8 holdEffect;
     s32 sentIn;
-    s32 viaExpShare = 0;
     u16 *exp = &gBattleStruct->expValue;
 
     gBattlerFainted = GetBattlerForBattleScript(gBattlescriptCurrInstr[1]);
@@ -3296,9 +3323,10 @@ static void Cmd_getexp(void)
     case 1: // calculate experience points to redistribute
         {
             u16 calculatedExp;
-            s32 viaSentIn;
+            s32 viaSentIn, viaExpShare = 0;
             u32 expMult = 1;
-            bool8 globalExpShare = Platform_GetSetting(PLATFORM_SETTING_EXP_SHARE);
+            gBattleStruct->partyExpShareMode = Platform_GetSetting(PLATFORM_SETTING_EXP_SHARE);
+            const bool8 globalExpShare = gBattleStruct->partyExpShareMode == PLATFORM_EXP_SHARE_LEGACY;
 
             switch (Platform_GetSetting(PLATFORM_SETTING_EXP_MULTIPLIER))
             {
@@ -3328,7 +3356,11 @@ static void Cmd_getexp(void)
 
             calculatedExp = ((u32)gSpeciesInfo[gBattleMons[gBattlerFainted].species].expYield * gBattleMons[gBattlerFainted].level / 7) * expMult;
 
-            if (viaExpShare || globalExpShare) // at least one mon is getting exp via exp share
+            if (gBattleStruct->partyExpShareMode == PLATFORM_EXP_SHARE_BALANCED)
+            {
+                SplitBalancedExp(calculatedExp, sentIn, exp, &gExpShareExp);
+            }
+            else if (viaExpShare || globalExpShare) // at least one mon is getting exp via exp share
             {
                 *exp = SAFE_DIV(calculatedExp / 2, viaSentIn);
                 if (*exp == 0)
@@ -3366,7 +3398,11 @@ static void Cmd_getexp(void)
     case 2: // set exp value to the poke in expgetter_id and print message
         if (gBattleControllerExecFlags == 0)
         {
-            bool8 getsGlobalExp = (Platform_GetSetting(PLATFORM_SETTING_EXP_SHARE) && GetMonData(&gPlayerParty[gBattleStruct->expGetterMonId], MON_DATA_HP) != 0);
+            struct Pokemon *mon = &gPlayerParty[gBattleStruct->expGetterMonId];
+            const bool8 balanced = gBattleStruct->partyExpShareMode == PLATFORM_EXP_SHARE_BALANCED;
+            const bool8 getsGlobalExp = gBattleStruct->partyExpShareMode == PLATFORM_EXP_SHARE_LEGACY
+                                     && GetMonData(mon, MON_DATA_HP) != 0;
+            const bool8 participated = (gBattleStruct->sentInPokes & 1) != 0;
 
             item = GetMonData(&gPlayerParty[gBattleStruct->expGetterMonId], MON_DATA_HELD_ITEM);
 
@@ -3375,7 +3411,8 @@ static void Cmd_getexp(void)
             else
                 holdEffect = GetItemHoldEffect(item);
 
-            if (holdEffect != HOLD_EFFECT_EXP_SHARE && !(gBattleStruct->sentInPokes & 1) && !getsGlobalExp)
+            if (balanced ? !BalancedExpEligible(mon)
+                         : (holdEffect != HOLD_EFFECT_EXP_SHARE && !participated && !getsGlobalExp))
             {
                 *(&gBattleStruct->sentInPokes) >>= 1;
                 gBattleScripting.getexpState = 5;
@@ -3399,13 +3436,16 @@ static void Cmd_getexp(void)
 
                 if (GetMonData(&gPlayerParty[gBattleStruct->expGetterMonId], MON_DATA_HP))
                 {
-                    if (gBattleStruct->sentInPokes & 1)
-                        gBattleMoveDamage = *exp;
+                    if (balanced)
+                    {
+                        gBattleMoveDamage = participated ? *exp : gExpShareExp;
+                    }
                     else
-                        gBattleMoveDamage = 0;
-
-                    if (holdEffect == HOLD_EFFECT_EXP_SHARE || (getsGlobalExp && !(gBattleStruct->sentInPokes & 1)))
-                        gBattleMoveDamage += gExpShareExp;
+                    {
+                        gBattleMoveDamage = participated ? *exp : 0;
+                        if (holdEffect == HOLD_EFFECT_EXP_SHARE || (getsGlobalExp && !participated))
+                            gBattleMoveDamage += gExpShareExp;
+                    }
                     if (holdEffect == HOLD_EFFECT_LUCKY_EGG)
                         gBattleMoveDamage = (gBattleMoveDamage * 150) / 100;
                     if (gBattleTypeFlags & BATTLE_TYPE_TRAINER)

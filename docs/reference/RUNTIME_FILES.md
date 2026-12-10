@@ -57,3 +57,7 @@ power loss and for the filesystem's directory update ordering.
 
 A crash leaves `ux0:data/psp2core-*.psp2dmp`, written by the system
 ([../guides/DEBUGGING.md](../guides/DEBUGGING.md), "Crash dumps").
+
+Party EXP Share accepts OFF, legacy ON and BALANCED through Platform_NormalizeExpShare.
+The explicit expShare key in pokeemerald.cfg takes precedence at boot and is synchronized to
+settings.txt. When that key is absent, the extras selection supplies the startup value.

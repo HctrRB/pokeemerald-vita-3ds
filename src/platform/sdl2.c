@@ -887,6 +887,7 @@ static void ReadConfigFile(void)
     FILE *configFile = fopen(sConfigPath, "r");
     char line[64];
     uint32_t value;
+    bool expShareConfigured = false;
 
     if (configFile == NULL)
         return;
@@ -926,7 +927,10 @@ static void ReadConfigFile(void)
         else if (sscanf(line, "statsInfo=%u", &value) == 1)
             sPlatformSettings[PLATFORM_SETTING_STATS_INFO] = value != 0;
         else if (sscanf(line, "expShare=%u", &value) == 1)
-            sPlatformSettings[PLATFORM_SETTING_EXP_SHARE] = value != 0;
+        {
+            sPlatformSettings[PLATFORM_SETTING_EXP_SHARE] = Platform_NormalizeExpShare(value);
+            expShareConfigured = true;
+        }
         else if (sscanf(line, "expMultiplier=%u", &value) == 1 && value <= 3)
             sPlatformSettings[PLATFORM_SETTING_EXP_MULTIPLIER] = value;
         else if (sscanf(line, "uiScale=%u", &value) == 1)
@@ -944,6 +948,9 @@ static void ReadConfigFile(void)
         }
     }
     fclose(configFile);
+    // The platform file already wins when both keys are present at boot.
+    if (expShareConfigured)
+        VitaExtras_Set("exp_share", sPlatformSettings[PLATFORM_SETTING_EXP_SHARE]);
 }
 
 static void StoreConfigFile(void)
@@ -1080,6 +1087,8 @@ u8 Platform_GetSetting(enum PlatformSetting setting)
 
 void Platform_SetSetting(enum PlatformSetting setting, u8 value)
 {
+    if (setting == PLATFORM_SETTING_EXP_SHARE)
+        value = Platform_NormalizeExpShare(value);
     sPlatformSettings[setting] = value;
     if (setting == PLATFORM_SETTING_FILTER)
         sPlatformSettings[PLATFORM_SETTING_UI_SCALE] = (value != 0) ? 1 : 0;

@@ -48,6 +48,9 @@ commit 541db41 (Zallax and Emerald 3DS contributors, CC BY-NC-SA 4.0).
 Visible wild pursuit in src/wild_encounter.c adapts Emerald 3DS patch 0102 from
 commit 541db41 (Zallax and Emerald 3DS contributors, CC BY-NC-SA 4.0).
 
+Balanced EXP in src/battle_script_commands.c adapts Emerald 3DS patch 0011 from
+commit 541db41 (Zallax and Emerald 3DS contributors, CC BY-NC-SA 4.0).
+
 ## Original PS Vita code
 
 Code written for this port that is not derived from Emerald 3DS (the VitaSDK/vitaGL backend,

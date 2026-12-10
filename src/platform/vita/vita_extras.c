@@ -153,6 +153,9 @@ static const char *const sLevel0To10Values[] = { UI_N("0 (OFF)"), "1", "2", "3",
 static const char *const sSaveSlotValues[] = { UI_N("SLOT 1"), UI_N("SLOT 2"), UI_N("SLOT 3"), NULL };
 static const char *const sDayNightValues[] = { UI_N("OFF"), UI_N("AUTO"), NULL };
 static const char *const sClockSpeedValues[] = { UI_N("1X"), UI_N("6X"), UI_N("12X"), UI_N("24X"), UI_N("60X"), UI_N("120X"), UI_N("1000X"), NULL };
+#ifdef PLATFORM_VITA
+static const char *const sExpShareValues[] = { UI_N("OFF"), UI_N("ON"), UI_N("BALANCED"), NULL };
+#endif
 static const char *const sBattleSpeedValues[] = { UI_N("1X"), UI_N("1.5X"), UI_N("2X"), UI_N("3X"), UI_N("4X"), NULL };
 static const char *const sLevelCapValues[] = { UI_N("OFF"), UI_N("GYM CAP"), UI_N("STRICT"), NULL };
 static const char *const sShinyOddsValues[] = { "1/8192", "1/4096", "1/1024", "1/256", "1/64", UI_N("ALWAYS"), NULL };
@@ -318,7 +321,11 @@ const VitaExtra gVitaExtras[] = {
     { VITA_TAB_BATTLE,  UI_N("ARENA"),      UI_N("3D VOXEL BATTLE"),   "voxel_battle",     2, 1, gVitaExtrasOffOn,   NULL, NULL, NULL },
     { VITA_TAB_BATTLE,  UI_N("ARENA"),      UI_N("BATTLE SPEED"),      "battle_speed",     5, 0, sBattleSpeedValues, NULL, NULL, NULL },
     { VITA_TAB_BATTLE,  UI_N("MECHANICS"),  UI_N("PHYS/SPEC SPLIT"),   "move_split",       2, 1, gVitaExtrasOffOn,   NULL, NULL, NULL },
+#ifdef PLATFORM_VITA
+    { VITA_TAB_BATTLE,  UI_N("MECHANICS"),  UI_N("PARTY EXP SHARE"),   "exp_share",        3, 0, sExpShareValues,   NULL, NULL, NULL },
+#else
     { VITA_TAB_BATTLE,  UI_N("MECHANICS"),  UI_N("PARTY EXP SHARE"),   "exp_share",        2, 0, gVitaExtrasOffOn,   NULL, NULL, NULL },
+#endif
     { VITA_TAB_BATTLE,  UI_N("MECHANICS"),  UI_N("EXP ON CATCH"),      "exp_catch",        2, 1, gVitaExtrasOffOn,   NULL, NULL, NULL },
     { VITA_TAB_BATTLE,  UI_N("INSPECTION"), UI_N("IVS & EVS STATS"),   "ivs_evs",          2, 1, gVitaExtrasOffOn,   NULL, NULL, NULL },
 
@@ -426,6 +433,8 @@ void VitaExtras_Init(void)
                 hd2dRead = true;
                 val = val != 0;
             }
+            if (strcmp(key, "exp_share") == 0)
+                val = Platform_NormalizeExpShare((u32)val);
             const int32_t idx = FindSettingIndex(key, true);
             if (idx >= 0)
                 sSettings[idx].value = val;
@@ -486,6 +495,8 @@ void VitaExtras_Set(const char *key, int32_t value)
     if (!sInitialized)
         VitaExtras_Init();
 
+    if (strcmp(key, "exp_share") == 0)
+        value = Platform_NormalizeExpShare((u32)value);
     const int32_t idx = FindSettingIndex(key, true);
     if (idx < 0 || sSettings[idx].value == value)
         return;
