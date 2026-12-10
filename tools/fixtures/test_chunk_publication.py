@@ -27,6 +27,9 @@ typedef struct {
     uint32_t lastUsedFrame, hash, layoutKey;
     uint8_t usedAtlasMask;
     uint32_t atlasGen[VOXEL_ATLAS_SLOTS];
+    uint32_t waitCoverageEpoch;
+    uint8_t waitAtlasMask;
+    uint32_t waitAtlasGen[VOXEL_ATLAS_SLOTS], waitAtlasExt[VOXEL_ATLAS_SLOTS];
 } VoxelChunkSlot;
 
 typedef struct { int32_t x0, y0; uint32_t layoutKey; } VoxelChunkJobInput;
@@ -34,10 +37,13 @@ typedef struct { uint8_t usedAtlasMask, uncoveredAtlasMask; } VoxelChunkJobOutpu
 
 static VoxelChunkSlot sChunks[MAX_CHUNKS];
 static VoxelChunkSlot *sChunkGrid[32][32];
-static struct { bool valid; uint32_t generation; } sAtlasSlots[] = {{true, 4}, {true, 7}};
+typedef struct { bool valid; uint32_t generation, extension; } VoxelAtlasSlot;
+typedef struct { uint32_t generation, extension, coverageEpoch; bool attempted; } AtlasExtensionAttempt;
+static VoxelAtlasSlot sAtlasSlots[] = {{true, 4, 0}, {true, 7, 0}};
+static AtlasExtensionAttempt sAtlasAttempts[VOXEL_ATLAS_SLOTS];
+static uint32_t sAtlasCoverageEpoch;
 static uint32_t sFrameCounter = 50;
 static int32_t sChunkOriginX = 0, sChunkOriginY = 2;
-static bool sNeedAtlasExtension;
 static unsigned commits;
 static bool overwrittenSlotWasValid;
 
@@ -77,7 +83,20 @@ int main(void)
     const uint32_t expiredGen[] = {4, 6};
 
     assert(PublishChunkJob(&sChunks[1], 1, 0, 20, &oldJob, &pending, gen, NULL) == &sChunks[1]);
-    assert(commits == 0 && sNeedAtlasExtension && sChunks[1].hash == 10);
+    assert(commits == 0 && sChunks[1].waitAtlasMask == 2 && sChunks[1].hash == 10);
+    assert(!ChunkCoverageChanged(&sChunks[1]));
+    assert(AtlasExtensionTry(&sAtlasSlots[1]));
+    assert(!AtlasExtensionTry(&sAtlasSlots[1]));
+    assert(AtlasExtensionTry(&sAtlasSlots[0]));
+    assert(!ChunkCoverageChanged(&sChunks[1]));
+    sAtlasSlots[0].extension++;
+    assert(!ChunkCoverageChanged(&sChunks[1]));
+    sAtlasSlots[1].extension++;
+    assert(ChunkCoverageChanged(&sChunks[1]));
+    assert(AtlasExtensionTry(&sAtlasSlots[1]));
+    assert(!AtlasExtensionTry(&sAtlasSlots[1]));
+    sAtlasCoverageEpoch++;
+    assert(AtlasExtensionTry(&sAtlasSlots[1]));
     assert(PublishChunkJob(NULL, 3, 0, 20, &coldJob, &complete, expiredGen, NULL) == NULL);
     assert(PublishChunkJob(NULL, 3, 1, 20, &coldJob, &pending, gen, NULL) == NULL);
     assert(commits == 0 && sChunkGrid[0][0] == &sChunks[0] && sChunkGrid[3][0] == NULL);
@@ -103,7 +122,8 @@ def main():
     renderer = (ROOT / "src/platform/voxel/voxel_renderer.c").read_text(encoding="utf-8")
     functions = [
         re.search(rf"^static \w+ \*?{name}\([^{{;]*\n\{{\n.*?^\}}", renderer, re.M | re.S)[0]
-        for name in ("GetAvailableChunkSlot", "ChunkAtlasGenerationsCurrent", "PublishChunkJob")
+        for name in ("GetAvailableChunkSlot", "AtlasExtensionTry", "ChunkAtlasGenerationsCurrent",
+                     "ChunkWaitForCoverage", "ChunkCoverageChanged", "PublishChunkJob")
     ]
     with tempfile.TemporaryDirectory() as work:
         work = Path(work)
@@ -112,7 +132,7 @@ def main():
         source.write_text("\n".join([STUBS, *functions, CASES]), encoding="utf-8")
         subprocess.run([args.cc, "-std=c99", "-Wall", "-Wextra", "-Werror", source, "-o", binary], check=True)
         subprocess.run([binary], check=True)
-    print("Chunk publication: full cache, resident retention, cold partial and stale generation/rebase passed.")
+    print("Chunk publication: full cache, resident retention, cold partial stale generation/rebase, and coverage retry passed.")
 
 
 if __name__ == "__main__":

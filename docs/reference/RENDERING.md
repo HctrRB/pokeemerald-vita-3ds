@@ -105,6 +105,11 @@ An uncovered mesh can keep its resident predecessor if the chunk layout and all 
 predecessor's atlas generations still match. A cold hole can show covered geometry while the
 renderer requests the missing atlas coverage. Both synchronous and worker results use this policy.
 
+An extension request is attempted once for an atlas generation, extension and coverage epoch.
+The epoch advances when the visible layouts or live metatiles change. A finished request only
+advances the extension counter when it adds coverage. A waiting chunk checks for progress on
+the atlas slots it needs before spending more render work.
+
 ### Scripted field shake
 
 Under Core 1, the field special and sealed chamber tasks register a shake owner and capture

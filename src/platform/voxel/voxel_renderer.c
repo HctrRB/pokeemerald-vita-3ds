@@ -281,7 +281,15 @@ static const void *sLastPrimary = NULL;
 static const void *sLastSecondary = NULL;
 static bool sNeedsFullWarmup = true;
 static int32_t sWarmupFrames = 10;
-static bool sNeedAtlasExtension = false;
+static bool sActiveAtlasExtensionPending = false;
+static uint32_t sAtlasCoverageEpoch = 0;
+static uint32_t sAtlasInstanceKey = 0;
+typedef struct
+{
+    uint32_t generation, extension, coverageEpoch;
+    bool attempted;
+} AtlasExtensionAttempt;
+static AtlasExtensionAttempt sAtlasAttempts[VOXEL_ATLAS_SLOTS];
 
 static uint16_t sTreeMorton[VOXEL_TREE_TEXTURE_DIM * VOXEL_TREE_TEXTURE_DIM];
 static uint16_t sTreeLinear[VOXEL_TREE_TEXTURE_DIM * VOXEL_TREE_TEXTURE_DIM];
@@ -440,6 +448,10 @@ typedef struct
     uint8_t buildingSpanCount;
     uint32_t atlasGen[VOXEL_ATLAS_SLOTS];
     uint32_t atlasExt[VOXEL_ATLAS_SLOTS];
+    uint32_t waitCoverageEpoch;
+    uint8_t waitAtlasMask;
+    uint32_t waitAtlasGen[VOXEL_ATLAS_SLOTS];
+    uint32_t waitAtlasExt[VOXEL_ATLAS_SLOTS];
 
     int32_t buildingPage;
     uint32_t groundTotalCount;
@@ -2095,6 +2107,16 @@ static bool ComposeAtlasSlot(VoxelAtlasSlot *slot, const VoxelMapInstance *inst)
 
 static bool AtlasExtend_Busy(int32_t slotIdx);
 
+static bool AtlasExtensionTry(VoxelAtlasSlot *const slot)
+{
+    AtlasExtensionAttempt *const attempt = &sAtlasAttempts[slot - sAtlasSlots];
+    if (attempt->attempted && attempt->generation == slot->generation
+        && attempt->extension == slot->extension && attempt->coverageEpoch == sAtlasCoverageEpoch)
+        return false;
+    *attempt = (AtlasExtensionAttempt){slot->generation, slot->extension, sAtlasCoverageEpoch, true};
+    return true;
+}
+
 // Extend an existing atlas slot in place when moving into an adjacent or connected zone
 static bool ExtendAtlasSlot(VoxelAtlasSlot *slot, const VoxelMapInstance *inst)
 {
@@ -2102,7 +2124,7 @@ static bool ExtendAtlasSlot(VoxelAtlasSlot *slot, const VoxelMapInstance *inst)
         return false;
     // Being extended over several frames (AtlasExtend_*): that job composes into the same
     // linear pages. Its end bumps `extension`, so chunks left uncovered are rebuilt then.
-    if (AtlasExtend_Busy((int32_t)(slot - sAtlasSlots)))
+    if (AtlasExtend_Busy((int32_t)(slot - sAtlasSlots)) || !AtlasExtensionTry(slot))
         return false;
 
     VoxelAtlasJob job;
@@ -2118,13 +2140,19 @@ static bool ExtendAtlasSlot(VoxelAtlasSlot *slot, const VoxelMapInstance *inst)
     if (job.map.overflowed)
     {
         // Atlas capacity exceeded on extension: recompose cleanly
-        return ComposeAtlasSlot(slot, inst);
+        if (!ComposeAtlasSlot(slot, inst))
+            return false;
+        AtlasExtensionTry(slot);
+        return true;
     }
 
-    slot->extension++;
+    if (!job.ok)
+        return false;
+    const bool grew = job.added != 0;
+    slot->extension += grew;
     slot->map = job.map;
     UpdateAtlasCutoutMask(slot);
-    return true;
+    return grew;
 }
 
 // ---- Atlas extension spread over frames ----
@@ -2154,6 +2182,8 @@ static void AtlasExtend_Cancel(void)
     if (sExtendSlot < 0)
         return;
     VoxelAtlas_JobCancel(&sExtendJob);
+    if (sAtlasAttempts[sExtendSlot].generation == sExtendGeneration)
+        sAtlasAttempts[sExtendSlot].attempted = false;
     sExtendSlot = -1;
 }
 
@@ -2164,7 +2194,7 @@ static bool AtlasExtend_Start(int32_t slotIdx, const VoxelMapInstance *inst)
     if (sExtendSlot >= 0 || slotIdx < 0 || inst == NULL || !inst->secondaryTileset)
         return sExtendSlot >= 0;
     VoxelAtlasSlot *const slot = &sAtlasSlots[slotIdx];
-    if (!slot->valid)
+    if (!slot->valid || !AtlasExtensionTry(slot))
         return false;
     if (!VoxelAtlas_JobBegin(&sExtendJob, inst, sExtendPageScratch, &slot->map))
     {
@@ -2187,9 +2217,9 @@ static void AtlasExtend_Finish(void)
     const bool overflowed = sExtendJob.map.overflowed;
     const VoxelAtlasMap *const map = &sExtendJob.map;
 
-    if (!overflowed)
+    if (!overflowed && sExtendJob.ok)
     {
-        slot->extension++;
+        slot->extension += sExtendJob.added != 0;
         slot->map = *map;
         UpdateAtlasCutoutMask(slot);
     }
@@ -2203,7 +2233,8 @@ static void AtlasExtend_Finish(void)
             const VoxelMapInstance *inst = VoxelWorld_Instance(i);
             if (inst != NULL && inst->mapGroup == sExtendMapGroup && inst->mapNum == sExtendMapNum)
             {
-                ComposeAtlasSlot(slot, inst);
+                if (ComposeAtlasSlot(slot, inst))
+                    AtlasExtensionTry(slot);
                 break;
             }
         }
@@ -3061,8 +3092,6 @@ static void CommitChunkJob(VoxelChunkSlot *const slot, const int32_t chunkX, con
     slot->lastUsedFrame = sFrameCounter;
     slot->checkedEpoch = sWorldEpoch;
     slot->uncovered = (out->uncoveredAtlasMask != 0);
-    if (slot->uncovered)
-        sNeedAtlasExtension = true;
     slot->usedAtlasMask = out->usedAtlasMask;
     slot->groundSpanCount = out->groundSpanCount;
     memcpy(slot->groundSpans, out->groundSpans, sizeof(out->groundSpans[0]) * out->groundSpanCount);
@@ -3129,6 +3158,33 @@ static bool ChunkAtlasGenerationsCurrent(const uint8_t mask, const uint32_t *con
     return true;
 }
 
+static void ChunkWaitForCoverage(VoxelChunkSlot *const slot, uint8_t mask)
+{
+    slot->waitAtlasMask = mask;
+    if (mask == 0)
+        return;
+    slot->waitCoverageEpoch = sAtlasCoverageEpoch;
+    for (int32_t s = 0; s < VOXEL_ATLAS_SLOTS; s++)
+    {
+        if (mask & (1u << s))
+        {
+            slot->waitAtlasGen[s] = sAtlasSlots[s].generation;
+            slot->waitAtlasExt[s] = sAtlasSlots[s].extension;
+        }
+    }
+}
+
+static bool ChunkCoverageChanged(const VoxelChunkSlot *const slot)
+{
+    if (slot->waitCoverageEpoch != sAtlasCoverageEpoch
+        || !ChunkAtlasGenerationsCurrent(slot->waitAtlasMask, slot->waitAtlasGen))
+        return true;
+    for (int32_t s = 0; s < VOXEL_ATLAS_SLOTS; s++)
+        if ((slot->waitAtlasMask & (1u << s)) && slot->waitAtlasExt[s] != sAtlasSlots[s].extension)
+            return true;
+    return false;
+}
+
 static VoxelChunkSlot *PublishChunkJob(VoxelChunkSlot *slot, const int32_t cx, const int32_t cy,
                                        const uint32_t hash, const VoxelChunkJobInput *const in,
                                        const VoxelChunkJobOutput *const out,
@@ -3140,17 +3196,20 @@ static VoxelChunkSlot *PublishChunkJob(VoxelChunkSlot *slot, const int32_t cx, c
 
     if (out->uncoveredAtlasMask != 0)
     {
-        sNeedAtlasExtension = true;
         if (slot != NULL && slot->valid && slot->chunkX == cx && slot->chunkY == cy
             && slot->layoutKey == in->layoutKey
             && ChunkAtlasGenerationsCurrent(slot->usedAtlasMask, slot->atlasGen))
+        {
+            ChunkWaitForCoverage(slot, out->uncoveredAtlasMask);
             return slot;
+        }
         // A visible cold hole can still draw the current generation's covered geometry.
     }
 
     if (slot == NULL)
         slot = GetAvailableChunkSlot(cx, cy);
     CommitChunkJob(slot, cx, cy, hash, in, out, atlasGen, atlasExt);
+    ChunkWaitForCoverage(slot, out->uncoveredAtlasMask);
     return slot;
 }
 
@@ -5532,7 +5591,7 @@ static void Frame_UpdateAtlas(const VoxelFrame *const f)
                     sAtlasSlots[s].valid = false;
                 sActiveAtlasSlot = -1;
                 sExtendSlot = -1;
-                sNeedAtlasExtension = false;
+                sActiveAtlasExtensionPending = false;
                 sNeedsFullWarmup = true;
                 sWorldEpoch++;
             }
@@ -5545,9 +5604,25 @@ static void Frame_UpdateAtlas(const VoxelFrame *const f)
     VitaPerf_SubBegin(VITA_PERF_T_ATLAS_SLOTS);
     bool tilesetChanged = (inst0->primaryTileset != sLastPrimary || inst0->secondaryTileset != sLastSecondary);
     if (tilesetChanged || mapChanged)
+    {
         sNeighborsAtlasChecked = false;
+        sActiveAtlasExtensionPending = true;
+    }
+    uint32_t instanceKey = 2166136261u;
+    for (uint32_t i = 0; i < VoxelWorld_InstanceCount(); i++)
+    {
+        const VoxelMapInstance *const inst = VoxelWorld_Instance(i);
+        instanceKey = (instanceKey ^ (uint32_t)inst->mapGroup) * 16777619u;
+        instanceKey = (instanceKey ^ (uint32_t)inst->mapNum) * 16777619u;
+        instanceKey = (instanceKey ^ (uint32_t)inst->layoutId) * 16777619u;
+    }
+    if (sAtlasInstanceKey != instanceKey)
+    {
+        sAtlasInstanceKey = instanceKey;
+        sAtlasCoverageEpoch++;
+    }
     // Composing, extending or activating an atlas slot changes the maps the worker reads.
-    if (tilesetChanged || sActiveAtlasSlot < 0 || mapChanged || sNeedAtlasExtension || sExtendSlot >= 0)
+    if (tilesetChanged || sActiveAtlasSlot < 0 || mapChanged || sActiveAtlasExtensionPending || sExtendSlot >= 0)
         EnsureWorkerIdle();
     if (tilesetChanged || sActiveAtlasSlot < 0)
     {
@@ -5563,36 +5638,23 @@ static void Frame_UpdateAtlas(const VoxelFrame *const f)
         }
         // Mark primary animated tiles dirty when reactivating a cached slot so water/lakes sync immediately.
         memset(sSlotPendingPrimary[slotIdx], 0xFF, 64);
-        if (sNeedsFullWarmup)
-        {
-            // Warp: the screen is dark and every chunk is built now, so extend at once and
-            // build them complete.
-            AtlasExtend_Cancel();
-            ExtendAtlasSlot(&sAtlasSlots[slotIdx], inst0);
-        }
-        else
-        {
-            AtlasExtend_Start(slotIdx, inst0);
-        }
+        sActiveAtlasExtensionPending = true;
         ActivateAtlasSlot(slotIdx);
 
         sLastPrimary = inst0->primaryTileset;
         sLastSecondary = inst0->secondaryTileset;
     }
-    else if ((mapChanged || sNeedAtlasExtension) && sActiveAtlasSlot >= 0)
+    if (sActiveAtlasExtensionPending && sActiveAtlasSlot >= 0 && (sNeedsFullWarmup || sExtendSlot < 0))
     {
+        sActiveAtlasExtensionPending = false;
         if (sNeedsFullWarmup)
         {
-            sNeedAtlasExtension = false;
             AtlasExtend_Cancel();
             if (ExtendAtlasSlot(&sAtlasSlots[sActiveAtlasSlot], inst0))
                 ActivateAtlasSlot(sActiveAtlasSlot);
         }
-        else if (sExtendSlot < 0 || sExtendSlot == sActiveAtlasSlot)
+        else
         {
-            // Asked again while it runs: its end bumps `extension`, and anything still missing
-            // then asks once more.
-            sNeedAtlasExtension = false;
             AtlasExtend_Start(sActiveAtlasSlot, inst0);
         }
     }
@@ -5781,6 +5843,7 @@ static void Frame_TrackWorldChanges(VoxelFrame *const f)
     if (liveDigest != sLastLiveDigest)
     {
         sLastLiveDigest = liveDigest;
+        sAtlasCoverageEpoch++;
         liveChanged = true;
         VitaPerf_MarkEvent(VITA_PERF_E_LIVE);
     }
@@ -5928,12 +5991,13 @@ static bool ChunkNeedsRebuild(VoxelChunkSlot *const slot, const int32_t cx0, con
                 *urgent = true;
                 return true;
             }
-            if (slot->uncovered && slot->atlasExt[s] != sAtlasSlots[s].extension)
-            {
-                *urgent = true;
-                return true;
-            }
         }
+    }
+    if (slot->waitAtlasMask != 0)
+    {
+        const bool changed = ChunkCoverageChanged(slot);
+        *urgent = slot->uncovered && changed;
+        return changed;
     }
     // The hash is only compared once per world epoch (sWorldEpoch): a chunk that still matches
     // is marked checked; one that does not keeps being compared until it is rebuilt, also if it
@@ -10076,6 +10140,9 @@ void VoxelRenderer_OnReset(void)
     ChunkWorker_Join();
     sWorkerBusyThisFrame = false;
     AtlasExtend_Cancel();
+    memset(sAtlasAttempts, 0, sizeof(sAtlasAttempts));
+    sAtlasCoverageEpoch++;
+    sActiveAtlasExtensionPending = false;
     sMeshMapGroup = -1;
     sMeshMapNum = -1;
     sPreviousOriginCount = 0;
