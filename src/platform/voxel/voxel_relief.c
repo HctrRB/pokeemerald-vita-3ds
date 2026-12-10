@@ -194,59 +194,96 @@ static uint32_t U32(const uint8_t *p)
 
 static void ForgetSeams(void);
 
+static void FreeReliefLayouts(ReliefLayout *layouts, uint32_t count)
+{
+    for (uint32_t i = 0; layouts != NULL && i < count; ++i)
+    {
+        free(layouts[i].surface);
+        free(layouts[i].heights);
+    }
+    free(layouts);
+}
+
 bool VoxelRelief_Init(void)
 {
     FILE *file;
     long size;
+    uint8_t *blob = NULL;
+    ReliefLayout *layouts = NULL;
+    uint16_t *layoutIndex = NULL;
+    const uint8_t *cutVariants, *cutCells, *edges = NULL;
+    uint32_t layoutCount = 0, indexSize = 0, cutVariantCount, cutCellCount, edgeCount = 0;
+    size_t footer, cutAt, tableEnd, variantsAt, cellsAt, edgesAt;
 
-    VoxelRelief_Shutdown();
     file = VoxelFile_Open(VOXEL_RELIEF_PATH);
     if (file == NULL)
     {
-        PORT_LOG("[VIDEO] VOXEL relief: %s absent, terrain stays level\n", VOXEL_RELIEF_PATH);
+        PORT_LOG("[VIDEO] VOXEL relief: %s absent\n", VOXEL_RELIEF_PATH);
         return false;
     }
-    fseek(file, 0, SEEK_END);
-    size = ftell(file);
-    fseek(file, 0, SEEK_SET);
-    sBlob = size > 8 ? malloc((size_t)size) : NULL;
-    if (sBlob == NULL || fread(sBlob, 1, (size_t)size, file) != (size_t)size
-     || memcmp(sBlob, "VXL4", 4) != 0 || U16(sBlob + 6) != VOXEL_RELIEF_SIDE
-     || memcmp(sBlob + size - 4, "CUTS", 4) != 0)
+    if (fseek(file, 0, SEEK_END) != 0 || (size = ftell(file)) < 20
+     || fseek(file, 0, SEEK_SET) != 0)
         goto fail;
+    blob = malloc((size_t)size);
+    if (blob == NULL || fread(blob, 1, (size_t)size, file) != (size_t)size)
+        goto fail;
+    fclose(file);
+    file = NULL;
+
+    footer = (size_t)size - 8;
+    if (memcmp(blob, "VXL4", 4) != 0 || U16(blob + 6) != VOXEL_RELIEF_SIDE
+     || memcmp(blob + footer + 4, "CUTS", 4) != 0)
+        goto fail;
+    cutAt = U32(blob + footer);
+    layoutCount = U16(blob + 4);
+    tableEnd = 8 + ROW_BYTES * layoutCount;
+    if (cutAt < tableEnd || cutAt > footer - 4)
+        goto fail;
+
+    cutVariantCount = U16(blob + cutAt);
+    cutCellCount = U16(blob + cutAt + 2);
+    variantsAt = cutAt + 4;
+    if (cutVariantCount > (footer - variantsAt) / CUT_VARIANT_BYTES)
+        goto fail;
+    cellsAt = variantsAt + CUT_VARIANT_BYTES * cutVariantCount;
+    if (cutCellCount > (footer - cellsAt) / CUT_CELL_BYTES)
+        goto fail;
+    edgesAt = cellsAt + CUT_CELL_BYTES * cutCellCount;
+    cutVariants = blob + variantsAt;
+    cutCells = blob + cellsAt;
+    for (uint32_t i = 0; i < cutCellCount; ++i)
     {
-        uint32_t at = U32(sBlob + size - 8);
+        const uint32_t variant = U16(cutCells + CUT_CELL_BYTES * i + 4);
 
-        if ((long)at + 4 > size - 8)
+        if (variant != UINT16_MAX && variant >= cutVariantCount)
             goto fail;
-        sCutVariantCount = U16(sBlob + at);
-        sCutCellCount = U16(sBlob + at + 2);
-        sCutVariants = sBlob + at + 4;
-        sCutCells = sCutVariants + CUT_VARIANT_BYTES * sCutVariantCount;
-        if ((long)(sCutCells - sBlob) + (long)(CUT_CELL_BYTES * sCutCellCount) > size - 8)
+    }
+    if (edgesAt != footer)
+    {
+        if (footer - edgesAt < 8 || memcmp(blob + edgesAt, "EDGE", 4) != 0)
             goto fail;
+        edgeCount = U16(blob + edgesAt + 4);
+        edgesAt += 8;
+        if (EDGE_BYTES * edgeCount != footer - edgesAt)
+            goto fail;
+        edges = blob + edgesAt;
+        for (uint32_t i = 0; i < edgeCount; ++i)
         {
-            const uint8_t *e = sCutCells + CUT_CELL_BYTES * sCutCellCount;
+            const uint8_t *edge = edges + EDGE_BYTES * i;
+            const int32_t first = (int16_t)U16(edge + 4), last = (int16_t)U16(edge + 6);
 
-            if ((long)(e - sBlob) + 8 <= size - 8 && memcmp(e, "EDGE", 4) == 0)
-            {
-                sEdgeCount = U16(e + 4);
-                sEdges = e + 8;
-                if ((long)(sEdges - sBlob) + (long)(EDGE_BYTES * sEdgeCount) > size - 8)
-                    goto fail;
-            }
+            if ((edge[2] != 1 && edge[2] != 2 && edge[2] != 4 && edge[2] != 8)
+             || (first < 0 ? (first != -1 || last != -1) : last < first))
+                goto fail;
         }
     }
-    sLayoutCount = U16(sBlob + 4);
-    if (8 + (unsigned long)ROW_BYTES * sLayoutCount > (unsigned long)size)
+    layouts = calloc(layoutCount ? layoutCount : 1, sizeof(*layouts));
+    if (layouts == NULL)
         goto fail;
-    sLayouts = calloc(sLayoutCount ? sLayoutCount : 1, sizeof(*sLayouts));
-    if (sLayouts == NULL)
-        goto fail;
-    for (uint32_t i = 0; i < sLayoutCount; ++i)
+    for (uint32_t i = 0; i < layoutCount; ++i)
     {
-        const uint8_t *row = sBlob + 8 + ROW_BYTES * i;
-        ReliefLayout *l = &sLayouts[i];
+        const uint8_t *row = blob + 8 + ROW_BYTES * i;
+        ReliefLayout *l = &layouts[i];
         uint32_t cells = U16(row + 2);
         uint32_t offset = U32(row + 8);
 
@@ -261,16 +298,24 @@ bool VoxelRelief_Init(void)
         l->belt = (uint8_t)((U16(row + 6) >> 10) & 0x0F);
         l->ease = (uint8_t)((U16(row + 4) >> 10) & 0x0F);
         l->easeRows = EaseRows(l);
-        l->cells = sBlob + offset;
         l->count = (uint16_t)cells;
         l->stride = wide ? WIDE_CELL_BYTES : CELL_BYTES;
-        if (offset > (uint32_t)size || (uint32_t)cells * l->stride > (uint32_t)size - offset)
+        if (l->width == 0 || l->height == 0 || l->width > 256 || l->height > 256
+         || offset < tableEnd || offset > cutAt || cells > (cutAt - offset) / l->stride)
             goto fail;
-        for (uint32_t k = 1; k < cells; ++k)
+        l->cells = blob + offset;
+        for (uint32_t k = 0; k < cells; ++k)
         {
-            const uint8_t *a = l->cells + (k - 1) * l->stride, *c = a + l->stride;
-            if (a[1] > c[1] || (a[1] == c[1] && a[0] >= c[0]))
-                goto fail;  /* not in row order: the search would miss cells */
+            const uint8_t *c = l->cells + k * l->stride;
+
+            if (c[0] >= l->width || c[1] >= l->height)
+                goto fail;
+            if (k != 0)
+            {
+                const uint8_t *a = c - l->stride;
+                if (a[1] > c[1] || (a[1] == c[1] && a[0] >= c[0]))
+                    goto fail;  /* not in row order: the search would miss cells */
+            }
         }
         l->heights = malloc((size_t)(cells ? cells : 1) * GRID * sizeof(int16_t));
         if (l->heights == NULL)
@@ -281,19 +326,18 @@ bool VoxelRelief_Init(void)
                     ? (int16_t)U16(l->cells + k * WIDE_CELL_BYTES + 2 + 2 * g)
                     : (int16_t)((int8_t)l->cells[k * CELL_BYTES + 2 + g] * (int32_t)unit);
     }
-    fclose(file);
     /* each map's commonest cliff wall (VoxelRelief_FaceTile): its cut cells
      * are sorted by layout, so a run of them is one map's */
-    for (uint32_t i = 0; i < sLayoutCount; ++i)
-        sLayouts[i].faceTile = -1;
-    for (uint32_t k = 0; k < sCutCellCount;)
+    for (uint32_t i = 0; i < layoutCount; ++i)
+        layouts[i].faceTile = -1;
+    for (uint32_t k = 0; k < cutCellCount;)
     {
-        uint32_t layout = U16(sCutCells + CUT_CELL_BYTES * k), end = k;
+        uint32_t layout = U16(cutCells + CUT_CELL_BYTES * k), end = k;
         uint32_t walls[8] = {0}, counts[8] = {0}, kinds = 0, best = 0;
 
-        while (end < sCutCellCount && U16(sCutCells + CUT_CELL_BYTES * end) == layout)
+        while (end < cutCellCount && U16(cutCells + CUT_CELL_BYTES * end) == layout)
         {
-            uint32_t wall = U16(sCutCells + CUT_CELL_BYTES * end + 10), j = 0;
+            uint32_t wall = U16(cutCells + CUT_CELL_BYTES * end + 10), j = 0;
 
             ++end;
             if (wall >= 0xFFFEu)
@@ -308,54 +352,59 @@ bool VoxelRelief_Init(void)
         for (uint32_t j = 1; j < kinds; ++j)
             if (counts[j] > counts[best])
                 best = j;
-        for (uint32_t i = 0; kinds > 0 && i < sLayoutCount; ++i)
-            if (sLayouts[i].layoutId == layout)
-                sLayouts[i].faceTile = (int32_t)walls[best];
+        for (uint32_t i = 0; kinds > 0 && i < layoutCount; ++i)
+            if (layouts[i].layoutId == layout)
+                layouts[i].faceTile = (int32_t)walls[best];
         k = end;
     }
-    for (uint32_t i = 0; i < sLayoutCount; ++i)
-        if (sLayouts[i].drawn && !BuildSurface(&sLayouts[i]))
-        {
-    PORT_LOG("[ERROR] VOXEL relief: no memory for a drawn map's surface\n");
-            VoxelRelief_Shutdown();
-            return false;
-        }
+    for (uint32_t i = 0; i < layoutCount; ++i)
+        if (layouts[i].drawn && !BuildSurface(&layouts[i]))
+            goto fail;
     {
         uint32_t most = 0;
 
-        for (uint32_t i = 0; i < sLayoutCount; ++i)
-            if (sLayouts[i].layoutId > most)
-                most = sLayouts[i].layoutId;
-        sLayoutIndex = calloc((size_t)most + 1u, sizeof(*sLayoutIndex));
-        if (sLayoutIndex != NULL)
+        for (uint32_t i = 0; i < layoutCount; ++i)
+            if (layouts[i].layoutId > most)
+                most = layouts[i].layoutId;
+        layoutIndex = calloc((size_t)most + 1u, sizeof(*layoutIndex));
+        if (layoutIndex != NULL)
         {
-            sLayoutIndexSize = most + 1u;
+            indexSize = most + 1u;
             /* backwards: the first of two layouts of one id answers, as the scan did */
-            for (uint32_t i = sLayoutCount; i-- > 0;)
-                sLayoutIndex[sLayouts[i].layoutId] = (uint16_t)(i + 1u);
+            for (uint32_t i = layoutCount; i-- > 0;)
+                layoutIndex[layouts[i].layoutId] = (uint16_t)(i + 1u);
         }
     }
+    VoxelRelief_Shutdown();
+    sBlob = blob;
+    sLayouts = layouts;
+    sLayoutCount = layoutCount;
+    sLayoutIndex = layoutIndex;
+    sLayoutIndexSize = indexSize;
+    sCutVariants = cutVariants;
+    sCutVariantCount = cutVariantCount;
+    sCutCells = cutCells;
+    sCutCellCount = cutCellCount;
+    sEdges = edges;
+    sEdgeCount = edgeCount;
     PORT_LOG("[VIDEO] VOXEL relief: %u layouts\n", sLayoutCount);
     return true;
 
 fail:
-    fclose(file);
-    PORT_LOG("[ERROR] VOXEL relief: %s is truncated or malformed\n", VOXEL_RELIEF_PATH);
-    VoxelRelief_Shutdown();
+    if (file != NULL)
+        fclose(file);
+    FreeReliefLayouts(layouts, layoutCount);
+    free(blob);
+    PORT_LOG("[ERROR] VOXEL relief: could not install %s\n", VOXEL_RELIEF_PATH);
     return false;
 }
 
 void VoxelRelief_Shutdown(void)
 {
-    for (uint32_t i = 0; sLayouts != NULL && i < sLayoutCount; ++i)
-    {
-        free(sLayouts[i].surface);
-        free(sLayouts[i].heights);
-    }
+    FreeReliefLayouts(sLayouts, sLayoutCount);
     memset(sFindMemo, 0, sizeof(sFindMemo));
     memset(sCutMemo, 0, sizeof(sCutMemo));
     ForgetSeams();
-    free(sLayouts);
     free(sLayoutIndex);
     sLayoutIndex = NULL;
     sLayoutIndexSize = 0;
@@ -917,9 +966,28 @@ float VoxelRelief_StretchZ(const VoxelMapInstance *inst, float z)
     return from + (z - from) * (to - from + add) / (to - from);
 }
 
+static int32_t FindCell(const ReliefLayout *l, uint32_t key)
+{
+    uint32_t lo = 0, hi = l->count;
+    while (lo < hi)
+    {
+        uint32_t mid = (lo + hi) / 2;
+        const uint8_t *c = l->cells + mid * l->stride;
+        uint32_t at = ((uint32_t)c[1] << 8) | c[0];
+
+        if (at == key)
+            return (int32_t)mid;
+        if (at < key)
+            lo = mid + 1;
+        else
+            hi = mid;
+    }
+    return -1;
+}
+
 static int32_t Find(const ReliefLayout *l, const VoxelMapInstance *inst, int32_t x, int32_t y)
 {
-    uint32_t lo = 0, hi, key, tag;
+    uint32_t key, tag;
     ReliefMemo *memo;
 
     if (l == NULL)
@@ -947,25 +1015,9 @@ static int32_t Find(const ReliefLayout *l, const VoxelMapInstance *inst, int32_t
                 return k;
         }
     }
-    hi = l->count;
-    while (lo < hi)
-    {
-        uint32_t mid = (lo + hi) / 2;
-        const uint8_t *c = l->cells + mid * l->stride;
-        uint32_t at = ((uint32_t)c[1] << 8) | c[0];
-
-        if (at == key)
-        {
-            MemoKeep(memo, tag, (int32_t)mid);
-            return (int32_t)mid;
-        }
-        if (at < key)
-            lo = mid + 1;
-        else
-            hi = mid;
-    }
-    MemoKeep(memo, tag, -1);
-    return -1;
+    const int32_t result = FindCell(l, key);
+    MemoKeep(memo, tag, result);
+    return result;
 }
 
 bool VoxelRelief_IsDrawn(const VoxelMapInstance *inst)
@@ -1055,15 +1107,12 @@ static void Point(const ReliefLayout *l, uint32_t i, uint32_t j, int32_t *h, int
     const uint32_t n = VOXEL_RELIEF_SIDE - 1;
     uint32_t x = i / n, y = j / n, a, b;
     int32_t k;
-    VoxelMapInstance inst;
 
     if (x >= l->width) x = l->width - 1u;
     if (y >= l->height) y = l->height - 1u;
     a = i - x * n;
     b = j - y * n;
-    memset(&inst, 0, sizeof(inst));
-    inst.layoutId = l->layoutId;
-    k = Find(l, &inst, (int32_t)x, (int32_t)y);
+    k = FindCell(l, (y << 8) | x);
     *h = k >= 0 ? l->heights[(uint32_t)k * GRID + b * VOXEL_RELIEF_SIDE + a] : 0;
     *d = l->base + *h;
 }

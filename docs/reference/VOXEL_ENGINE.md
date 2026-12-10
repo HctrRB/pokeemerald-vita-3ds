@@ -37,6 +37,8 @@ Emerald 3DS (see [NOTICE.md](../../NOTICE.md)); the GPU code is written for vita
 | `voxel_renderer.c/h` | Everything GPU-side: chunk cache, I/O worker, atlas upload, passes, weather, DoF, overlay. See [RENDERING.md](RENDERING.md) |
 | `3ds_*.h`, `port_*.h`, `voxel_file.h`, `voxel_unswizzle.h` | Compatibility shims kept from the 3DS code (logging, platform, file access, Morton unswizzle for 3DS-format pages) |
 
+`VoxelRelief_Init` checks the VXL4 layout and height records, cut variant references and optional edge table before installing the decoded relief. A failed load preserves the installed blob, shadow surface data and lookup state. Reload at renderer initialization while chunk workers are idle.
+
 ## Chunks
 
 - The world is split into chunks of `CHUNK_SIZE`×`CHUNK_SIZE` metatiles. Up to `MAX_CHUNKS`
