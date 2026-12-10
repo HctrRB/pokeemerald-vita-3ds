@@ -5,6 +5,7 @@
 #include "sound.h"
 #include "main.h"
 #include "save.h"
+#include "strings.h"
 #include "palette.h"
 #include "gpu_regs.h"
 #include "bg.h"
@@ -103,13 +104,30 @@ static void Task_ClearSaveDataScreenYesNoChoice(u8 taskId)
     }
 }
 
+#ifdef PORTABLE
+static void Task_ClearSaveDataError(u8 taskId)
+{
+    if (JOY_NEW(A_BUTTON | B_BUTTON))
+    {
+        DestroyTask(taskId);
+        SetMainCallback2(CB2_FadeAndDoReset);
+    }
+}
+#endif
+
 static void Task_ClearSaveData(u8 taskId)
 {
     ClearSaveData();
 
 #ifdef PORTABLE
-	// Calling Platform_StoreSaveFile here to guarantee it is properly erased
-	Platform_StoreSaveFile();
+    if (!Platform_StoreSaveFile())
+    {
+        FillWindowPixelBuffer(0, PIXEL_FILL(1));
+        AddTextPrinterParameterized(0, FONT_NORMAL, gText_SaveFailed, 0, 1, 0, NULL);
+        CopyWindowToVram(0, COPYWIN_GFX);
+        gTasks[taskId].func = Task_ClearSaveDataError;
+        return;
+    }
 #endif
 
     DestroyTask(taskId);

@@ -781,10 +781,6 @@ u8 HandleSavingData(u8 saveType)
         break;
     }
 
-#ifdef PORTABLE
-	Platform_StoreSaveFile();
-#endif
-
     gTrainerHillVBlankCounter = backupVar;
     return 0;
 }
@@ -801,7 +797,11 @@ u8 TrySavingData(u8 saveType)
     if (!gDamagedSaveSectors)
     {
 #ifdef PORTABLE
-		Platform_StoreSaveFile();
+        if (!Platform_StoreSaveFile())
+        {
+            gSaveAttemptStatus = SAVE_STATUS_HOST_ERROR;
+            return SAVE_STATUS_HOST_ERROR;
+        }
 #endif
         gSaveAttemptStatus = SAVE_STATUS_OK;
         return SAVE_STATUS_OK;
@@ -1004,7 +1004,8 @@ u32 TryWriteSpecialSaveSector(u8 sector, u8 *src)
         return SAVE_STATUS_ERROR;
     // The sector only reached the RAM image: store it now, or a recorded battle is lost on the
     // next soft reset or when the app is closed before a full save.
-    Platform_StoreSaveFile();
+    if (!Platform_StoreSaveFile())
+        return SAVE_STATUS_HOST_ERROR;
 #else
     if (ProgramFlashSectorAndVerify(sector, savDataBuffer) != 0)
         return SAVE_STATUS_ERROR;

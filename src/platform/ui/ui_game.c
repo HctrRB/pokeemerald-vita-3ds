@@ -353,7 +353,6 @@ bool UiGame_Save(void)
     const u8 saveType = gDifferentSaveFile ? SAVE_OVERWRITE_DIFFERENT_FILE : SAVE_NORMAL;
     if (TrySavingData(saveType) != SAVE_STATUS_OK)
         return false;
-    Platform_StoreSaveFile();
     VitaNuzlocke_SaveForSlot((int32_t)Platform_GetSetting(PLATFORM_SETTING_SAVE_FILE));
     gDifferentSaveFile = FALSE;
     return true;

@@ -10,6 +10,8 @@
 #include "window.h"
 #include "menu.h"
 #include "save.h"
+#include "platform.h"
+#include "strings.h"
 #include "starter_choose.h"
 #include "gba/flash_internal.h"
 #include "text_window.h"
@@ -273,15 +275,15 @@ static void CB2_WipeSave(void)
         wipeTries++;
     }
 
-    if (wipeTries == 3)
-    {
-        FillWindowPixelBuffer(sWindowIds[TEXT_WIN_ID], PIXEL_FILL(1));
+    FillWindowPixelBuffer(sWindowIds[TEXT_WIN_ID], PIXEL_FILL(1));
+    if (gDamagedSaveSectors != 0)
         SaveFailedScreenTextPrint(gText_BackupMemoryDamaged, 1, 0);
-    }
+#ifdef PORTABLE
+    else if (!Platform_StoreSaveFile())
+        SaveFailedScreenTextPrint(gText_SaveFailed, 1, 0);
+#endif
     else
     {
-        FillWindowPixelBuffer(sWindowIds[TEXT_WIN_ID], PIXEL_FILL(1));
-
         if (gGameContinueCallback == NULL)
             SaveFailedScreenTextPrint(gText_SaveCompleteGameCannotContinue, 1, 0);
         else

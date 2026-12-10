@@ -39,5 +39,11 @@ payload CRC.
 | `perf_summary.txt`, `perf_frames.csv` | `src/platform/vita/vita_perf.c` | Builds with `VITA_TELEMETRY` | Per-frame telemetry |
 | `ui_stall.log` | `src/platform/ui/ui_stall.c` | Builds with `VITA_TELEMETRY` | New UI stalls over 100 ms, and which core held the frame |
 
+A save operation writes the emulated flash image once, after its sector work succeeds.
+TrySavingData owns full saves, the repair screen writes after the final successful repair,
+and the erase screen and TryWriteSpecialSaveSector each own their separate write.
+Platform_StoreSaveFile reports filesystem errors to these callers. A host error from a full
+save leaves sector repair inactive and suppresses the successful-save update to Nuzlocke.
+
 A crash leaves `ux0:data/psp2core-*.psp2dmp`, written by the system
 ([../guides/DEBUGGING.md](../guides/DEBUGGING.md), "Crash dumps").

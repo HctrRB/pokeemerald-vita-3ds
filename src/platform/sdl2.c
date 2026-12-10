@@ -180,7 +180,7 @@ static void ReadSaveFile(const char *path);
 static void ReadConfigFile(void);
 static void StoreConfigFile(void);
 static void ApplyPlatformSettings(void);
-static void StoreSaveFile(void);
+static bool8 StoreSaveFile(void);
 static void CloseSaveFile(void);
 
 static void UpdateInternalClock(void);
@@ -1017,22 +1017,24 @@ static void ApplyPlatformSettings(void)
     VitaPlatform_ApplyTargetFramerate();
 }
 
-static void StoreSaveFile()
+static bool8 StoreSaveFile(void)
 {
     if (sSaveFile != NULL)
     {
-        // Vita apps are usually killed from LiveArea rather than closed, so never leave
-        // a save sitting in the stdio buffer.
-        if (fseek(sSaveFile, 0, SEEK_SET) != 0
-         || fwrite(FLASH_BASE, 1, sizeof(FLASH_BASE), sSaveFile) != sizeof(FLASH_BASE)
-         || fflush(sSaveFile) != 0)
-            VITA_LOG("Writing the save file failed: %s\n", sSavePath);
+        clearerr(sSaveFile);
+        // Flush while the game can still report an error.
+        if (fseek(sSaveFile, 0, SEEK_SET) == 0
+         && fwrite(FLASH_BASE, 1, sizeof(FLASH_BASE), sSaveFile) == sizeof(FLASH_BASE)
+         && fflush(sSaveFile) == 0)
+            return TRUE;
     }
+    VITA_LOG("Writing the save file failed: %s\n", sSavePath);
+    return FALSE;
 }
 
-void Platform_StoreSaveFile(void)
+bool8 Platform_StoreSaveFile(void)
 {
-    StoreSaveFile();
+    return StoreSaveFile();
 }
 
 void Platform_ReadFlash(u16 sectorNum, u32 offset, u8 *dest, u32 size)
