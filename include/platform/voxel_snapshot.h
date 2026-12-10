@@ -22,6 +22,7 @@ typedef struct {
     // 1/16 tile): the 3D view places it there, not from the player's picture
     s16 wildX16[MAX_SPRITES];
     s16 wildY16[MAX_SPRITES];
+    u64 wildWater;                      // bit n: the corresponding wild actor swims
     u64 weatherSprites;                 // bit n: sprite n is drawn by the weather (CtrSprite_IsVoxelWeather)
     u64 cloudSprites;                   // bit n: sprite n is a cloud (CtrSprite_IsVoxelCloud)
     u64 healSprites;                    // bit n: sprite n is a ball of the Pokecenter's healing machine

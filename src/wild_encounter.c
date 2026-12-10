@@ -1736,7 +1736,7 @@ bool8 VisibleWild_IsSprite(u8 spriteId)
 /* Where VisiblePlace stands sprite `spriteId`, on the map without MAP_OFFSET, in 1/16 tile.
  * The 3D view places it from this instead of from the player's picture, which is not on the
  * map while Fly carries the player or a warp hides it. */
-bool8 VisibleWild_SpriteTile(u8 spriteId, s16 *x16, s16 *y16)
+bool8 VisibleWild_SpriteTile(u8 spriteId, s16 *x16, s16 *y16, bool8 *water)
 {
     u32 i;
 
@@ -1750,6 +1750,7 @@ bool8 VisibleWild_SpriteTile(u8 spriteId, s16 *x16, s16 *y16)
         step = v->progress / 2;
         *x16 = (v->x - MAP_OFFSET) * 16 + v->dx * step;
         *y16 = (v->y - MAP_OFFSET) * 16 + v->dy * step;
+        *water = v->water;
         return TRUE;
     }
     return FALSE;

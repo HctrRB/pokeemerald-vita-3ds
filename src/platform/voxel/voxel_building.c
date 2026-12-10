@@ -1329,18 +1329,17 @@ bool VoxelBuildings_BareVariant(const VoxelMapInstance *inst, int32_t x, int32_t
     return false;
 }
 
-bool VoxelBuildings_DeckAt(const VoxelMapInstance *inst, float worldX, float worldZ,
-                           uint32_t elevation, float *lift)
+static const uint8_t *FindDeck(const VoxelMapInstance *inst, float worldX, float worldZ)
 {
     int32_t x, y;
     uint32_t lo = 0, hi = sDeckCount, key;
 
     if (inst == NULL || sDeckCount == 0)
-        return false;
+        return NULL;
     x = (int32_t)floorf(worldX) - inst->originX;
     y = (int32_t)floorf(worldZ) - inst->originY;
     if (x < 0 || y < 0 || x > 255 || y > 255)
-        return false;
+        return NULL;
     key = ((uint32_t)BuildingLayout(inst) << 16) | ((uint32_t)y << 8) | (uint32_t)x;
     while (lo < hi)
     {
@@ -1353,18 +1352,26 @@ bool VoxelBuildings_DeckAt(const VoxelMapInstance *inst, float worldX, float wor
         else if (k > key)
             hi = mid;
         else
-        {
-            float f = worldZ - floorf(worldZ);
-
-            /* a cell walked both over and under: up there only at the
-             * deck's own elevation */
-            if (d[6] != 0 && d[6] != elevation)
-                return false;
-            *lift = (d[4] + (d[5] - (float)d[4]) * f) / 16.0f;
-            return true;
-        }
+            return d;
     }
-    return false;
+    return NULL;
+}
+
+bool VoxelBuildings_HasDeckAt(const VoxelMapInstance *inst, float worldX, float worldZ)
+{
+    return FindDeck(inst, worldX, worldZ) != NULL;
+}
+
+bool VoxelBuildings_DeckAt(const VoxelMapInstance *inst, float worldX, float worldZ,
+                           uint32_t elevation, float *lift)
+{
+    const uint8_t *const deck = FindDeck(inst, worldX, worldZ);
+    if (deck == NULL || (deck[6] != 0 && deck[6] != elevation))
+        return false;
+
+    const float f = worldZ - floorf(worldZ);
+    *lift = (deck[4] + (deck[5] - (float)deck[4]) * f) / 16.0f;
+    return true;
 }
 
 void VoxelBuildings_SetVariantFits(bool (*fits)(const VoxelMapInstance *inst, uint32_t layout,

@@ -116,6 +116,13 @@ Commit updates the atlas map, page count and handles on Core 0. Existing texels 
 page carry over from its animated CPU copy. Failed uploads discard staging and keep the resident
 generation. Allocation pressure defers an extension until a later frame with pool space.
 
+### Visible wild cast shadows
+
+The capture records the wild actor's position and swimming bit together. On Core 0 a wild
+shadow uses that actor's foot, rise, billboard scale and local light. The projector checks for the
+same outdoor ground under the entire shadow footprint. When that footprint meets water, a deck,
+or another layout, the actor remains visible and the added shadow is omitted.
+
 ### Scripted field shake
 
 Under Core 1, the field special and sealed chamber tasks register a shake owner and capture

@@ -11,6 +11,9 @@
 #include "global.h"
 #include "fieldmap.h"
 #include "main.h"
+#include "metatile_behavior.h"
+#include "platform/vita_daynight.h"
+#include "wild_encounter.h"
 #include "sprite.h"
 #include "event_object_movement.h"
 #include "field_effect.h"
@@ -232,8 +235,6 @@ static float ObjectDeck(const struct ObjectEvent *obj, float worldX, float world
 
 bool8 PortDoor_Get(s16 *x, s16 *y, u8 *width, const u8 **tiles, const u8 **palettes);
 bool8 PortDoor_GetTwin(s16 *x, s16 *y);      /* field_door.c */
-bool8 VisibleWild_IsSprite(u8 spriteId);     /* wild_encounter.c (weak default below) */
-bool8 VisibleWild_SpriteTile(u8 spriteId, s16 *x16, s16 *y16);   /* wild_encounter.c (weak default below) */
 
 /* Core 1: the entities of the game frame being captured (GameFrame_CaptureAndPublish). */
 void VoxelEntities_Capture(VoxelEntitySnapshot *snap, const VoxelEntitySnapshot *previous, bool8 keepPrevious)
@@ -250,6 +251,7 @@ void VoxelEntities_Capture(VoxelEntitySnapshot *snap, const VoxelEntitySnapshot 
     memcpy(snap->sprites, gSprites, sizeof(snap->sprites));
     memcpy(snap->oamMatrices, gOamMatrices, sizeof(snap->oamMatrices));
     snap->visibleWild = 0;
+    snap->wildWater = 0;
     snap->weatherSprites = 0;
     snap->cloudSprites = 0;
     snap->healSprites = 0;
@@ -262,9 +264,14 @@ void VoxelEntities_Capture(VoxelEntitySnapshot *snap, const VoxelEntitySnapshot 
         snap->extPalettes[id] = sprite->inUse ? GetSpriteExtPalette(sprite) : 0xFF;
         snap->tileTags[id] = sprite->inUse && (sprite->oam.affineMode & ST_OAM_AFFINE_ON_MASK)
                            ? GetSpriteTileTagByTileStart(sprite->sheetTileStart) : 0xFFFF;
+        bool8 water;
         if (sprite->inUse && VisibleWild_IsSprite((u8)id)
-         && VisibleWild_SpriteTile((u8)id, &snap->wildX16[id], &snap->wildY16[id]))
+         && VisibleWild_SpriteTile((u8)id, &snap->wildX16[id], &snap->wildY16[id], &water))
+        {
             snap->visibleWild |= (u64)1 << id;
+            if (water)
+                snap->wildWater |= (u64)1 << id;
+        }
         // The weather keeps its own sprites' addresses: told apart here, where they are gSprites'
         if (sprite->inUse && CtrSprite_IsVoxelWeather(sprite))
             snap->weatherSprites |= (u64)1 << id;
@@ -1202,9 +1209,35 @@ static void EmitDoor(VoxelBuilder *builder, const VoxelDoor *door)
 #define VOXEL_CAST_SHADOW_LIFT 0.03f    /* over decals (0.02) */
 #define VOXEL_CAST_SHADOW_LIT 0.70f     /* sample at or below: no sun */
 
+typedef struct
+{
+    const VoxelMapInstance *ground;
+    float deck;
+} ActorShadowReceiver;
+
+static bool IsActorShadowGround(const VoxelMapInstance *ground, int32_t x, int32_t z)
+{
+    return ground != NULL && !ground->indoor && VoxelWorld_GetInstanceAt(x, z) == ground
+        && !VoxelBuildings_HasDeckAt(ground, x + 0.5f, z + 0.5f)
+        && !MetatileBehavior_IsSurfableWaterOrUnderwater(VoxelWorld_GetMetatileBehavior(x, z))
+        && !VoxelWorld_IsVisibleReflectiveSurface(x, z);
+}
+
+static bool ResolveWildShadowReceiver(bool water, float x, float z, ActorShadowReceiver *receiver)
+{
+    if (water || !VitaGame_IsOutdoor())
+        return false;
+    const int32_t tx = (int32_t)floorf(x), tz = (int32_t)floorf(z);
+    const VoxelMapInstance *const ground = VoxelWorld_GetInstanceAt(tx, tz);
+    if (!IsActorShadowGround(ground, tx, tz))
+        return false;
+    *receiver = (ActorShadowReceiver){.ground = ground};
+    return true;
+}
+
 static void EmitCastShadow(VoxelBuilder *shadows, const VoxelSpriteSlot *slot, uint32_t index,
                            float worldX, float worldZ, float rightX, float rightZ, float stretch,
-                           float light, float lift, float deck)
+                           float light, float lift, float scale, const ActorShadowReceiver *receiver)
 {
     if (gVoxelSun.strength == 0.0f)
         return;
@@ -1217,14 +1250,26 @@ static void EmitCastShadow(VoxelBuilder *shadows, const VoxelSpriteSlot *slot, u
     int32_t rows = VisibleRows(slot);
     float v0 = 1.0f - baseY / (float)VOXEL_SPRITE_ATLAS_H;
     float v1 = 1.0f - (baseY + rows) / (float)VOXEL_SPRITE_ATLAS_H;
-    float halfW = slot->width / VOXEL_PIXELS_PER_TILE * 0.5f;
-    float height = rows / VOXEL_PIXELS_PER_TILE * stretch;
+    float halfW = slot->width / VOXEL_PIXELS_PER_TILE * 0.5f * scale;
+    float height = rows / VOXEL_PIXELS_PER_TILE * stretch * scale;
     /* Off the ground by `lift` (riding), the feet's shadow falls that much
      * further along the sun. */
     float cx = worldX + 0.5f + VOXEL_SUN_DX * lift, cz = worldZ + 0.5f + VOXEL_SUN_DZ * lift;
     float ax = cx - rightX * halfW, az = cz - rightZ * halfW;
     float bx = cx + rightX * halfW, bz = cz + rightZ * halfW;
     float sx = VOXEL_SUN_DX * height, sz = VOXEL_SUN_DZ * height;
+    if (receiver->ground != NULL)
+    {
+        const int32_t minX = (int32_t)floorf(fminf(ax, bx) + fminf(0.0f, sx));
+        const int32_t maxX = (int32_t)floorf(fmaxf(ax, bx) + fmaxf(0.0f, sx));
+        const int32_t minZ = (int32_t)floorf(fminf(az, bz) + fminf(0.0f, sz));
+        const int32_t maxZ = (int32_t)floorf(fmaxf(az, bz) + fmaxf(0.0f, sz));
+        for (int32_t z = minZ; z <= maxZ; z++)
+            for (int32_t x = minX; x <= maxX; x++)
+                if (!IsActorShadowGround(receiver->ground, x, z))
+                    return;
+    }
+    const float deck = receiver->deck;
     /* Each corner on the ground under it: at a face's foot the ground under
      * the shadow's far end is not the ground under the feet. */
     /* On a deck, on the deck: as high, and as far south (the 45-degree
@@ -1581,11 +1626,12 @@ bool8 __attribute__((weak)) VisibleWild_IsSprite(u8 spriteId)
     return FALSE;
 }
 
-bool8 __attribute__((weak)) VisibleWild_SpriteTile(u8 spriteId, s16 *x16, s16 *y16)
+bool8 __attribute__((weak)) VisibleWild_SpriteTile(u8 spriteId, s16 *x16, s16 *y16, bool8 *water)
 {
     (void)spriteId;
     (void)x16;
     (void)y16;
+    (void)water;
     return FALSE;
 }
 
@@ -2048,8 +2094,11 @@ uint32_t VoxelEntities_Emit(VoxelBuilder *builder, uint16_t *atlas, const VoxelC
          * moved along the sun by how high they are, onto the water past
          * the mon's back. */
         if (shadows != NULL && card->outdoor && !underBridge)
+        {
+            const ActorShadowReceiver receiver = {.deck = card->deck};
             EmitCastShadow(shadows, &sSlots[i], i, card->worldX, card->worldZ, rightX, rightZ,
-                           stretch, card->shade, card->rise > 0.0f ? rise : 0.0f, card->deck);
+                           stretch, card->shade, card->rise > 0.0f ? rise : 0.0f, 1.0f, &receiver);
+        }
         if (reflections != NULL && snap->objectEvents[i].hasReflection)
             EmitReflection(reflections, &sSlots[i], i, card->worldX, card->worldZ,
                            rightX, rightZ, stretch);
@@ -2132,10 +2181,25 @@ uint32_t VoxelEntities_Emit(VoxelBuilder *builder, uint16_t *atlas, const VoxelC
                 sWildShade = reference->shade;
             if (fabsf(effect->wildX - camera->targetX) > 24.0f || fabsf(effect->wildZ - camera->targetZ) > 24.0f)
                 continue;
-            EmitBillboard(builder, &sSlots[effect->slot], effect->slot,
-                          effect->wildX + sprite->x2 / VOXEL_PIXELS_PER_TILE, effect->wildZ, 0.0f, 0.0f,
-                          -sprite->y2 * pixel, reference != NULL && reference->drawn ? reference->deck : 0.0f,
-                          rightX, rightZ, stretch, sWildShade, SpriteScale(sprite), false);
+            const float cx = effect->wildX + sprite->x2 / VOXEL_PIXELS_PER_TILE;
+            const float cz = effect->wildZ;
+            const float rise = -sprite->y2 * pixel;
+            const float scale = SpriteScale(sprite);
+            const bool water = (snap->wildWater >> SnapSpriteId(snap, sprite)) & 1u;
+            ActorShadowReceiver receiver;
+            const bool ground = ResolveWildShadowReceiver(water, cx, cz, &receiver);
+#if CTR_VOXEL_LIGHTING
+            if (ground && shadows != NULL && sLightingAllowed && gVoxelSun.strength > 0.0f)
+            {
+                const float light = VoxelLighting_SampleAlone(cx, VoxelRelief_LiftAt(cx, cz) + 0.75f,
+                                                            cz + VoxelRelief_ShiftAt(cx, cz));
+                EmitCastShadow(shadows, &sSlots[effect->slot], effect->slot, cx - 0.5f, cz - 0.5f,
+                               rightX, rightZ, stretch, light, rise, scale, &receiver);
+            }
+#endif
+            const float deck = !ground && reference != NULL && reference->drawn ? reference->deck : 0.0f;
+            EmitBillboard(builder, &sSlots[effect->slot], effect->slot, cx, cz, 0.0f, 0.0f,
+                          rise, deck, rightX, rightZ, stretch, sWildShade, scale, false);
             continue;
         }
         if (effect->owner >= 0)

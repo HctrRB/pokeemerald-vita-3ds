@@ -116,6 +116,7 @@ bool VoxelBuildings_BareVariant(const VoxelMapInstance *inst, int32_t x, int32_t
  * or a deck-only cell, anyone. False otherwise (the ground's own height).
  * The lift runs from the cell's north edge to its south edge (a ramp).
  */
+bool VoxelBuildings_HasDeckAt(const VoxelMapInstance *inst, float worldX, float worldZ);
 bool VoxelBuildings_DeckAt(const VoxelMapInstance *inst, float worldX, float worldZ,
                            uint32_t elevation, float *lift);
 
