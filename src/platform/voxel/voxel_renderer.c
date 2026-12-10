@@ -288,6 +288,8 @@ typedef struct
 {
     uint32_t generation, extension, coverageEpoch;
     bool attempted;
+    bool deferred;
+    uint32_t deferredAt;
 } AtlasExtensionAttempt;
 static AtlasExtensionAttempt sAtlasAttempts[VOXEL_ATLAS_SLOTS];
 
@@ -1869,43 +1871,158 @@ static void AtlasFailureCount(void)
 #endif
 }
 
-// Process all pending atlas job pages: unswizzle and upload to hardware textures
-static void ProcessAtlasJobPages(VoxelAtlasSlot *slot, VoxelAtlasJob *job)
+typedef enum
 {
+    ATLAS_UPLOAD_OK,
+    ATLAS_UPLOAD_DEFERRED,
+    ATLAS_UPLOAD_FAILED,
+} AtlasUploadResult;
+
+typedef struct
+{
+    GLuint tex[VOXEL_MAX_ATLAS_PAGES];
+    uint16_t *linear[VOXEL_MAX_ATLAS_PAGES];
+} AtlasUpload;
+
+static GLuint CreateRgba5551Texture(uint32_t width, uint32_t height, const void *pixels);
+
+static bool AtlasCanStagePage(void)
+{
+#ifdef PLATFORM_VITA
+    const size_t bytes = VOXEL_ATLAS_PIXELS * sizeof(uint16_t);
+    return vglMemFree(VGL_MEM_VRAM) >= bytes || vglMemFree(VGL_MEM_RAM) >= bytes
+        || vglMemFree(VGL_MEM_PHYCONT) >= bytes;
+#else
+    return true;
+#endif
+}
+
+static void DiscardAtlasUpload(AtlasUpload *upload)
+{
+    for (uint32_t page = 0; page < VOXEL_MAX_ATLAS_PAGES; page++)
+    {
+        if (upload->tex[page] != 0)
+            glDeleteTextures(1, &upload->tex[page]);
+        free(upload->linear[page]);
+    }
+    memset(upload, 0, sizeof(*upload));
+}
+
+static void PreserveAtlasTexels(uint16_t *dest, const uint16_t *source, uint32_t slots)
+{
+    const uint32_t bottom = VOXEL_ATLAS_H - (slots / VOXEL_ATLAS_COLUMNS) * VOXEL_ATLAS_SLOT;
+    memcpy(dest + bottom * VOXEL_ATLAS_W, source + bottom * VOXEL_ATLAS_W,
+           (VOXEL_ATLAS_H - bottom) * VOXEL_ATLAS_W * sizeof(*dest));
+    const uint32_t cols = (slots % VOXEL_ATLAS_COLUMNS) * VOXEL_ATLAS_SLOT;
+    if (cols != 0)
+    {
+        for (uint32_t y = bottom - VOXEL_ATLAS_SLOT; y < bottom; y++)
+            memcpy(dest + y * VOXEL_ATLAS_W, source + y * VOXEL_ATLAS_W, cols * sizeof(*dest));
+    }
+}
+
+static AtlasUploadResult StageAtlasPage(AtlasUpload *upload, const VoxelAtlasSlot *slot,
+                                        const VoxelAtlasJob *job)
+{
+    const uint32_t page = job->page;
+    if (page >= VOXEL_MAX_ATLAS_PAGES || VoxelAtlas_PageCount(&job->map) > VOXEL_MAX_ATLAS_PAGES)
+        return ATLAS_UPLOAD_FAILED;
+
+    const uint32_t first = page * VOXEL_SOLID_BASE;
+    const uint32_t oldUsed = job->extend ? slot->map.used : 0;
+    if (job->extend && (oldUsed >= first + VOXEL_SOLID_BASE || oldUsed == job->map.used))
+        return ATLAS_UPLOAD_OK;
+
+    if (!AtlasCanStagePage())
+        return ATLAS_UPLOAD_DEFERRED;
+    const size_t bytes = VOXEL_ATLAS_PIXELS * sizeof(uint16_t);
+    uint16_t *const linear = malloc(bytes);
+    if (linear == NULL)
+        return ATLAS_UPLOAD_DEFERRED;
+    upload->linear[page] = linear;
+    memcpy(linear, job->dest, bytes);
+    if (oldUsed > first)
+        PreserveAtlasTexels(linear, slot->linear[page], oldUsed - first);
+
+    (void)glGetError();
+    upload->tex[page] = CreateRgba5551Texture(VOXEL_ATLAS_W, VOXEL_ATLAS_H, linear);
+    const GLenum error = glGetError();
+    if (error == GL_OUT_OF_MEMORY || upload->tex[page] == 0)
+        return ATLAS_UPLOAD_DEFERRED;
+    if (error != GL_NO_ERROR)
+        return ATLAS_UPLOAD_FAILED;
+#ifdef PLATFORM_VITA
+    if (vglGetTexDataPointer(GL_TEXTURE_2D) == NULL)
+        return ATLAS_UPLOAD_DEFERRED;
+#endif
+    return ATLAS_UPLOAD_OK;
+}
+
+static bool AtlasUploadComplete(const AtlasUpload *upload, const VoxelAtlasSlot *slot,
+                                const VoxelAtlasJob *job)
+{
+    const uint32_t pageCount = VoxelAtlas_PageCount(&job->map);
+    if (!job->ok || pageCount == 0 || pageCount > VOXEL_MAX_ATLAS_PAGES)
+        return false;
+    for (uint32_t page = 0; page < pageCount; page++)
+        if (upload->tex[page] == 0 && (!job->extend || page >= slot->pageCount || slot->tex[page] == 0))
+            return false;
+    if (job->extend)
+    {
+        for (uint32_t i = 0; i < VOXEL_METATILE_IDS; i++)
+        {
+            const uint16_t old = slot->map.slotOf[i];
+            if (old != 0 && old < VOXEL_SLOT_PENDING && job->map.slotOf[i] != old)
+                return false;
+        }
+    }
+    return true;
+}
+
+static void PublishAtlasUpload(AtlasUpload *upload, VoxelAtlasSlot *slot, const VoxelAtlasJob *job)
+{
+    const uint32_t pageCount = VoxelAtlas_PageCount(&job->map);
+    VitaPerf_LogMemory("atlas staged");
+    for (uint32_t page = 0; page < VOXEL_MAX_ATLAS_PAGES; page++)
+    {
+        if (page < pageCount && upload->tex[page] == 0)
+            continue;
+        const GLuint old = slot->tex[page];
+        slot->tex[page] = upload->tex[page];
+        upload->tex[page] = 0;
+        if (upload->linear[page] != NULL)
+            memcpy(slot->linear[page], upload->linear[page], sizeof(slot->linear[page]));
+        // vitaGL defers release of textures used by the GPU in its recent frames.
+        if (old != 0)
+            glDeleteTextures(1, &old);
+    }
+    slot->map = job->map;
+    slot->pageCount = pageCount;
+    DiscardAtlasUpload(upload);
+}
+
+static AtlasUploadResult ProcessAtlasJobPages(VoxelAtlasSlot *slot, VoxelAtlasJob *job, AtlasUpload *upload)
+{
+    AtlasUploadResult result = ATLAS_UPLOAD_OK;
     while (job->active)
     {
         while (!VoxelAtlas_JobStep(job, VOXEL_METATILE_IDS))
             ;
-        uint32_t page = job->page;
-        if (page < VOXEL_MAX_ATLAS_PAGES)
+        if (job->map.overflowed)
         {
-            if (!slot->tex[page])
-            {
-                glGenTextures(1, &slot->tex[page]);
-                glBindTexture(GL_TEXTURE_2D, slot->tex[page]);
-                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-            }
-            else
-            {
-                glBindTexture(GL_TEXTURE_2D, slot->tex[page]);
-            }
-            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, VOXEL_ATLAS_W, VOXEL_ATLAS_H,
-                         0, GL_RGBA, GL_UNSIGNED_SHORT_5_5_5_1, slot->linear[page]);
-            if (glGetError() != GL_NO_ERROR)
-                AtlasFailureCount();
-            if (page + 1 > slot->pageCount)
-                slot->pageCount = page + 1;
+            result = ATLAS_UPLOAD_FAILED;
+            break;
         }
-        if (job->page + 1 < VOXEL_MAX_ATLAS_PAGES)
-            job->dest = slot->linear[job->page + 1];
-        if (!VoxelAtlas_JobNextPage(job))
+        result = StageAtlasPage(upload, slot, job);
+        if (result != ATLAS_UPLOAD_OK || !VoxelAtlas_JobNextPage(job))
             break;
     }
     VoxelAtlas_JobCancel(job);
+    if (result == ATLAS_UPLOAD_OK && !AtlasUploadComplete(upload, slot, job))
+        return ATLAS_UPLOAD_FAILED;
+    return result;
 }
+
 
 // Bind active atlas slot parameters to the renderer state
 static inline void ActivateAtlasSlot(int32_t slotIdx)
@@ -2081,13 +2198,21 @@ static bool ComposeAtlasSlot(VoxelAtlasSlot *slot, const VoxelMapInstance *inst)
         return false;
 
     VoxelAtlasJob job;
-    if (!VoxelAtlas_JobBegin(&job, inst, slot->linear[0], NULL))
+    if (!VoxelAtlas_JobBegin(&job, inst, sAtlasLinear, NULL))
     {
         // Nothing of the slot has changed yet: keep its previous pages and key intact.
         AtlasFailureCount();
         return false;
     }
 
+    AtlasUpload upload = {0};
+    if (ProcessAtlasJobPages(slot, &job, &upload) != ATLAS_UPLOAD_OK)
+    {
+        DiscardAtlasUpload(&upload);
+        AtlasFailureCount();
+        return false;
+    }
+    PublishAtlasUpload(&upload, slot, &job);
     static uint32_t sAtlasGenCounter = 1;
     slot->generation = ++sAtlasGenCounter;
     slot->extension = 0;
@@ -2095,11 +2220,8 @@ static bool ComposeAtlasSlot(VoxelAtlasSlot *slot, const VoxelMapInstance *inst)
     slot->primaryTileset = inst->primaryTileset;
     slot->secondaryTileset = inst->secondaryTileset;
     slot->stamp = sFrameCounter;
-    slot->pageCount = 0;
     memset(sSlotPendingPrimary[slot - sAtlasSlots], 0, sizeof(sSlotPendingPrimary[0]));
-
-    ProcessAtlasJobPages(slot, &job);
-    slot->map = job.map;
+    sAtlasAttempts[slot - sAtlasSlots].deferred = false;
     UpdateAtlasCutoutMask(slot);
     slot->valid = true;
     return true;
@@ -2113,8 +2235,22 @@ static bool AtlasExtensionTry(VoxelAtlasSlot *const slot)
     if (attempt->attempted && attempt->generation == slot->generation
         && attempt->extension == slot->extension && attempt->coverageEpoch == sAtlasCoverageEpoch)
         return false;
-    *attempt = (AtlasExtensionAttempt){slot->generation, slot->extension, sAtlasCoverageEpoch, true};
+    *attempt = (AtlasExtensionAttempt){
+        .generation = slot->generation, .extension = slot->extension,
+        .coverageEpoch = sAtlasCoverageEpoch, .attempted = true,
+    };
     return true;
+}
+
+static void AtlasExtensionUploadFailed(VoxelAtlasSlot *const slot, AtlasUploadResult result)
+{
+    if (result == ATLAS_UPLOAD_DEFERRED)
+    {
+        AtlasExtensionAttempt *const attempt = &sAtlasAttempts[slot - sAtlasSlots];
+        attempt->deferred = true;
+        attempt->deferredAt = sFrameCounter;
+    }
+    AtlasFailureCount();
 }
 
 // Extend an existing atlas slot in place when moving into an adjacent or connected zone
@@ -2128,29 +2264,33 @@ static bool ExtendAtlasSlot(VoxelAtlasSlot *slot, const VoxelMapInstance *inst)
         return false;
 
     VoxelAtlasJob job;
-    if (!VoxelAtlas_JobBegin(&job, inst, slot->linear[0], &slot->map))
+    if (!VoxelAtlas_JobBegin(&job, inst, sAtlasLinear, &slot->map))
     {
         // No new metatiles required by this zone
         return false;
     }
 
     slot->stamp = sFrameCounter;
-    ProcessAtlasJobPages(slot, &job);
-
-    if (job.map.overflowed)
+    AtlasUpload upload = {0};
+    const AtlasUploadResult result = ProcessAtlasJobPages(slot, &job, &upload);
+    if (result != ATLAS_UPLOAD_OK)
     {
-        // Atlas capacity exceeded on extension: recompose cleanly
+        DiscardAtlasUpload(&upload);
+        if (!job.map.overflowed)
+        {
+            AtlasExtensionUploadFailed(slot, result);
+            return false;
+        }
+        // A recompose can change UV assignments and publishes a new generation.
         if (!ComposeAtlasSlot(slot, inst))
             return false;
         AtlasExtensionTry(slot);
         return true;
     }
 
-    if (!job.ok)
-        return false;
     const bool grew = job.added != 0;
+    PublishAtlasUpload(&upload, slot, &job);
     slot->extension += grew;
-    slot->map = job.map;
     UpdateAtlasCutoutMask(slot);
     return grew;
 }
@@ -2162,11 +2302,11 @@ static bool ExtendAtlasSlot(VoxelAtlasSlot *slot, const VoxelMapInstance *inst)
 // uploaded every page in the crossing frame: 9-12 ms (atlas_slots_ms, logs/sesion 24), on top
 // of the crossing's other work, so the player visibly skipped a step. The atlas job was
 // written to be spread over frames (VoxelAtlas_JobStep); here it gets a time budget a frame.
-// Meanwhile the slot keeps serving its current map: an extension keeps every metatile where it
-// was, so a page uploaded early only adds slots. The slot's linear pages are half composed
-// until the end, so its tile animation waits (AtlasExtend_Busy). One job at a time.
+// Meanwhile the slot keeps serving its resident pages and UVs. The staged pages and their
+// animated texels are published only together. One job at a time.
 
 static VoxelAtlasJob sExtendJob;
+static AtlasUpload sExtendUpload;
 static int32_t sExtendSlot = -1;
 static uint32_t sExtendGeneration;
 static int32_t sExtendMapGroup, sExtendMapNum;
@@ -2182,6 +2322,7 @@ static void AtlasExtend_Cancel(void)
     if (sExtendSlot < 0)
         return;
     VoxelAtlas_JobCancel(&sExtendJob);
+    DiscardAtlasUpload(&sExtendUpload);
     if (sAtlasAttempts[sExtendSlot].generation == sExtendGeneration)
         sAtlasAttempts[sExtendSlot].attempted = false;
     sExtendSlot = -1;
@@ -2215,13 +2356,18 @@ static void AtlasExtend_Finish(void)
     VoxelAtlasSlot *const slot = &sAtlasSlots[sExtendSlot];
     const int32_t slotIdx = sExtendSlot;
     const bool overflowed = sExtendJob.map.overflowed;
-    const VoxelAtlasMap *const map = &sExtendJob.map;
-
-    if (!overflowed && sExtendJob.ok)
+    const bool ready = !overflowed && AtlasUploadComplete(&sExtendUpload, slot, &sExtendJob);
+    if (ready)
     {
+        PublishAtlasUpload(&sExtendUpload, slot, &sExtendJob);
         slot->extension += sExtendJob.added != 0;
-        slot->map = *map;
         UpdateAtlasCutoutMask(slot);
+    }
+    else
+    {
+        DiscardAtlasUpload(&sExtendUpload);
+        if (!overflowed)
+            AtlasFailureCount();
     }
     VoxelAtlas_JobCancel(&sExtendJob);
     sExtendSlot = -1;
@@ -2260,26 +2406,20 @@ static void AtlasExtend_Step(void)
     {
         if (!VoxelAtlas_JobStep(&sExtendJob, VOXEL_ATLAS_EXTEND_STEP_METATILES))
             continue;
-        // The current page is composed: upload it, as ProcessAtlasJobPages does.
-        const uint32_t page = sExtendJob.page;
-        if (page < VOXEL_MAX_ATLAS_PAGES)
+        if (sExtendJob.map.overflowed)
         {
-            memcpy(slot->linear[page], sExtendPageScratch, VOXEL_ATLAS_PIXELS * sizeof(uint16_t));
-            if (!slot->tex[page])
-                slot->tex[page] = CreateRgba5551Texture(VOXEL_ATLAS_W, VOXEL_ATLAS_H, slot->linear[page]);
-            else
-            {
-                glBindTexture(GL_TEXTURE_2D, slot->tex[page]);
-                glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, VOXEL_ATLAS_W, VOXEL_ATLAS_H,
-                             0, GL_RGBA, GL_UNSIGNED_SHORT_5_5_5_1, slot->linear[page]);
-            }
-            if (glGetError() != GL_NO_ERROR)
-                AtlasFailureCount();
-            if (page + 1 > slot->pageCount)
-                slot->pageCount = page + 1;
+            AtlasExtend_Finish();
+            break;
         }
-        if (sExtendJob.page + 1 < VOXEL_MAX_ATLAS_PAGES)
-            sExtendJob.dest = sExtendPageScratch;
+        const AtlasUploadResult result = StageAtlasPage(&sExtendUpload, slot, &sExtendJob);
+        if (result != ATLAS_UPLOAD_OK)
+        {
+            VoxelAtlas_JobCancel(&sExtendJob);
+            DiscardAtlasUpload(&sExtendUpload);
+            AtlasExtensionUploadFailed(slot, result);
+            sExtendSlot = -1;
+            break;
+        }
         if (!VoxelAtlas_JobNextPage(&sExtendJob))
             AtlasExtend_Finish();
         break;
@@ -5574,6 +5714,39 @@ static bool ExtendDirectNeighborAtlases(const VoxelMapInstance *const inst0)
     return true;
 }
 
+static void RetryDeferredAtlasUpload(void)
+{
+    if (sExtendSlot >= 0 || !AtlasCanStagePage())
+        return;
+
+    for (int32_t s = 0; s < VOXEL_ATLAS_SLOTS; s++)
+    {
+        AtlasExtensionAttempt *const attempt = &sAtlasAttempts[s];
+        VoxelAtlasSlot *const slot = &sAtlasSlots[s];
+        if (!attempt->deferred)
+            continue;
+        if (!slot->valid || slot->generation != attempt->generation)
+        {
+            attempt->deferred = false;
+            continue;
+        }
+        if ((uint32_t)(sFrameCounter - attempt->deferredAt) <= VOXEL_VITAGL_PURGE_FRAMES)
+            continue;
+        attempt->deferred = false;
+        for (uint32_t i = 0; i < VoxelWorld_InstanceCount(); i++)
+        {
+            const VoxelMapInstance *const inst = VoxelWorld_Instance(i);
+            if (inst->primaryTileset == slot->primaryTileset && inst->secondaryTileset == slot->secondaryTileset)
+            {
+                attempt->attempted = false;
+                EnsureWorkerIdle();
+                AtlasExtend_Start(s, inst);
+                return;
+            }
+        }
+    }
+}
+
 // Stage 2: metatile atlas slots for the current map (multi-atlas LRU, as Emerald 3DS).
 static void Frame_UpdateAtlas(const VoxelFrame *const f)
 {
@@ -5658,6 +5831,7 @@ static void Frame_UpdateAtlas(const VoxelFrame *const f)
             AtlasExtend_Start(sActiveAtlasSlot, inst0);
         }
     }
+    RetryDeferredAtlasUpload();
     if (sExtendSlot < 0 && !sNeighborsAtlasChecked && !mapChanged && !tilesetChanged
         && !f->fly.active && !sNeedsFullWarmup)
     {

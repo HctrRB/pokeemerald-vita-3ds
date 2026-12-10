@@ -110,6 +110,12 @@ The epoch advances when the visible layouts or live metatiles change. A finished
 advances the extension counter when it adds coverage. A waiting chunk checks for progress on
 the atlas slots it needs before spending more render work.
 
+Atlas composition stages affected pages as independent texture handles and CPU copies.
+ProcessAtlasJobPages and AtlasExtend_Step publish only after every required page is available.
+Commit updates the atlas map, page count and handles on Core 0. Existing texels on a changed
+page carry over from its animated CPU copy. Failed uploads discard staging and keep the resident
+generation. Allocation pressure defers an extension until a later frame with pool space.
+
 ### Scripted field shake
 
 Under Core 1, the field special and sealed chamber tasks register a shake owner and capture
