@@ -58,6 +58,7 @@ static const u8 gText_SaveCompletePressA[] = "repaired, press A";
 static const u8 *lastMessage;
 
 static bool8 Platform_StoreSaveFile(void) { writes++; return !failHost; }
+static bool8 Platform_StoreErasedSaveFile(void) { return Platform_StoreSaveFile(); }
 static void HandleSavingData(u8 type)
 {
     (void)type;

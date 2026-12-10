@@ -45,5 +45,15 @@ and the erase screen and TryWriteSpecialSaveSector each own their separate write
 Platform_StoreSaveFile reports filesystem errors to these callers. A host error from a full
 save leaves sector repair inactive and suppresses the successful-save update to Nuzlocke.
 
+Core 1 resolves the selected save slot before loading the game state. A legacy short file keeps its
+existing bytes and gets erased-flash padding. A missing primary can recover the slot's own backup
+when it contains a complete checksummed save. A host read failure disables writes until the slot
+can be reopened. A staged temporary file has no authority at boot.
+
+The writer verifies the temporary image's write, flush and close, rotates the old primary to the
+backup, publishes the replacement and reopens the current descriptor. Intentional erase retires
+the old backup before removing the primary. Vita testing is required for survival across a
+power loss and for the filesystem's directory update ordering.
+
 A crash leaves `ux0:data/psp2core-*.psp2dmp`, written by the system
 ([../guides/DEBUGGING.md](../guides/DEBUGGING.md), "Crash dumps").

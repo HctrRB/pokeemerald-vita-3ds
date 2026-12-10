@@ -5,6 +5,8 @@
 #include "siirtc.h"
 
 bool8 Platform_StoreSaveFile(void);
+bool8 Platform_StoreErasedSaveFile(void);
+bool8 Platform_SaveStorageReady(void);
 void Platform_ReadFlash(u16 sectorNum, u32 offset, u8 *dest, u32 size);
 /**
  * @brief Feeds floating-point audio buffer into the platform audio queue.

@@ -120,7 +120,7 @@ static void Task_ClearSaveData(u8 taskId)
     ClearSaveData();
 
 #ifdef PORTABLE
-    if (!Platform_StoreSaveFile())
+    if (!Platform_StoreErasedSaveFile())
     {
         FillWindowPixelBuffer(0, PIXEL_FILL(1));
         AddTextPrinterParameterized(0, FONT_NORMAL, gText_SaveFailed, 0, 1, 0, NULL);

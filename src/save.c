@@ -16,7 +16,7 @@
 #include "platform/vita_daynight.h"
 #include "constants/game_stat.h"
 
-static u16 CalculateChecksum(void *, u16);
+static u16 CalculateChecksum(const void *, u16);
 static bool8 ReadFlashSector(u8, struct SaveSector *);
 static u8 GetSaveValidStatus(const struct SaveSectorLocation *);
 static u8 CopySaveSlotData(u16, struct SaveSectorLocation *);
@@ -690,14 +690,14 @@ static bool8 ReadFlashSector(u8 sectorId, struct SaveSector *sector)
     return TRUE;
 }
 
-static u16 CalculateChecksum(void *data, u16 size)
+static u16 CalculateChecksum(const void *data, u16 size)
 {
     u16 i;
     u32 checksum = 0;
 
     for (i = 0; i < (size / 4); i++)
     {
-        checksum += *((u32 *)data);
+        checksum += *((const u32 *)data);
         data += sizeof(u32);
     }
 
@@ -903,10 +903,40 @@ bool8 WriteSaveBlock1Sector(void)
     return finished;
 }
 
+bool Save_IsRecoveryImageValid(const u8 *image)
+{
+    const struct SaveSector *const sectors = (const struct SaveSector *)image;
+
+    for (u16 slot = 0; slot < NUM_SAVE_SLOTS; slot++)
+    {
+        u32 ids = 0;
+        const struct SaveSector *const first = &sectors[slot * NUM_SECTORS_PER_SLOT];
+        for (u16 i = 0; i < NUM_SECTORS_PER_SLOT; i++)
+        {
+            const struct SaveSector *const sector = &first[i];
+            if (sector->signature != SECTOR_SIGNATURE || sector->id >= NUM_SECTORS_PER_SLOT
+                || sector->counter != first->counter
+                || sector->checksum != CalculateChecksum(sector->data, sSaveSlotLayout[sector->id].size))
+                break;
+            ids |= 1u << sector->id;
+        }
+        if (ids == (1u << NUM_SECTORS_PER_SLOT) - 1u)
+            return true;
+    }
+    return false;
+}
+
 u8 LoadGameSave(u8 saveType)
 {
     u8 status;
 
+#ifdef PORTABLE
+    if (!Platform_SaveStorageReady())
+    {
+        gSaveFileStatus = SAVE_STATUS_HOST_ERROR;
+        return SAVE_STATUS_HOST_ERROR;
+    }
+#endif
     if (gFlashMemoryPresent != TRUE)
     {
         gSaveFileStatus = SAVE_STATUS_NO_FLASH;

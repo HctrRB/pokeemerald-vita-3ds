@@ -14,6 +14,8 @@
 #include "platform/ui.h"
 #include "constants/moves.h"
 #include "vita/vita_reset.h"
+#include "vita/vita_save_storage.h"
+#include "save.h"
 
 #include "global.h"
 #include "main.h"
@@ -115,7 +117,7 @@ double fixedTimestep = 1.0 / 60.0; // 16.666667ms
 double timeScale = 1.0;
 struct SiiRtcInfo internalClock;
 
-static FILE *sSaveFile = NULL;
+static struct VitaSaveStorage sSaveStorage;
 static char sSavePath[1024] = "pokeemerald.sav";
 static char sConfigPath[1024] = "pokeemerald.cfg";
 // Integer scale on by default: 3x pixel-perfect (Display Mode 1).
@@ -180,8 +182,7 @@ static void ReadSaveFile(const char *path);
 static void ReadConfigFile(void);
 static void StoreConfigFile(void);
 static void ApplyPlatformSettings(void);
-static bool8 StoreSaveFile(void);
-static void CloseSaveFile(void);
+static bool8 StoreSaveFile(bool erase);
 
 static void UpdateInternalClock(void);
 
@@ -549,11 +550,8 @@ static bool MainThread_Boot(void)
     // ModManager_Init reads gWildMonHeaders_ROM from .vita_gamedata, so it must run after bundles load.
     ModManager_Init();
 
-    // The config says which save file (1-3) to open.
     VitaPlatform_BuildPath(sConfigPath, sizeof(sConfigPath), "pokeemerald.cfg");
     ReadConfigFile();
-    VitaControls_GetSavePath(sSavePath, sizeof(sSavePath));
-    ReadSaveFile(sSavePath);
 
     // Initialize hardware accelerated OpenGL via vitaGL
 #ifdef PLATFORM_VITA
@@ -873,8 +871,6 @@ int main(int argc, char **argv)
     mainLoopThread = SDL_CreateThreadWithStackSize(DoMain, "AgbMain", GAME_THREAD_STACK_SIZE, NULL);
     MainThread_Run();
 
-    //StoreSaveFile();
-    CloseSaveFile();
     // Quit from the port menu. The game thread is blocked mid-frame, so end the process here
     // rather than tear SDL down under it.
     VitaPlatform_Exit();
@@ -882,35 +878,8 @@ int main(int argc, char **argv)
 
 static void ReadSaveFile(const char *path)
 {
-    // Check whether the saveFile exists, and create it if not
-    sSaveFile = fopen(path, "r+b");
-    if (sSaveFile == NULL)
-    {
-        sSaveFile = fopen(path, "w+b");
-    }
-
-    if (sSaveFile == NULL)
-    {
-        memset(FLASH_BASE, 0xFF, sizeof(FLASH_BASE));
-        SDL_Log("Unable to open save file: %s", path);
-        return;
-    }
-
-    fseek(sSaveFile, 0, SEEK_END);
-    int32_t fileSize = ftell(sSaveFile);
-    fseek(sSaveFile, 0, SEEK_SET);
-
-    // Only read as many bytes as fit inside the buffer
-    // or as many bytes as are in the file
-    int32_t bytesToRead = (fileSize < sizeof(FLASH_BASE)) ? fileSize : sizeof(FLASH_BASE);
-
-    int32_t bytesRead = fread(FLASH_BASE, 1, bytesToRead, sSaveFile);
-
-    // Fill the buffer if the savefile was just created or smaller than the buffer itself
-    for (int32_t i = bytesRead; i < sizeof(FLASH_BASE); i++)
-    {
-        FLASH_BASE[i] = 0xFF;
-    }
+    if (!VitaSaveStorage_Load(&sSaveStorage, path, FLASH_BASE, sizeof(FLASH_BASE), Save_IsRecoveryImageValid))
+        SDL_Log("Unable to load save file or recover its backup: %s", path);
 }
 
 static void ReadConfigFile(void)
@@ -1017,24 +986,27 @@ static void ApplyPlatformSettings(void)
     VitaPlatform_ApplyTargetFramerate();
 }
 
-static bool8 StoreSaveFile(void)
+static bool8 StoreSaveFile(bool erase)
 {
-    if (sSaveFile != NULL)
-    {
-        clearerr(sSaveFile);
-        // Flush while the game can still report an error.
-        if (fseek(sSaveFile, 0, SEEK_SET) == 0
-         && fwrite(FLASH_BASE, 1, sizeof(FLASH_BASE), sSaveFile) == sizeof(FLASH_BASE)
-         && fflush(sSaveFile) == 0)
-            return TRUE;
-    }
+    if (VitaSaveStorage_Store(&sSaveStorage, sSavePath, FLASH_BASE, sizeof(FLASH_BASE), erase))
+        return TRUE;
     VITA_LOG("Writing the save file failed: %s\n", sSavePath);
     return FALSE;
 }
 
 bool8 Platform_StoreSaveFile(void)
 {
-    return StoreSaveFile();
+    return StoreSaveFile(false);
+}
+
+bool8 Platform_StoreErasedSaveFile(void)
+{
+    return StoreSaveFile(true);
+}
+
+bool8 Platform_SaveStorageReady(void)
+{
+    return sSaveStorage.writable;
 }
 
 void Platform_ReadFlash(u16 sectorNum, u32 offset, u8 *dest, u32 size)
@@ -1131,15 +1103,6 @@ bool8 Platform_IsVoxelOverworldActive(void)
 }
 
 
-
-static void CloseSaveFile()
-{
-    if (sSaveFile != NULL)
-    {
-        fclose(sSaveFile);
-        sSaveFile = NULL;
-    }
-}
 
 // Key mappings
 #define KEY_A_BUTTON      SDLK_z
@@ -1327,6 +1290,8 @@ int32_t DoMain(void *data)
 #endif
     // From here on the game's state belongs to this thread (include/platform/game_thread.h).
     GameThread_Register();
+    VitaControls_GetSavePath(sSavePath, sizeof(sSavePath));
+    ReadSaveFile(sSavePath);
     // SoftReset() comes back here from wherever the game called it, and the game starts over.
     setjmp(sGameResetJump);
     sGameResetJumpValid = true;
@@ -1581,7 +1546,6 @@ void SoftReset(u32 resetFlags)
         const bool restored = VitaReset_RestoreBootSnapshot();
         if (restored)
         {
-            CloseSaveFile();
             VitaControls_GetSavePath(sSavePath, sizeof(sSavePath));
             ReadSaveFile(sSavePath);
             SDL_ClearQueuedAudio(sdlAudioDevice);
