@@ -855,12 +855,15 @@ static bool Frustum_ChunkInViewAhead(int32_t cx, int32_t cy, float aheadX, float
 }
 
 // Single-source camera matrices, dynamic zNear/zFar, projected ground bounds, and frustum planes.
-static void ComputeViewAndFrustum(void)
+static void ComputeViewAndFrustum(s16 shakeX, s16 shakeY)
 {
     const float aspect = 960.0f / 544.0f;
     const float tanY = tanf(sCamera.fov * (3.14159265f / 360.0f));
     const float tanX = tanY * aspect;
     const float f = 1.0f / tanY;
+    // GBA pan right/down moves the picture left/up. Scale both axes from the GBA raster height.
+    const float shiftX = -2.0f * shakeX / (DISPLAY_HEIGHT * aspect);
+    const float shiftY = 2.0f * shakeY / DISPLAY_HEIGHT;
 
     float forward[3], side[3], up[3];
     forward[0] = sCamera.targetX - sCamera.x;
@@ -919,9 +922,11 @@ static void ComputeViewAndFrustum(void)
     {
         for (int32_t sx = -1; sx <= 1; sx += 2)
         {
-            const float rx = forward[0] + (float)sx * tanX * side[0] + (float)sy * tanY * up[0];
-            const float ry = forward[1] + (float)sx * tanX * side[1] + (float)sy * tanY * up[1];
-            const float rz = forward[2] + (float)sx * tanX * side[2] + (float)sy * tanY * up[2];
+            const float xRay = ((float)sx - shiftX) * tanX;
+            const float yRay = ((float)sy - shiftY) * tanY;
+            const float rx = forward[0] + xRay * side[0] + yRay * up[0];
+            const float ry = forward[1] + xRay * side[1] + yRay * up[1];
+            const float rz = forward[2] + xRay * side[2] + yRay * up[2];
             for (int32_t h = 0; h < 3; ++h)
             {
                 float t = (ry < -0.001f) ? (heights[h] - sCamera.y) / ry : -1.0f;
@@ -975,6 +980,8 @@ static void ComputeViewAndFrustum(void)
     memset(sViewState.proj, 0, sizeof(sViewState.proj));
     sViewState.proj[0]  = f / aspect;
     sViewState.proj[5]  = f;
+    sViewState.proj[8]  = -shiftX;
+    sViewState.proj[9]  = -shiftY;
     sViewState.proj[10] = (zFar + zNear) / (zNear - zFar);
     sViewState.proj[11] = -1.0f;
     sViewState.proj[14] = (2.0f * zFar * zNear) / (zNear - zFar);
@@ -6170,7 +6177,9 @@ static void Frame_SelectChunks(VoxelFrame *const f)
     const VoxelMapInstance *const inst0 = f->inst0;
 
     // Single-source camera matrices, dynamic zNear/zFar, projected bounds, and frustum planes.
-    ComputeViewAndFrustum();
+    const GameFrame *const frame = GameFrame_Get();
+    const bool fieldShake = !f->fly.active && !frame->overlay.flyAnim && !f->inBattle3D;
+    ComputeViewAndFrustum(fieldShake ? frame->field.shakeX : 0, fieldShake ? frame->field.shakeY : 0);
 
     // The chunk the worker computed since the last frame, if the world it was computed in
     // still stands (after this frame's map change, epoch and atlas updates).

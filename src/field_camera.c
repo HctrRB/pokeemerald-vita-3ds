@@ -2,6 +2,10 @@
 #include "berry.h"
 #include "bike.h"
 #include "field_camera.h"
+#ifdef PLATFORM_VITA
+#include "platform/game_frame.h"
+#include "task.h"
+#endif
 #include "field_player_avatar.h"
 #include "fieldmap.h"
 #include "event_object_movement.h"
@@ -58,6 +62,19 @@ static s16 sHorizontalCameraPan;
 static s16 sVerticalCameraPan;
 static bool8 sBikeCameraPanFlag;
 static void (*sFieldCameraPanningCallback)(void);
+#ifdef PLATFORM_VITA
+/* Adapted from Emerald 3DS (Zallax and contributors, CC BY-NC-SA 4.0).
+ * Capture only shake tasks that opted in, independently of other camera pans. */
+static struct ScriptedShake
+{
+    TaskFunc owner;
+    u32 mapEpoch;
+    u8 taskId;
+    bool8 written;
+    s16 horizontal;
+    s16 vertical;
+} sScriptedShake;
+#endif
 
 COMMON_DATA struct CameraObject gFieldCamera = {0};
 COMMON_DATA u16 gTotalCameraPixelOffsetY = 0;
@@ -526,20 +543,67 @@ void MoveCameraAndRedrawMap(int deltaX, int deltaY) //unused
 void SetCameraPanningCallback(void (*callback)(void))
 {
     sFieldCameraPanningCallback = callback;
+#ifdef PLATFORM_VITA
+    sScriptedShake.written = FALSE;
+#endif
 }
 
 void SetCameraPanning(s16 horizontal, s16 vertical)
 {
     sHorizontalCameraPan = horizontal;
     sVerticalCameraPan = vertical + 32;
+#ifdef PLATFORM_VITA
+    sScriptedShake.written = FALSE;
+#endif
 }
+
+void FieldCamera_BeginScriptedShake(u8 taskId)
+{
+#ifdef PLATFORM_VITA
+    sScriptedShake = (struct ScriptedShake){
+        .owner = gTasks[taskId].func,
+        .mapEpoch = GameFrame_CaptureMapEpoch(),
+        .taskId = taskId,
+    };
+#else
+    (void)taskId;
+#endif
+}
+
+void FieldCamera_SetScriptedShake(u8 taskId, s16 horizontal, s16 vertical)
+{
+    SetCameraPanning(horizontal, vertical);
+#ifdef PLATFORM_VITA
+    if (taskId == sScriptedShake.taskId && sScriptedShake.owner == gTasks[taskId].func)
+    {
+        sScriptedShake.horizontal = horizontal;
+        sScriptedShake.vertical = vertical;
+        sScriptedShake.written = TRUE;
+    }
+#else
+    (void)taskId;
+#endif
+}
+
+#ifdef PLATFORM_VITA
+void FieldCamera_CaptureScriptedShake(u32 mapEpoch, s16 *horizontal, s16 *vertical)
+{
+    *horizontal = *vertical = 0;
+    if (sScriptedShake.written && sScriptedShake.mapEpoch == mapEpoch
+        && gTasks[sScriptedShake.taskId].isActive
+        && gTasks[sScriptedShake.taskId].func == sScriptedShake.owner)
+    {
+        *horizontal = sScriptedShake.horizontal;
+        *vertical = sScriptedShake.vertical;
+    }
+}
+#endif
 
 void InstallCameraPanAheadCallback(void)
 {
     sFieldCameraPanningCallback = CameraPanningCB_PanAhead;
     sBikeCameraPanFlag = FALSE;
-    sHorizontalCameraPan = 0;
-    sVerticalCameraPan = 32;
+    SetCameraPanning(0, 0);
 }
 
 void UpdateCameraPanning(void)

@@ -33,6 +33,7 @@ typedef struct
     s16 mapNum;
     u16 mapLayoutId;             // the save block's (setmaplayoutindex may swap it)
     u32 mapEpoch;                // map mutations begun before this frame (GameFrame_BeginMapMutation)
+    s16 shakeX, shakeY;          // scripted GBA pixel offset for this field and map epoch
     u32 layoutSwapMask;          // VoxelWorld: bit i set when its layout swap i applies
     float playerTileX;           // the player's map-local tile (object event coordinates)
     float playerTileZ;
@@ -116,6 +117,7 @@ void VitaStage_CaptureFrame(bool8 *stageActive, bool8 *leavesScene);
 // The map loader is about to change the current map (overworld.c): Core 0 keeps drawing the
 // instances it has until a frame captured after the change is published (GameFrame_MapSettled).
 void GameFrame_BeginMapMutation(void);
+u32 GameFrame_CaptureMapEpoch(void); // Core 1, current live epoch
 // Captures the current game state and publishes it (VBlankIntrWait).
 void GameFrame_CaptureAndPublish(void);
 // The last frame Core 1 published (to carry part of it over to the next).

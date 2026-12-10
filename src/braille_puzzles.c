@@ -124,6 +124,7 @@ void DoSealedChamberShakingEffect_Long(void)
     gTasks[taskId].tDelay = 5;
     gTasks[taskId].tNumShakes = 50;
     SetCameraPanningCallback(0);
+    FieldCamera_BeginScriptedShake(taskId);
 }
 
 void DoSealedChamberShakingEffect_Short(void)
@@ -136,6 +137,7 @@ void DoSealedChamberShakingEffect_Short(void)
     gTasks[taskId].tDelay = 5;
     gTasks[taskId].tNumShakes = 2;
     SetCameraPanningCallback(0);
+    FieldCamera_BeginScriptedShake(taskId);
 }
 
 static void Task_SealedChamberShakingEffect(u8 taskId)
@@ -148,7 +150,7 @@ static void Task_SealedChamberShakingEffect(u8 taskId)
         task->tDelayCounter = 0;
         task->tShakeCounter++;
         task->tVerticalPan = -task->tVerticalPan;
-        SetCameraPanning(0, task->tVerticalPan);
+        FieldCamera_SetScriptedShake(taskId, 0, task->tVerticalPan);
         if (task->tShakeCounter == task->tNumShakes)
         {
             DestroyTask(taskId);

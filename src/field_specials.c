@@ -1487,6 +1487,7 @@ void ShakeCamera(void)
     gTasks[taskId].tDelay = gSpecialVar_0x8007;
     gTasks[taskId].tVerticalPan = gSpecialVar_0x8004;
     SetCameraPanningCallback(NULL);
+    FieldCamera_BeginScriptedShake(taskId);
     PlaySE(SE_M_STRENGTH);
 }
 
@@ -1501,7 +1502,7 @@ static void Task_ShakeCamera(u8 taskId)
         tNumShakes--;
         tHorizontalPan = -tHorizontalPan;
         tVerticalPan = -tVerticalPan;
-        SetCameraPanning(tHorizontalPan, tVerticalPan);
+        FieldCamera_SetScriptedShake(taskId, tHorizontalPan, tVerticalPan);
         if (tNumShakes == 0)
         {
             StopCameraShake(taskId);

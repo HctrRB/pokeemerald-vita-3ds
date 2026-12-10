@@ -1366,6 +1366,11 @@ void VoxelWorld_CaptureField(GameFrameField *field, GameFrameWeather *weather, G
     field->mapGroup = gSaveBlock1Ptr != NULL ? gSaveBlock1Ptr->location.mapGroup : -1;
     field->mapNum = gSaveBlock1Ptr != NULL ? gSaveBlock1Ptr->location.mapNum : -1;
     field->mapLayoutId = gSaveBlock1Ptr != NULL ? gSaveBlock1Ptr->mapLayoutId : 0;
+    field->shakeX = field->shakeY = 0;
+#ifdef PLATFORM_VITA
+    if (voxel && field->overworldCallback)
+        FieldCamera_CaptureScriptedShake(field->mapEpoch, &field->shakeX, &field->shakeY);
+#endif
     field->layoutSwapMask = 0;
     /* The swaps' predicates read the party (12 decrypted Pokemon): only for the 3D field. */
     if (voxel && gSaveBlock1Ptr != NULL)

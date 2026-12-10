@@ -43,7 +43,12 @@ void GameFrame_BeginMapMutation(void)
     __atomic_store_n(&sMapEpoch, sMapEpoch + 1, __ATOMIC_SEQ_CST);
 }
 
-// `voxel`: the 3D field is on; without it Core 0 draws the GBA frame and needs none of the
+u32 GameFrame_CaptureMapEpoch(void)
+{
+    return __atomic_load_n(&sMapEpoch, __ATOMIC_RELAXED);
+}
+
+// \`voxel\`: the 3D field is on; without it Core 0 draws the GBA frame and needs none of the
 // sprite palettes (nor the entities, the weather or the fade, VoxelWorld / VoxelEntities).
 // Full-screen GBA scenes shown in the GBA's own format (UI plan, principle 6): mini-games, the
 // contest, the Pokéblock eating scene, the Battle Dome tree and Factory screens, the berry tag,
@@ -182,7 +187,7 @@ void GameFrame_CaptureAndPublish(void)
 
     frame->sequence = previous->sequence + 1;
     frame->voxel = voxel;
-    frame->field.mapEpoch = __atomic_load_n(&sMapEpoch, __ATOMIC_RELAXED);
+    frame->field.mapEpoch = GameFrame_CaptureMapEpoch();
     CaptureOverlay(&frame->overlay, voxel);
 #ifdef VOXEL_SUPPORTED
     VoxelWorld_CaptureField(&frame->field, &frame->weather, &frame->fade, voxel);

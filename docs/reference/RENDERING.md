@@ -98,6 +98,14 @@ They share the frame state through a `VoxelFrame`; `VoxelRenderer_RenderFrame` o
 in order. The builds left after the visibility loop go through a `VoxelBuildQueue`
 (`BuildQueue_SendToWorker`, `BuildQueue_BuildStale`, `BuildQueue_Prewarm`).
 
+### Scripted field shake
+
+Under Core 1, the field special and sealed chamber tasks register a shake owner and capture
+signed GBA pixel offsets for the current map epoch. Core 0 reads these offsets from the pinned
+GameFrame. ComputeViewAndFrustum applies them to the shared projection and the corner rays,
+leaving the camera target used by chunk selection and warmup in place. Fly and 3D battle use
+their own camera. The normal follow pan and fixed script pans keep their existing behavior.
+
 ## The day/night cycle
 
 One schedule drives every day/night effect: `VITA_DAYNIGHT_DAWN_MIN`, `VITA_DAYNIGHT_SUNRISE_MIN`,

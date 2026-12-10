@@ -25,6 +25,11 @@ u32 InitCameraUpdateCallback(u8 trackedSpriteId);
 void CameraUpdate(void);
 void SetCameraPanningCallback(void (*callback)(void));
 void SetCameraPanning(s16 horizontal, s16 vertical);
+void FieldCamera_BeginScriptedShake(u8 taskId);
+void FieldCamera_SetScriptedShake(u8 taskId, s16 horizontal, s16 vertical);
+#ifdef PLATFORM_VITA
+void FieldCamera_CaptureScriptedShake(u32 mapEpoch, s16 *horizontal, s16 *vertical);
+#endif
 void InstallCameraPanAheadCallback(void);
 void UpdateCameraPanning(void);
 void FieldUpdateBgTilemapScroll(void);
