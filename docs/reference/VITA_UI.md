@@ -207,3 +207,8 @@ table before querying the next map. Surfing, fishing and Rock Smash use their or
 Options > Modes exposes Fixed Seed (`fixed_seed`). The enabled option starts the main
 RNG at zero in `AgbMain` on boot and soft reset. Its default follows the legacy build's
 startup policy. New-game Trainer ID generation still uses `SeedRngAndSetTrainerId`.
+
+Visible wild respawns in the Vita voxel view use outer margins around the player.
+These margins reduce nearby arrivals. Camera position may still expose them.
+VisibleRespawnTick shares sprite retry backoff with the materialization pass and
+skips the tick when contact has already started a battle.

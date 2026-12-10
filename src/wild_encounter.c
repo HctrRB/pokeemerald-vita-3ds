@@ -618,6 +618,11 @@ static u32 VisibleSetting(void)
 #define VW_MIN_SEP       2
 #define VW_FORGET_MAP    80
 #define VW_TRIES         48
+#define VW_SPRITE_RETRY  30
+// Inner margins for Vita's oblique view. Camera motion can expose the ring.
+#define VW_3D_SPAWN_X     10
+#define VW_3D_SPAWN_NORTH 12
+#define VW_3D_SPAWN_SOUTH  6
 #define VW_GROW          12
 #define VW_VANISH        12
 #define VW_MAT_PER_FRAME 2
@@ -1568,6 +1573,13 @@ static void VisiblePopulateMap(u16 mainHeaderId, s16 px, s16 py, bool8 shifted)
     sVisibleTargetCount = (u16)VisibleActiveCount();
 }
 
+static bool8 VisibleRespawnOffsetFits(s16 dx, s16 dy, bool8 voxel)
+{
+    if (!voxel)
+        return VW_ABS(dx) >= VW_NEAREST || VW_ABS(dy) >= VW_NEAREST;
+    return VW_ABS(dx) >= VW_3D_SPAWN_X || dy <= -VW_3D_SPAWN_NORTH || dy >= VW_3D_SPAWN_SOUTH;
+}
+
 static bool8 VisibleTrySpawn(u16 headerId)
 {
     struct ObjectEvent *player = &gObjectEvents[gPlayerAvatar.objectEventId];
@@ -1575,6 +1587,11 @@ static bool8 VisibleTrySpawn(u16 headerId)
     u32 tries;
     s16 x, y;
     bool8 water;
+#ifdef PLATFORM_VITA
+    const bool8 voxel = VitaExtras_GetFast(FAST_EXTRA_VOXEL_3D) != 0;
+#else
+    const bool8 voxel = FALSE;
+#endif
 
     if (v == NULL)
         return FALSE;
@@ -1582,7 +1599,7 @@ static bool8 VisibleTrySpawn(u16 headerId)
     {
         x = player->currentCoords.x + (s16)(Random() % (2 * VW_VIEW_X + 1)) - VW_VIEW_X;
         y = player->currentCoords.y + (s16)(Random() % (VW_VIEW_NORTH + VW_VIEW_SOUTH + 1)) - VW_VIEW_NORTH;
-        if (VW_ABS(x - player->currentCoords.x) < VW_NEAREST && VW_ABS(y - player->currentCoords.y) < VW_NEAREST)
+        if (!VisibleRespawnOffsetFits(x - player->currentCoords.x, y - player->currentCoords.y, voxel))
             continue;
         if (VisibleAt(x, y, NULL) != NULL)
             continue;
@@ -1593,8 +1610,13 @@ static bool8 VisibleTrySpawn(u16 headerId)
             continue;
         if (!IsWildLevelAllowedByRepel(v->level))
             return TRUE;
-        if (VisibleSpriteCount() < VISIBLE_MOST() && VisibleMakeSprite(v, VW_GROW))
-            VisibleRustle(v);
+        if (VisibleSpriteCount() < VISIBLE_MOST())
+        {
+            if (VisibleMakeSprite(v, VW_GROW))
+                VisibleRustle(v);
+            else
+                sVisibleRetry = VW_SPRITE_RETRY;
+        }
         return TRUE;
     }
     return FALSE;
@@ -1831,7 +1853,7 @@ static void VisibleStreamSprites(s16 px, s16 py, u32 most, bool8 settled)
 
             if (!VisibleMakeSprite(best, grow))
             {
-                sVisibleRetry = 30;
+                sVisibleRetry = VW_SPRITE_RETRY;
                 break;
             }
             if (grow > 0)
@@ -1848,7 +1870,7 @@ static void VisibleStreamSprites(s16 px, s16 py, u32 most, bool8 settled)
  * them then). `idle`: live with the player standing still - only then do they attack, at once,
  * never later. (ppx, ppy): the tile the player is leaving.
  */
-static void VisibleUpdateActive(s16 px, s16 py, s16 ppx, s16 ppy, bool8 inWater, bool8 live, bool8 idle)
+static bool8 VisibleUpdateActive(s16 px, s16 py, s16 ppx, s16 ppy, bool8 inWater, bool8 live, bool8 idle)
 {
     u32 i;
 
@@ -1883,7 +1905,7 @@ static void VisibleUpdateActive(s16 px, s16 py, s16 ppx, s16 ppy, bool8 inWater,
             if (touched && v->water == inWater && (!marked || IsWildLevelAllowedByRepel(v->level)))
             {
                 VisibleStartBattle(v);
-                return;
+                return TRUE;
             }
             if (v->idle == 0xFFFF)
                 v->idle = 60;
@@ -1897,11 +1919,12 @@ static void VisibleUpdateActive(s16 px, s16 py, s16 ppx, s16 ppy, bool8 inWater,
         }
         VisiblePlace(v);
     }
+    return FALSE;
 }
 
 static void VisibleRespawnTick(u16 headerId, bool8 canSpawn, bool8 settled, u32 percent)
 {
-    if (!canSpawn || !settled || headerId == HEADER_NONE || percent == 0 || sWildEncountersDisabled)
+    if (!canSpawn || !settled || sVisibleRetry || headerId == HEADER_NONE || percent == 0 || sWildEncountersDisabled)
         return;
     if (VisibleActiveCount() >= sVisibleTargetCount)
         return;
@@ -1978,9 +2001,9 @@ void VisibleWild_Update(void)
         sVisibleRetry--;
 
     VisibleStreamSprites(player->currentCoords.x, player->currentCoords.y, most, settled);
-    VisibleUpdateActive(player->currentCoords.x, player->currentCoords.y,
-                        player->previousCoords.x, player->previousCoords.y, inWater, canSpawn, idle);
-    VisibleRespawnTick(headerId, canSpawn, settled, percent);
+    if (!VisibleUpdateActive(player->currentCoords.x, player->currentCoords.y,
+                             player->previousCoords.x, player->previousCoords.y, inWater, canSpawn, idle))
+        VisibleRespawnTick(headerId, canSpawn, settled, percent);
 }
 
 bool8 StandardWildEncounter(u16 curMetatileBehavior, u16 prevMetatileBehavior)
