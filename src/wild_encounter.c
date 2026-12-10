@@ -625,6 +625,11 @@ static u32 VisibleSetting(void)
 #define VW_3D_SPAWN_SOUTH  6
 #define VW_GROW          12
 #define VW_VANISH        12
+#define VW_NOTICE_TILES   4
+#define VW_CHASE_LEASH    8
+#define VW_CHASE_FRAMES 600
+#define VW_NOTICE_FRAMES 12
+#define VW_ATTACK_MARK   0xFFFF
 #define VW_MAT_PER_FRAME 2
 #define VW_RES_LAND      64
 #define VW_RES_WATER     32
@@ -639,7 +644,9 @@ struct VisibleWild
     bool8 active, water, shiny;
     bool8 hgss;
     bool8 vanishing;
-    bool8 seenShiny;
+    bool8 seenShiny, chaseSpent;
+    u8 noticeFrames;
+    u16 chaseFrames;
     u8 spriteId;
     u8 wildSlot;
     u8 matrix;
@@ -744,8 +751,17 @@ static bool8 VisibleLoadPalette(u16 species)
     return IndexOfSpritePaletteTag(VisiblePaletteTag(species)) != 0xFF;
 }
 
+static void VisibleCancelChase(struct VisibleWild *v)
+{
+    if (v->chaseFrames != 0 && v->idle == VW_ATTACK_MARK)
+        v->idle = 0;
+    v->chaseFrames = 0;
+    v->noticeFrames = 0;
+}
+
 static void VisibleDropSprite(struct VisibleWild *v)
 {
+    VisibleCancelChase(v);
     if (VisibleSpriteValid(v))
     {
         struct Sprite *sprite = &gSprites[v->spriteId];
@@ -787,6 +803,7 @@ static void VisibleDropSprite(struct VisibleWild *v)
 
 static void VisibleForgetSprite(struct VisibleWild *v)
 {
+    VisibleCancelChase(v);
     if (v->hgss)
         FollowerMon_WildFree(v->wildSlot, NULL);
     VisibleFreeSlot(v);
@@ -986,6 +1003,7 @@ static void VisibleStartScale(struct VisibleWild *v, u8 frames)
 
 static void VisibleVanish(struct VisibleWild *v)
 {
+    VisibleCancelChase(v);
     if (v->vanishing)
         return;
     if (!VisibleSpriteValid(v))
@@ -1007,6 +1025,7 @@ static void VisiblePlace(struct VisibleWild *v)
     SetSpritePosToMapCoords(v->x, v->y, &x, &y);
     sprite->x = x + 8 + v->dx * step;
     sprite->y = y + v->dy * step;
+    sprite->y2 = -(s16)(v->noticeFrames * (VW_NOTICE_FRAMES - v->noticeFrames) / 9);
     if (v->hgss)
     {
         sprite->y += 16 + sprite->centerToCornerVecY;
@@ -1088,6 +1107,8 @@ static bool8 VisibleInitMon(struct VisibleWild *v, u16 headerId, s16 x, s16 y, b
     Pokemon_RollVisibleWild(v->species, otId, &v->personality, &v->packedIvs);
     v->shiny = GET_SHINY_VALUE(otId, v->personality) < SHINY_ODDS;
     v->seenShiny = FALSE;
+    v->chaseSpent = FALSE;
+    v->chaseFrames = v->noticeFrames = 0;
     v->hgss = FALSE;
     v->faceX = 0;
     v->faceY = 1;
@@ -1662,57 +1683,130 @@ static void VisibleStartBattle(struct VisibleWild *v)
     BattleSetup_StartWildBattle();
 }
 
+// Vita adaptation of Emerald 3DS patch 0102 (see NOTICE.md).
+static void VisibleUpdateChase(struct VisibleWild *v, u32 mode, s16 px, s16 py, bool8 inWater, bool8 live)
+{
+    const s16 dx = px - v->x, dy = py - v->y;
+    const s16 distance = VW_ABS(dx) + VW_ABS(dy);
+    // SOME uses the resident identity. It takes no new draws and cannot reroll on materialization.
+    const bool8 eligible = mode == 2 || (mode == 1 && v->personality % 3 == 0);
+
+    if (!live || !eligible || inWater != v->water || v->spriteId == VW_NONE || v->vanishing)
+    {
+        VisibleCancelChase(v);
+        return;
+    }
+    if (v->chaseFrames != 0)
+    {
+        if (v->chaseFrames == 1 || distance > VW_CHASE_LEASH)
+        {
+            VisibleCancelChase(v);
+            v->chaseSpent = TRUE;
+            v->idle = 120;
+        }
+        else
+        {
+            v->chaseFrames--;
+            if (v->noticeFrames != 0)
+                v->noticeFrames--;
+        }
+        return;
+    }
+    if (v->chaseSpent || v->scaleFrames || v->progress || v->idle == VW_ATTACK_MARK
+     || distance == 0 || distance > VW_NOTICE_TILES)
+        return;
+
+    v->chaseFrames = VW_CHASE_FRAMES;
+    v->noticeFrames = VW_NOTICE_FRAMES;
+    v->idle = 0;
+    if (VW_ABS(dx) >= VW_ABS(dy))
+    {
+        v->faceX = dx < 0 ? -1 : 1;
+        v->faceY = 0;
+    }
+    else
+    {
+        v->faceX = 0;
+        v->faceY = dy < 0 ? -1 : 1;
+    }
+    PlaySE(SE_PIN);
+}
+
 /*
- * One wandering step. `playerStill`: the player stands on (px, py), not between tiles. A
- * walking player holds both the tile it left (ppx, ppy) and the one it is entering, and is
- * never marked to be attacked: the mark would be answered after the step, tiles away.
+ * A walking player holds both the tile it left and the one it is entering.
+ * An attack mark is created only by contact with a settled player.
  */
+static bool8 VisibleTryStep(struct VisibleWild *v, s8 dx, s8 dy,
+                            s16 px, s16 py, s16 ppx, s16 ppy, bool8 inWater, bool8 playerStill)
+{
+    const s16 tx = v->x + dx, ty = v->y + dy;
+
+    if (dx == 0 && dy == 0)
+        return FALSE;
+    if (tx == px && ty == py)
+    {
+        if (playerStill)
+        {
+            v->idle = v->water == inWater ? VW_ATTACK_MARK : 60;
+            return TRUE;
+        }
+        return FALSE;
+    }
+    if ((!playerStill && tx == ppx && ty == ppy)
+     || !VisibleTileFits(tx, ty, v->water) || VisibleAt(tx, ty, v) != NULL)
+        return FALSE;
+    v->dx = v->faceX = dx;
+    v->dy = v->faceY = dy;
+    v->progress = 1;
+    return TRUE;
+}
+
 static void VisibleMove(struct VisibleWild *v, s16 px, s16 py, s16 ppx, s16 ppy, bool8 inWater, bool8 playerStill)
 {
-    static const s8 sSteps[4][2] = {{0, -1}, {0, 1}, {-1, 0}, {1, 0}};
-    u32 dir;
-    s16 tx, ty;
+    const bool8 chasing = v->chaseFrames != 0;
 
     if (v->progress)
     {
-        if (++v->progress >= 32)
+        v->progress += chasing ? 2 : 1;
+        if (v->progress >= 32)
         {
             v->x += v->dx;
             v->y += v->dy;
             v->dx = v->dy = 0;
             v->progress = 0;
-            v->idle = 40 + Random() % 120;
+            v->idle = chasing ? 1 : 40 + Random() % 120;
         }
         return;
     }
-    if (v->idle && --v->idle)
+    if (v->noticeFrames != 0 || (v->idle && --v->idle))
         return;
-    dir = Random() % 4;
-    tx = v->x + sSteps[dir][0];
-    ty = v->y + sSteps[dir][1];
-    if (tx == px && ty == py)
+
+    if (chasing)
     {
-        if (!playerStill)
+        const s16 dx = px - v->x, dy = py - v->y;
+        const s8 sx = (dx > 0) - (dx < 0), sy = (dy > 0) - (dy < 0);
+
+        if (VW_ABS(dx) >= VW_ABS(dy))
+        {
+            if (VisibleTryStep(v, sx, 0, px, py, ppx, ppy, inWater, playerStill)
+             || VisibleTryStep(v, 0, sy, px, py, ppx, ppy, inWater, playerStill))
+                return;
+        }
+        else if (VisibleTryStep(v, 0, sy, px, py, ppx, ppy, inWater, playerStill)
+              || VisibleTryStep(v, sx, 0, px, py, ppx, ppy, inWater, playerStill))
+        {
+            return;
+        }
+        v->idle = 8;
+    }
+    else
+    {
+        static const s8 sSteps[4][2] = {{0, -1}, {0, 1}, {-1, 0}, {1, 0}};
+        const u32 dir = Random() % ARRAY_COUNT(sSteps);
+
+        if (!VisibleTryStep(v, sSteps[dir][0], sSteps[dir][1], px, py, ppx, ppy, inWater, playerStill))
             v->idle = 30;
-        else if (v->water == inWater)
-            v->idle = 0xFFFF;
-        else
-            v->idle = 60;
-        return;
     }
-    if (!playerStill && tx == ppx && ty == ppy)
-    {
-        v->idle = 30;
-        return;
-    }
-    if (!VisibleTileFits(tx, ty, v->water) || VisibleAt(tx, ty, v) != NULL)
-    {
-        v->idle = 30;
-        return;
-    }
-    v->dx = v->faceX = sSteps[dir][0];
-    v->dy = v->faceY = sSteps[dir][1];
-    v->progress = 1;
 }
 
 void VisibleWild_CameraShift(s16 dx, s16 dy)
@@ -1721,6 +1815,7 @@ void VisibleWild_CameraShift(s16 dx, s16 dy)
 
     for (i = 0; i < VW_POOL_MAX; i++)
     {
+        VisibleCancelChase(&sVisible[i]);
         sVisible[i].x -= dx;
         sVisible[i].y -= dy;
     }
@@ -1870,7 +1965,7 @@ static void VisibleStreamSprites(s16 px, s16 py, u32 most, bool8 settled)
  * them then). `idle`: live with the player standing still - only then do they attack, at once,
  * never later. (ppx, ppy): the tile the player is leaving.
  */
-static bool8 VisibleUpdateActive(s16 px, s16 py, s16 ppx, s16 ppy, bool8 inWater, bool8 live, bool8 idle)
+static bool8 VisibleUpdateActive(s16 px, s16 py, s16 ppx, s16 ppy, bool8 inWater, bool8 live, bool8 idle, u32 chaseMode)
 {
     u32 i;
 
@@ -1885,6 +1980,9 @@ static bool8 VisibleUpdateActive(s16 px, s16 py, s16 ppx, s16 ppy, bool8 inWater
             VisibleRemove(v);
             continue;
         }
+        const bool8 onMap = v->x >= 0 && v->x < gBackupMapLayout.width
+                          && v->y >= 0 && v->y < gBackupMapLayout.height;
+        VisibleUpdateChase(v, chaseMode, px, py, inWater, live && onMap);
         if (v->spriteId == VW_NONE)
             continue;
         if (v->scaleFrames)
@@ -1899,17 +1997,17 @@ static bool8 VisibleUpdateActive(s16 px, s16 py, s16 ppx, s16 ppy, bool8 inWater
         else if (live)
         {
             /* The mark to attack (VisibleMove) stands only beside a player still standing there. */
-            bool8 marked = v->idle == 0xFFFF && idle && VW_ABS(v->x - px) + VW_ABS(v->y - py) == 1;
+            bool8 marked = v->idle == VW_ATTACK_MARK && idle && VW_ABS(v->x - px) + VW_ABS(v->y - py) == 1;
             bool8 touched = marked || (idle && v->x == px && v->y == py && !v->progress);
 
-            if (touched && v->water == inWater && (!marked || IsWildLevelAllowedByRepel(v->level)))
+            if (touched && v->noticeFrames == 0 && v->water == inWater && (!marked || IsWildLevelAllowedByRepel(v->level)))
             {
                 VisibleStartBattle(v);
                 return TRUE;
             }
-            if (v->idle == 0xFFFF)
+            if (v->idle == VW_ATTACK_MARK)
                 v->idle = 60;
-            if (v->x >= 0 && v->x < gBackupMapLayout.width && v->y >= 0 && v->y < gBackupMapLayout.height)
+            if (onMap)
                 VisibleMove(v, px, py, ppx, ppy, inWater, idle);
             if (v->shiny && ++v->sparkle >= 40)
             {
@@ -2001,8 +2099,9 @@ void VisibleWild_Update(void)
         sVisibleRetry--;
 
     VisibleStreamSprites(player->currentCoords.x, player->currentCoords.y, most, settled);
+    const u32 chaseMode = VitaExtras_Get("wild_chase");
     if (!VisibleUpdateActive(player->currentCoords.x, player->currentCoords.y,
-                             player->previousCoords.x, player->previousCoords.y, inWater, canSpawn, idle))
+                             player->previousCoords.x, player->previousCoords.y, inWater, canSpawn, idle, chaseMode))
         VisibleRespawnTick(headerId, canSpawn, settled, percent);
 }
 

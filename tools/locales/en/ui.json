@@ -288,7 +288,8 @@
    "src/platform/ui/ui_scr_nuz.c"
   ],
   "ALL": [
-   "src/platform/ui/ui_scr_nav.c"
+   "src/platform/ui/ui_scr_nav.c",
+   "src/platform/vita/vita_extras.c"
   ],
   "ALL RODS": [
    "src/platform/ui/ui_scr_nav.c"
@@ -3389,6 +3390,9 @@
   ],
   "WHICH MOVE?": [
    "src/platform/ui/ui_scr_party.c"
+  ],
+  "WILD CHASE": [
+   "src/platform/vita/vita_extras.c"
   ],
   "WINNING": [
    "src/platform/ui/ui_game_nav.c"

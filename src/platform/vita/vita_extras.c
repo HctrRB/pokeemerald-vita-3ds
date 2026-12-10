@@ -156,6 +156,7 @@ static const char *const sClockSpeedValues[] = { UI_N("1X"), UI_N("6X"), UI_N("1
 static const char *const sBattleSpeedValues[] = { UI_N("1X"), UI_N("1.5X"), UI_N("2X"), UI_N("3X"), UI_N("4X"), NULL };
 static const char *const sLevelCapValues[] = { UI_N("OFF"), UI_N("GYM CAP"), UI_N("STRICT"), NULL };
 static const char *const sShinyOddsValues[] = { "1/8192", "1/4096", "1/1024", "1/256", "1/64", UI_N("ALWAYS"), NULL };
+static const char *const sWildChaseValues[] = { UI_N("OFF"), UI_N("SOME"), UI_N("ALL"), NULL };
 static const char *const sVisibleWildValues[] = { UI_N("OFF"), UI_N("FEW"), UI_N("SOME"), UI_N("MANY"), NULL };
 static const char *const sEncounterRateValues[] = { UI_N("NORMAL"), UI_N("OFF"), "1/4", "1/2", UI_N("2X"), NULL };
 static const char *const sActionSetValues[] = { UI_N("EXECUTE"), NULL };
@@ -305,6 +306,7 @@ const VitaExtra gVitaExtras[] = {
     { VITA_TAB_WORLD,   UI_N("TIME & SKY"), UI_N("TIMED ENCOUNTERS"),  "timed_encounters", 2, 1, gVitaExtrasOffOn,   NULL, NULL, NULL },
     { VITA_TAB_WORLD,   UI_N("TIME & SKY"), UI_N("CLOCK SPEED"),       "clock_speed",      7, 0, sClockSpeedValues,  NULL, NULL, NULL },
     { VITA_TAB_WORLD,   UI_N("ENCOUNTERS"), UI_N("VISIBLE WILD"),      "visible_wild",     4, 1, sVisibleWildValues, NULL, NULL, NULL },
+    { VITA_TAB_WORLD,   UI_N("ENCOUNTERS"), UI_N("WILD CHASE"),        "wild_chase",       3, 0, sWildChaseValues,   NULL, NULL, NULL },
     { VITA_TAB_WORLD,   UI_N("COMPANION"),  UI_N("HGSS FOLLOWER"),     "follower",         2, 1, gVitaExtrasOffOn,   NULL, NULL, NULL },
     { VITA_TAB_WORLD,   UI_N("EXPLORATION"),UI_N("RUN INDOORS"),       "run_indoors",      2, 1, gVitaExtrasOffOn,   NULL, NULL, NULL },
     { VITA_TAB_WORLD,   UI_N("EXPLORATION"),UI_N("AUTO RUN (NO B)"),   "auto_run",         2, 0, gVitaExtrasOffOn,   NULL, NULL, NULL },

@@ -212,3 +212,8 @@ Visible wild respawns in the Vita voxel view use outer margins around the player
 These margins reduce nearby arrivals. Camera position may still expose them.
 VisibleRespawnTick shares sprite retry backoff with the materialization pass and
 skips the tick when contact has already started a battle.
+
+Wild Chase in Options > World is off by default. Some selects residents by identity.
+Pursuit begins with a hop and sound, has a leash and an expiry, and uses the existing
+movement and battle-contact paths. Control locks, map rebases, sprite release and
+a disabled chase clear the pursuit. Terrain and Repel still use the field rules.
