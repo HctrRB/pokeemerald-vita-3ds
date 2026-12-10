@@ -133,6 +133,14 @@ SELECT switches the cursor to QUICK (green; the GBA's auto action, `sAutoActionO
 ✕ then does at once the first entry of the menu `OpenActions` builds (`QuickAction`): WITHDRAW,
 STORE, MOVE / put down, or TAKE / GIVE in MOVE ITEMS.
 
+### Remote PC
+
+With REMOTE PC enabled under OPTIONS > WORLD, the 3D field hub offers a PC entry outside the
+Safari Game, Battle Pike and Battle Pyramid. The entry uses the box mover mode. Navigation
+checks stack capacity before preparing the remote context and invoking the screen's enter callback.
+Backing out returns to the hub. Box naming leaves and restores the same field menu stack and
+cursor. The normal PC keeps its existing field script and return path.
+
 ### Box summary (`ui_scr_pc.c`, `ui_scr_party.c`)
 
 The PC's SUMMARY pushes the party screen as the summary only (`UiParty_PushSummary`): ↑ / ↓ go

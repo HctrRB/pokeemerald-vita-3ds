@@ -179,12 +179,20 @@ static void EnterTop(void)
         sStack[sDepth - 1]->enter();
 }
 
-void UiNav_Push(const UiScreen *screen)
+bool UiNav_PushPrepared(const UiScreen *screen, void (*prepare)(void))
 {
     if (sDepth >= UI_NAV_DEPTH)
-        return;
+        return false;
+    if (prepare != NULL)
+        prepare();
     sStack[sDepth++] = screen;
     EnterTop();
+    return true;
+}
+
+void UiNav_Push(const UiScreen *screen)
+{
+    UiNav_PushPrepared(screen, NULL);
 }
 
 void UiNav_Replace(const UiScreen *screen)
@@ -535,7 +543,8 @@ void Ui_Tick(void)
     }
     // Escape hatch: circle held for a second closes the whole UI (never stuck in a menu)
     sCircleTicks = (sInput.held & VITA_BTN_CIRCLE) ? sCircleTicks + 1 : 0;
-    if (sCircleTicks == 60 && !sFromScript)
+    if (sCircleTicks == 60 && !sFromScript
+     && (sStack[sDepth - 1] != &gUiPcScreen || UiPc_CanClose()))
     {
         Close();
         return;

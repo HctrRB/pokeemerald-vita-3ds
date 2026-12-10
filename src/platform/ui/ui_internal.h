@@ -401,6 +401,7 @@ typedef struct
 
 // Navigation (ui_core.c), from update(): the change shows from the next tick
 void UiNav_Push(const UiScreen *screen);
+bool UiNav_PushPrepared(const UiScreen *screen, void (*prepare)(void));
 void UiNav_Replace(const UiScreen *screen);
 void UiNav_Pop(void);
 void UiNav_Close(void (*afterClose)(void));   // closes the UI, then runs afterClose (may be NULL) in the field
@@ -421,6 +422,9 @@ void UiCore_OpenFromScript(const UiScreen *screen, void (*afterClose)(void));   
 extern const UiScreen gUiHubScreen;
 extern const UiScreen gUiNamingScreen;
 extern const UiScreen gUiPcScreen;
+bool UiPc_CanOpenFromHub(void);
+bool UiPc_OpenFromHub(void);
+bool UiPc_CanClose(void);
 extern const UiScreen gUiBerryScreen;
 extern const UiScreen gUiEasyChatScreen;
 extern const UiScreen gUiBagScreen;

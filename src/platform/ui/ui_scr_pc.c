@@ -19,6 +19,7 @@
 #include "ui_internal.h"
 #include "ui_game.h"
 #include "platform/ui.h"
+#include "platform/vita_extras.h"
 #include "../vita/vita_platform.h"
 
 #include "global.h"
@@ -77,6 +78,7 @@ enum { POP_NONE, POP_ACTIONS, POP_BOXMENU, POP_BOXLIST, POP_SETS, POP_WALLS, POP
 static int32_t sMode, sArea, sPos, sPartyPos;
 static bool sQuick;
 static bool sHolding;            // a POKéMON on the cursor (sHeld)
+static bool sRemote;
 static struct Pokemon sHeld;
 static uint16_t sHeldItem;       // MOVE ITEMS: an item on the cursor
 static int32_t sPop;
@@ -509,13 +511,21 @@ static void AfterClose(void)
     PokeStorage_ReturnToPcMenuForUi();
 }
 
+static void ReturnToRemoteBoxes(void)
+{
+    UiCore_ReopenAfterField(NULL);
+}
+
 static void StartBoxNaming(void)
 {
-    // As the GBA's NAME: the naming screen, then the field comes back and the boxes reopen
-    BlendPalettes(PALETTES_ALL, 16, RGB_BLACK);       // the map must not show behind the keyboard
-    CleanupOverworldWindowsAndTilemaps();
-    gFieldCallback = PokeStorage_FieldReturnAfterNamingForUi;
-    DoNamingScreen(NAMING_SCREEN_BOX, GetBoxNamePtr(Box()), 0, 0, 0, CB2_ReturnToField);
+    BlendPalettes(PALETTES_ALL, 16, RGB_BLACK);
+    if (!sRemote)
+    {
+        CleanupOverworldWindowsAndTilemaps();
+        gFieldCallback = PokeStorage_FieldReturnAfterNamingForUi;
+    }
+    DoNamingScreen(NAMING_SCREEN_BOX, GetBoxNamePtr(Box()), 0, 0, 0,
+                   sRemote ? ReturnToRemoteBoxes : CB2_ReturnToField);
 }
 
 // ---------- Screen ----------
@@ -524,9 +534,34 @@ bool Ui_OpenPc(uint8_t option)
 {
     if (!Ui_IsEnabled() || Ui_IsOpen() || option > MODE_ITEMS || !__atomic_load_n(&gUiVoxelFrame, __ATOMIC_RELAXED))
         return false;
+    sRemote = false;
     sMode = option;
     UiCore_OpenFromScript(&gUiPcScreen, AfterClose);
     return true;
+}
+
+bool UiPc_CanOpenFromHub(void)
+{
+    return VitaExtras_Get("remote_pc") == 1 && UiGame_PartyCount() > 0
+        && gMain.callback2 == CB2_Overworld && !gPaletteFade.active
+        && __atomic_load_n(&gUiVoxelFrame, __ATOMIC_RELAXED);
+}
+
+static void PrepareRemotePc(void)
+{
+    sRemote = true;
+    sMode = MODE_MOVE;
+}
+
+bool UiPc_OpenFromHub(void)
+{
+    return Ui_IsOpen() && UiPc_CanOpenFromHub()
+        && UiNav_PushPrepared(&gUiPcScreen, PrepareRemotePc);
+}
+
+bool UiPc_CanClose(void)
+{
+    return !sHolding && sHeldItem == ITEM_NONE;
 }
 
 static void Enter(void)
@@ -671,7 +706,15 @@ static bool UpdatePopup(const UiInput *in)
         sPop = POP_NONE;
         if (id == BOXM_JUMP) OpenBoxList(false);
         else if (id == BOXM_WALLPAPER) OpenSets();
-        else if (id == BOXM_NAME) UiNav_Close(StartBoxNaming);
+        else if (id == BOXM_NAME)
+        {
+            if (!UiPc_CanClose())
+                Fail(sHolding ? UI_TR("You're holding a POKéMON!") : UI_TR("You're holding an item!"));
+            else if (sRemote)
+                UiCore_CloseToScene(StartBoxNaming);
+            else
+                UiNav_Close(StartBoxNaming);
+        }
         return true;
     }
     case POP_SETS:
@@ -708,7 +751,7 @@ static bool UpdatePopup(const UiInput *in)
         const int32_t id = UiMenu_Update(&sMenu, in);
         if (id == UI_MENU_NONE) return true;
         sPop = POP_NONE;
-        if (id == 2) { PlaySE(SE_PC_OFF); return false; }   // NO: back to the PC menu
+        if (id == 2) { sRemote = false; PlaySE(SE_PC_OFF); return false; }
         return true;
     }
     case POP_BOXLIST:

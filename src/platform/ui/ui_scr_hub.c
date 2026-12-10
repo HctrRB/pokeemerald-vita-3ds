@@ -30,7 +30,7 @@
 
 // HUB_REST and HUB_PYRAMID_RETIRE: the Battle Pyramid's START entries (BuildBattlePyramidStartMenu)
 enum HubEntry { HUB_DEX, HUB_MON, HUB_BAG, HUB_NAV, HUB_CARD, HUB_SAVE, HUB_REST, HUB_PYRAMID_RETIRE, HUB_OPTION, HUB_NUZLOCKE,
-                HUB_RETIRE, HUB_EXIT, HUB_COUNT };
+                HUB_RETIRE, HUB_EXIT, HUB_PC, HUB_COUNT };
 
 extern const u8 *StartMenu_PyramidFloorForUi(void);
 
@@ -48,6 +48,7 @@ static const char *const sHints[HUB_COUNT] = {
     UI_N("Inspect Nuzlocke routes, fallen allies, and cap."),
     UI_N("Leave the SAFARI GAME."),
     UI_N("Close this menu and return to the adventure."),
+    UI_N("Open your Pokémon storage boxes."),
 };
 
 #define MENU_X 672
@@ -86,6 +87,7 @@ static void BuildEntries(void)
     if (!inPike) sEntries[sCount++] = HUB_BAG;
     if (FlagGet(FLAG_SYS_POKENAV_GET) && !inSafari && !inPike && !inPyr) sEntries[sCount++] = HUB_NAV;
     sEntries[sCount++] = HUB_CARD;
+    if (!inSafari && !inPike && !inPyr && UiPc_CanOpenFromHub()) sEntries[sCount++] = HUB_PC;
     if (!inSafari && !inPike && !inPyr) sEntries[sCount++] = HUB_SAVE;
     if (inPyr) sEntries[sCount++] = HUB_REST;
     if (inPyr) sEntries[sCount++] = HUB_PYRAMID_RETIRE;
@@ -145,6 +147,7 @@ static bool Activate(void)
     case HUB_NUZLOCKE: UiNav_Push(&gUiNuzlockeScreen); break;
     case HUB_RETIRE:   UiNav_Close(RetireSafari); break;
     case HUB_EXIT:     return false;
+    case HUB_PC:       if (!UiPc_OpenFromHub()) PlaySE(SE_FAILURE); break;
     }
     return true;
 }
@@ -287,6 +290,7 @@ static void EntryIcon(uint8_t e, int32_t x, int32_t y)
     case HUB_DEX:      UiDraw_Sprite(UI_SPR_BALL_POKE, x + 4, y + 4, 2); break;
     case HUB_MON:      if (UiGame_Mon(0, &lead)) UiSpr_MonIconOf(lead.species, lead.personality, (uint8_t)((sFrame / 16) & 1), x, y, 1); break;
     case HUB_BAG:      UiDraw_Sprite(UI_SPR_START_BAG, x, y, 1); break;
+    case HUB_PC:       UiDraw_Sprite(UI_SPR_BALL_POKE, x + 4, y + 4, 2); break;
     case HUB_NAV:      UiDraw_Sprite(UI_SPR_START_POKENAV, x, y, 1); break;
     case HUB_CARD:     UiDraw_Sprite(UiGame_PlayerIsMale() ? UI_SPR_HEAD_BRENDAN : UI_SPR_HEAD_MAY, x + 4, y + 4, 2); break;
     case HUB_SAVE:
@@ -302,7 +306,7 @@ static void EntryIcon(uint8_t e, int32_t x, int32_t y)
 static void EntryLabel(uint8_t e, char *out, size_t cap)
 {
     static const char *const labels[HUB_COUNT] = { UI_N("POKéDEX"), UI_N("POKéMON"), UI_N("BAG"), UI_N("POKéNAV"), NULL, UI_N("SAVE"), UI_N("REST"), UI_N("RETIRE"), UI_N("OPTION"),
-                                                   UI_N("NUZLOCKE"), UI_N("RETIRE"), UI_N("EXIT") };
+                                                   UI_N("NUZLOCKE"), UI_N("RETIRE"), UI_N("EXIT"), UI_N("PC") };
     if (e == HUB_CARD)
         UiGame_PlayerName(out, cap);
     else

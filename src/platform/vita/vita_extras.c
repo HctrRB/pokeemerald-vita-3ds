@@ -310,6 +310,7 @@ const VitaExtra gVitaExtras[] = {
     { VITA_TAB_WORLD,   UI_N("EXPLORATION"),UI_N("AUTO RUN (NO B)"),   "auto_run",         2, 0, gVitaExtrasOffOn,   NULL, NULL, NULL },
     { VITA_TAB_WORLD,   UI_N("EXPLORATION"),UI_N("BAG HM SHORTCUTS"),  "field_hms",        2, 1, gVitaExtrasOffOn,   NULL, NULL, NULL },
     { VITA_TAB_WORLD,   UI_N("EXPLORATION"),UI_N("REPEL PROMPT"),      "repel_prompt",     2, 1, gVitaExtrasOffOn,   NULL, NULL, NULL },
+    { VITA_TAB_WORLD,   UI_N("EXPLORATION"),UI_N("REMOTE PC"),         "remote_pc",       2, 0, gVitaExtrasOffOn,   NULL, NULL, NULL },
 
     // ---- [BATTLE] ----
     { VITA_TAB_BATTLE,  UI_N("ARENA"),      UI_N("3D VOXEL BATTLE"),   "voxel_battle",     2, 1, gVitaExtrasOffOn,   NULL, NULL, NULL },

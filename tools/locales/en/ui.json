@@ -2180,6 +2180,9 @@
   "Open your BAG pockets and use items.": [
    "src/platform/ui/ui_scr_hub.c"
   ],
+  "Open your Pokémon storage boxes.": [
+   "src/platform/ui/ui_scr_hub.c"
+  ],
   "Options": [
    "src/platform/ui/ui_scr_bag.c",
    "src/platform/ui/ui_scr_party.c",
@@ -2221,6 +2224,7 @@
    "src/platform/ui/ui_scr_card.c"
   ],
   "PC": [
+   "src/platform/ui/ui_scr_hub.c",
    "src/platform/ui/ui_scr_pc.c",
    "src/platform/ui/ui_scr_playerpc.c"
   ],
@@ -2545,6 +2549,9 @@
   ],
   "REMATCH": [
    "src/platform/ui/ui_scr_nav.c"
+  ],
+  "REMOTE PC": [
+   "src/platform/vita/vita_extras.c"
   ],
   "RENDERER": [
    "src/platform/vita/vita_extras.c"
