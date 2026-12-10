@@ -66,6 +66,7 @@ when preparing a build for the web payload.
 1. **`gen_recipe.py`:** decomposes every entry of `emeraldvita.pak` into ROM copies, byte fills,
    record remaps, LZ77 decompressions and `VITAREL` pointer sites (`emeraldvita.recipe`), auditing
    unexplained literals so no copyrightable game data slips into the literal pool.
+     The recipe represents remaining runs of zero bytes as fill operations.
 2. **`voxel_precompile.py`:** replaces `voxel/regions.bin`, `voxel/signposts.bin`,
    `voxel/buildings.bin`, `voxel/relief.bin` and `ui/intro_margins.bin` references in
    `emeraldvita.recipe` with deterministic `EM3D` bytecode programs (`builder/pokeemerald_vita_builder/precompiled.py`)

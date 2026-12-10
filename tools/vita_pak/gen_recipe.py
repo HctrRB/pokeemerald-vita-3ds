@@ -222,6 +222,7 @@ class Cover:
         n = len(data)
         dv = memoryview(data)
         ops: list[list] = []
+        zero_runs = re.compile(rb"\x00{2,}")
         patches: list[list[int]] = []
         stats = {"copy": 0, "fill": 0, "pointer": 0, "literal": 0, "remap": 0}
         prev: int | None = None
@@ -248,11 +249,25 @@ class Cover:
                     return
             ops.append(op)
 
-        def literal(start: int, end: int, kind: str) -> None:
+        def raw_literal(start: int, end: int, kind: str) -> None:
+            if start == end:
+                return
             off = len(self.literals)
             self.literals += data[start:end]
             emit(["L", off, end - start])
             stats[kind] += end - start
+
+        def literal(start: int, end: int, kind: str) -> None:
+            if kind == "literal":
+                # Keep the ROM search and pointer spans intact. Re-encode
+                # only zeros in the bytes that the matcher left unexplained.
+                for run in zero_runs.finditer(data, start, end):
+                    raw_literal(start, run.start(), kind)
+                    length = run.end() - run.start()
+                    emit(["F", 0, length])
+                    stats["fill"] += length
+                    start = run.end()
+            raw_literal(start, end, kind)
 
         pending: int | None = None
         i = 0
@@ -512,8 +527,7 @@ def main(argv: list[str] | None = None) -> None:
     hints, remaps, known_names = gba_symbols.resolve_gamedata(rom, image_elf, gd_data, gd_mask, decomp, ext_syms)
     print(f"gen_recipe: {len(hints)} symbol hints, {len(remaps)} remaps resolved in {time.time() - t0:.2f}s")
 
-    # Represent even short zero runs explicitly in catalog builds. They are common
-    # in the bundle and can be reconstructed without contributing to the literal pool.
+    # Catalog builds already prefer short zero fills when matching the ROM.
     cover = Cover(rom, zero_fill_min=2 if args.translation else FILL_MIN)
     catalog_bytes = 0
     out = rcp.Recipe(engine_abi=abi, rom_sha1=sha1, release=args.release, entries=[], bitmaps=[], literals=b"")
