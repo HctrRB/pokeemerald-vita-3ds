@@ -432,6 +432,7 @@ typedef struct
     int32_t chunkX, chunkY;
     float minY, maxY;
     uint32_t hash;
+    uint32_t layoutKey;
     uint32_t lastUsedFrame;
     uint32_t checkedEpoch; // sWorldEpoch when its hash was last known current
     uint8_t usedAtlasMask;
@@ -1831,7 +1832,7 @@ static VoxelChunkSlot *GetAvailableChunkSlot(int32_t chunkX, int32_t chunkY)
     {
         sChunkGrid[ogx][ogy] = NULL;
     }
-    oldest->valid = false;
+    // CommitChunkJob still needs the old slot's validity to check GPU use of its VBO.
     sChunkGrid[gx][gy] = oldest;
     return oldest;
 }
@@ -2389,6 +2390,7 @@ typedef struct
     int32_t x0, y0, x1, y1;
     bool indoor;
     bool hasBorder;
+    uint32_t layoutKey;
     // Instances drawn as ground, in instance order: overlapping the chunk, or instance 0
     // drawing the border ground of a chunk that reaches past every map.
     uint32_t groundCount;
@@ -2446,6 +2448,7 @@ static bool PrepareChunkJob(VoxelChunkJobInput *in, int32_t chunkX, int32_t chun
     in->x1 = in->x0 + CHUNK_SIZE;
     in->y1 = in->y0 + CHUNK_SIZE;
     in->groundCount = 0;
+    in->layoutKey = 0;
     in->activeMap = &sAtlasMap;
 
     const uint32_t instanceCount = VoxelWorld_InstanceCount();
@@ -2489,6 +2492,17 @@ static bool PrepareChunkJob(VoxelChunkJobInput *in, int32_t chunkX, int32_t chun
         in->ground[in->groundCount].overlaps = overlaps;
         in->ground[in->groundCount].border = border;
         in->groundCount++;
+
+        // Keys use chunk-relative coordinates and ignore instance ordering on a connected crossing.
+        const int32_t layout[] = {
+            inst->mapGroup, inst->mapNum, inst->layoutId, inst->headerLayoutId,
+            inst->originX - in->x0, inst->originY - in->y0, inst->width, inst->height,
+            inst->lift, inst->indoor, overlaps, border,
+        };
+        uint32_t key = 2166136261u;
+        for (size_t field = 0; field < ARRAY_COUNT(layout); field++)
+            key = (key ^ (uint32_t)layout[field]) * 16777619u;
+        in->layoutKey ^= key;
     }
     return true;
 }
@@ -3028,7 +3042,8 @@ static void ComputeChunkJob(const VoxelChunkJobInput *in, VoxelChunkJobOutput *o
 }
 
 static void CommitChunkJob(VoxelChunkSlot *const slot, const int32_t chunkX, const int32_t chunkY,
-                           const uint32_t hash, const VoxelChunkJobOutput *const out,
+                           const uint32_t hash, const VoxelChunkJobInput *const in,
+                           const VoxelChunkJobOutput *const out,
                            const uint32_t *const atlasGen, const uint32_t *const atlasExt)
 {
     // Check if the SGX543 GPU command queue (VOXEL_VITAGL_PURGE_FRAMES) may still read this slot's VBO.
@@ -3042,6 +3057,7 @@ static void CommitChunkJob(VoxelChunkSlot *const slot, const int32_t chunkX, con
     slot->chunkX = chunkX;
     slot->chunkY = chunkY;
     slot->hash = hash;
+    slot->layoutKey = in->layoutKey;
     slot->lastUsedFrame = sFrameCounter;
     slot->checkedEpoch = sWorldEpoch;
     slot->uncovered = (out->uncoveredAtlasMask != 0);
@@ -3102,6 +3118,42 @@ static void CommitChunkJob(VoxelChunkSlot *const slot, const int32_t chunkX, con
     slot->valid = true;
 }
 
+static bool ChunkAtlasGenerationsCurrent(const uint8_t mask, const uint32_t *const generations)
+{
+    for (int32_t s = 0; s < VOXEL_ATLAS_SLOTS; s++)
+    {
+        if ((mask & (1u << s)) && (!sAtlasSlots[s].valid
+            || (generations != NULL && sAtlasSlots[s].generation != generations[s])))
+            return false;
+    }
+    return true;
+}
+
+static VoxelChunkSlot *PublishChunkJob(VoxelChunkSlot *slot, const int32_t cx, const int32_t cy,
+                                       const uint32_t hash, const VoxelChunkJobInput *const in,
+                                       const VoxelChunkJobOutput *const out,
+                                       const uint32_t *const atlasGen, const uint32_t *const atlasExt)
+{
+    if (in->x0 != sChunkOriginX + cx * CHUNK_SIZE || in->y0 != sChunkOriginY + cy * CHUNK_SIZE
+        || !ChunkAtlasGenerationsCurrent(out->usedAtlasMask, atlasGen))
+        return NULL;
+
+    if (out->uncoveredAtlasMask != 0)
+    {
+        sNeedAtlasExtension = true;
+        if (slot != NULL && slot->valid && slot->chunkX == cx && slot->chunkY == cy
+            && slot->layoutKey == in->layoutKey
+            && ChunkAtlasGenerationsCurrent(slot->usedAtlasMask, slot->atlasGen))
+            return slot;
+        // A visible cold hole can still draw the current generation's covered geometry.
+    }
+
+    if (slot == NULL)
+        slot = GetAvailableChunkSlot(cx, cy);
+    CommitChunkJob(slot, cx, cy, hash, in, out, atlasGen, atlasExt);
+    return slot;
+}
+
 // Adds what a computed job measured to the current frame's profile (Core 0 only).
 static void ReportChunkJobWork(const VoxelChunkJobOutput *out, bool onWorker)
 {
@@ -3147,13 +3199,13 @@ static bool ExtendJobAtlasSlots(const VoxelChunkJobInput *in, const VoxelChunkJo
 
 // Build a single 8x8 chunk covering all overlapping map instances and borders, now: the three
 // phases one after the other on Core 0.
-static void BuildChunk(VoxelChunkSlot *slot, int32_t chunkX, int32_t chunkY, uint32_t hash)
+static VoxelChunkSlot *BuildChunk(VoxelChunkSlot *slot, int32_t chunkX, int32_t chunkY, uint32_t hash)
 {
     static VoxelChunkJobInput sJobIn;
     static VoxelChunkJobOutput sJobOut;
 
     if (!PrepareChunkJob(&sJobIn, chunkX, chunkY))
-        return;
+        return NULL;
     ComputeChunkJob(&sJobIn, &sJobOut, sChunkStaging);
     ReportChunkJobWork(&sJobOut, false);
 
@@ -3165,7 +3217,7 @@ static void BuildChunk(VoxelChunkSlot *slot, int32_t chunkX, int32_t chunkY, uin
         ReportChunkJobWork(&sJobOut, false);
     }
 
-    CommitChunkJob(slot, chunkX, chunkY, hash, &sJobOut, NULL, NULL);
+    return PublishChunkJob(slot, chunkX, chunkY, hash, &sJobIn, &sJobOut, NULL, NULL);
 }
 
 // ---- Chunk worker (Core 2) ----
@@ -3356,16 +3408,13 @@ static void ChunkWorker_Commit(void)
     sAsyncDoneCount = 0;
     for (int32_t i = 0; i < count; ++i)
     {
-        bool current = (sAsyncEpoch == sWorldEpoch && !sNeedsFullWarmup);
-        for (int32_t s = 0; s < VOXEL_ATLAS_SLOTS && current; s++)
-        {
-            if ((sAsyncOut[i].usedAtlasMask & (1u << s))
-                && (!sAtlasSlots[s].valid || sAtlasSlots[s].generation != sAsyncAtlasGen[s]))
-                current = false;
-        }
+        bool current = (sAsyncEpoch == sWorldEpoch && !sNeedsFullWarmup
+                     && ChunkAtlasGenerationsCurrent(sAsyncOut[i].usedAtlasMask, sAsyncAtlasGen));
         VoxelChunkSlot *slot = FindChunkSlot(sAsyncCx[i], sAsyncCy[i]);
         // Rebuilt on Core 0 meanwhile (it became a hole or the frame warmed up).
-        if (slot != NULL && slot->valid && slot->checkedEpoch == sWorldEpoch && slot->hash == sAsyncHash[i])
+        if (slot != NULL && slot->valid && !slot->uncovered && slot->checkedEpoch == sWorldEpoch
+            && slot->hash == sAsyncHash[i] && slot->layoutKey == sAsyncIn[i].layoutKey
+            && ChunkAtlasGenerationsCurrent(slot->usedAtlasMask, slot->atlasGen))
             current = false;
         if (!current)
         {
@@ -3373,19 +3422,17 @@ static void ChunkWorker_Commit(void)
             continue;
         }
         ReportChunkJobWork(&sAsyncOut[i], true);
-        if (slot == NULL)
-            slot = GetAvailableChunkSlot(sAsyncCx[i], sAsyncCy[i]);
+        const uint32_t *atlasGen = sAsyncAtlasGen;
+        const uint32_t *atlasExt = sAsyncAtlasExt;
         if (sAsyncOut[i].uncoveredAtlasMask != 0 && ExtendJobAtlasSlots(&sAsyncIn[i], &sAsyncOut[i]))
         {
-            // Never commit a half-black chunk: recompute immediately against the extended atlas.
             ComputeChunkJob(&sAsyncIn[i], &sAsyncOut[i], sChunkStaging);
             ReportChunkJobWork(&sAsyncOut[i], false);
-            CommitChunkJob(slot, sAsyncCx[i], sAsyncCy[i], sAsyncHash[i], &sAsyncOut[i], NULL, NULL);
+            atlasGen = atlasExt = NULL;
         }
-        else
-        {
-            CommitChunkJob(slot, sAsyncCx[i], sAsyncCy[i], sAsyncHash[i], &sAsyncOut[i], sAsyncAtlasGen, sAsyncAtlasExt);
-        }
+        if (PublishChunkJob(slot, sAsyncCx[i], sAsyncCy[i], sAsyncHash[i], &sAsyncIn[i],
+                            &sAsyncOut[i], atlasGen, atlasExt) == NULL)
+            VitaPerf_AddCount(VITA_PERF_C_WORKER_DROPPED, 1);
     }
 }
 
@@ -3411,15 +3458,16 @@ static bool ChunkBuildFits(double frameStartMs, double budgetMs, int32_t builtTh
     return elapsedMs + sBuildCostMs + VOXEL_BUILD_TAIL_MS <= budgetMs;
 }
 
-static void TimedBuildChunk(VoxelChunkSlot *slot, int32_t cx, int32_t cy, uint32_t hash)
+static VoxelChunkSlot *TimedBuildChunk(VoxelChunkSlot *slot, int32_t cx, int32_t cy, uint32_t hash)
 {
     VitaPerf_MarkBuildStart();
     const double startMs = VitaPerf_NowMs();
-    BuildChunk(slot, cx, cy, hash);
+    slot = BuildChunk(slot, cx, cy, hash);
     const double costMs = VitaPerf_NowMs() - startMs;
     // Moving average, so one expensive chunk doesn't block building for long.
     sBuildCostMs += (costMs - sBuildCostMs) * 0.25;
     VitaPerf_MarkBuildEnd(1);
+    return slot;
 }
 
 // Smoothed player velocity in tiles per frame. A frame that re-bases the coordinates (map
@@ -5958,10 +6006,8 @@ static int32_t BuildQueue_BuildHoles(VoxelBuildQueue *const q, VoxelChunkSlot **
             hash = ChunkContentHash(cx0, cy0, q->indoor);
 
         VoxelChunkSlot *slot = FindChunkSlot(cx, cy);
-        if (!slot)
-            slot = GetAvailableChunkSlot(cx, cy);
         EnsureWorkerIdle();
-        TimedBuildChunk(slot, cx, cy, hash);
+        slot = TimedBuildChunk(slot, cx, cy, hash);
         q->built++;
 
         if (slot != NULL && slot->valid)
@@ -6160,7 +6206,6 @@ static void BuildQueue_Prewarm(VoxelBuildQueue *const q)
             const int32_t cy0 = sChunkOriginY + cy * CHUNK_SIZE;
             const uint32_t hash = ChunkContentHash(cx0, cy0, q->indoor);
 
-            slot = GetAvailableChunkSlot(cx, cy);
             EnsureWorkerIdle();
             TimedBuildChunk(slot, cx, cy, hash);
             q->built++;

@@ -98,6 +98,13 @@ They share the frame state through a `VoxelFrame`; `VoxelRenderer_RenderFrame` o
 in order. The builds left after the visibility loop go through a `VoxelBuildQueue`
 (`BuildQueue_SendToWorker`, `BuildQueue_BuildStale`, `BuildQueue_Prewarm`).
 
+### Chunk publication
+
+The renderer takes a cache slot only after validating the mesh's position and atlas generations.
+An uncovered mesh can keep its resident predecessor if the chunk layout and all of the
+predecessor's atlas generations still match. A cold hole can show covered geometry while the
+renderer requests the missing atlas coverage. Both synchronous and worker results use this policy.
+
 ### Scripted field shake
 
 Under Core 1, the field special and sealed chamber tasks register a shake owner and capture
