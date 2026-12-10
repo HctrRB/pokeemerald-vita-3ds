@@ -67,6 +67,11 @@ touching anything that crosses threads.
 
 ## The game frame
 
+Visible wild Pokémon retain their personality and six IVs in the Core 1 resident encounter. The
+four base RNG draws happen at spawn through Pokemon_RollVisibleWild before the optional shiny
+adjustment. Sprite streaming can drop the presentation while the encounter retains its identity.
+Contact uses CreateMonWithIVsPersonality without consuming another draw for that identity.
+
 The game ran into Core 0 for years through small reads that looked harmless: Mirage Island's
 layout check, ported from the single-threaded Emerald 3DS, called `IsMirageIslandPresent()` from
 Core 0 every 3D frame near Pacifidlog. `GetMonData` decrypts a Pokemon in place, so when Core 1

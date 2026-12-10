@@ -2270,9 +2270,18 @@ static u32 ApplyShinyOdds(u32 personality, u32 otId, u16 species)
     return personality;
 }
 
-u32 ShinyOdds_WildPersonality(u16 species, u32 otId)
+/* Adapted from Emerald 3DS (Zallax and contributors, CC BY-NC-SA 4.0).
+ * Keep the four Method 1 draws together before Vita's optional shiny roll. */
+void Pokemon_RollVisibleWild(u16 species, u32 otId, u32 *personality, u32 *packedIvs)
 {
-    return ApplyShinyOdds(Random32(), otId, species);
+    const u16 low = Random();
+    const u16 high = Random();
+    const u16 ivA = Random();
+    const u16 ivB = Random();
+    const u32 basePid = (u32)low | ((u32)high << 16);
+
+    *packedIvs = (ivA & 0x7FFFu) | ((u32)(ivB & 0x7FFFu) << 15);
+    *personality = ApplyShinyOdds(basePid, otId, species);
 }
 
 void CreateBoxMon(struct BoxPokemon *boxMon, u16 species, u8 level, u8 fixedIV, u8 hasFixedPersonality, u32 fixedPersonality, u8 otIdType, u32 fixedOtId)

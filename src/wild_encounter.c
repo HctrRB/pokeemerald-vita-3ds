@@ -645,6 +645,7 @@ struct VisibleWild
     u16 species, idle, sparkle;
     s16 x, y;
     u32 personality;
+    u32 packedIvs;
 };
 
 struct VisibleCoord
@@ -876,8 +877,6 @@ static bool8 VisiblePlayerInWater(void)
     return TestPlayerAvatarFlags(PLAYER_AVATAR_FLAG_SURFING | PLAYER_AVATAR_FLAG_UNDERWATER) != 0;
 }
 
-u32 ShinyOdds_WildPersonality(u16 species, u32 otId); // pokemon.c
-
 static void SpriteCB_VisibleIcon(struct Sprite *sprite)
 {
     if (sprite->data[6] > 0)
@@ -1080,8 +1079,9 @@ static bool8 VisibleInitMon(struct VisibleWild *v, u16 headerId, s16 x, s16 y, b
     wild = &info->wildPokemon[water ? ChooseWildMonIndex_WaterRock() : ChooseWildMonIndex_Land()];
     v->level = ChooseWildMonLevel(wild);
     v->species = wild->species;
-    v->personality = ShinyOdds_WildPersonality(v->species, VisibleOtId());
-    v->shiny = GET_SHINY_VALUE(VisibleOtId(), v->personality) < SHINY_ODDS;
+    const u32 otId = VisibleOtId();
+    Pokemon_RollVisibleWild(v->species, otId, &v->personality, &v->packedIvs);
+    v->shiny = GET_SHINY_VALUE(otId, v->personality) < SHINY_ODDS;
     v->seenShiny = FALSE;
     v->hgss = FALSE;
     v->faceX = 0;
@@ -1635,7 +1635,7 @@ static void VisiblePrefetch(u16 headerId)
 static void VisibleStartBattle(struct VisibleWild *v)
 {
     ZeroEnemyPartyMons();
-    CreateMon(&gEnemyParty[0], v->species, v->level, USE_RANDOM_IVS, TRUE, v->personality, OT_ID_PLAYER_ID, 0);
+    CreateMonWithIVsPersonality(&gEnemyParty[0], v->species, v->level, v->packedIvs, v->personality);
     VisibleRemove(v);
     BattleSetup_StartWildBattle();
 }
