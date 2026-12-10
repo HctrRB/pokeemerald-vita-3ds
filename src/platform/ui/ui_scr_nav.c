@@ -172,7 +172,7 @@ static uint32_t sFrame;
 static int32_t sMethod, sPhase, sRod;
 static UiWild sWild[24];
 static int32_t sWildN;
-static bool sEncOpen;
+static bool sEncOpen, sUncaughtOnly;
 static UiList sEncList;
 static UiList sCallList, sMonList;
 static const UiCaller *sCallers;
@@ -192,7 +192,8 @@ static int32_t sBlockN;
 
 static void RefreshWild(void)
 {
-    sWildN = UiGame_Wild(MapSec(), sMethod, sPhase, sMethod == UI_WILD_FISH ? sRod : 0, sWild, 24);
+    sWildN = UiGame_Wild(MapSec(), sMethod, sPhase, sMethod == UI_WILD_FISH ? sRod : 0,
+                        sUncaughtOnly, sWild, ARRAY_COUNT(sWild));
     UiList_Reset(&sEncList, sWildN, POP_ROWS);
 }
 
@@ -216,7 +217,7 @@ static void NavEnter(void)
     sTab = sNavMode == NAV_MODE_TUTORIAL ? NAV_CALL : NAV_MAP;
     MapEnter(false);
     sPhase = UiGame_CurrentTimePhase();
-    sEncOpen = sCallOpen = sFeedOpen = false;
+    sEncOpen = sCallOpen = sFeedOpen = sUncaughtOnly = false;
     sCallerN = UiGame_Callers(&sCallers);
     UiList_Reset(&sCallList, sCallerN, 9);
     UiList_Reset(&sMonList, UiGame_PartyCount(), 6);
@@ -237,6 +238,7 @@ static void Filter(char *buf, size_t cap)
 #define POP_W 716
 #define POP_H 448
 static int32_t sSubX[2][4], sSubW[2][4];
+static int32_t sCatchFilterX, sCatchFilterW;
 
 static void SubTabs(int32_t row, int32_t x, int32_t y, const char *const *labels, int32_t n, int32_t cur)
 {
@@ -272,6 +274,13 @@ static int32_t SubHit(const UiInput *in, int32_t row, int32_t n, int32_t y)
 static bool UpdateEncPopup(const UiInput *in)
 {
     if ((in->pressed & VITA_BTN_CIRCLE) || (in->tap && !UiHit(in, POP_X, POP_Y, POP_W, POP_H))) { PlaySE(SE_SELECT); sEncOpen = false; return true; }
+    if ((in->pressed & VITA_BTN_SQUARE) || UiHit(in, sCatchFilterX, POP_Y + 94, sCatchFilterW, 26))
+    {
+        sUncaughtOnly = !sUncaughtOnly;
+        PlaySE(SE_SELECT);
+        RefreshWild();
+        return true;
+    }
     int32_t m = sMethod;
     if (in->pressed & VITA_BTN_TRIANGLE) m = (sMethod + 1) % UI_WILD_COUNT;
     const int32_t hm = SubHit(in, 0, UI_WILD_COUNT, POP_Y + 54);
@@ -299,6 +308,11 @@ static void DrawEncPopup(void)
     SubTabs(0, POP_X + 16, POP_Y + 54, sMethods, UI_WILD_COUNT, sMethod);
     if (sMethod == UI_WILD_GRASS && UiGame_TimedEncounters()) SubTabs(1, POP_X + 16, POP_Y + 92, sTimes, 3, sPhase);
     if (sMethod == UI_WILD_FISH) SubTabs(1, POP_X + 16, POP_Y + 92, sRods, 4, sRod);
+    const char *filter = UI_TR("Uncaught only");
+    const int32_t width = UiText_Width(UI_FACE_VT323, UI_BODY_PX, filter) + 16;
+    sCatchFilterX = POP_X + POP_W - 16 - width;
+    sCatchFilterW = UiW_Chip(sCatchFilterX, POP_Y + 94, filter, sUncaughtOnly);
+    UiW_Glyph(sCatchFilterX - 28, POP_Y + 95, UI_GLYPH_SQUARE);
     for (int32_t r = 0; r < POP_ROWS && sEncList.first + r < sWildN; r++)
     {
         const int32_t i = sEncList.first + r, y = POP_Y + 134 + r * 44;
@@ -431,6 +445,7 @@ static bool NavUpdate(const UiInput *in)
         if ((in->pressed & VITA_BTN_SQUARE) || (gba ? UiHit(in, 616, 178, 330, 296) : UiHit(in, 704, 128, 240, 364)))
         {
             sEncOpen = true;
+            sCatchFilterW = 0;
             PlaySE(SE_SELECT);
             UiList_Reset(&sEncList, sWildN, POP_ROWS);
         }

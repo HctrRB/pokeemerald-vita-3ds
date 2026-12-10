@@ -143,7 +143,7 @@ typedef struct { uint16_t species; uint8_t minLv, maxLv, rod; } UiWild;     // r
 bool UiGame_TimedEncounters(void);
 int32_t UiGame_CurrentTimePhase(void);                           // 0 MORNING, 1 DAY, 2 NIGHT
 // phase: time of day (grass, with TIMED ENCOUNTERS on); rod: 0 all, 1..3 one rod (fishing)
-int32_t UiGame_Wild(uint16_t sec, int32_t method, int32_t phase, int32_t rod, UiWild *out, int32_t max);
+int32_t UiGame_Wild(uint16_t sec, int32_t method, int32_t phase, int32_t rod, bool uncaughtOnly, UiWild *out, int32_t max);
 void UiGame_SpeciesName(uint16_t species, char *out, size_t cap);
 int32_t UiGame_SpeciesAreas(uint16_t species, uint8_t *out, int32_t count);   // wild areas of a species
 typedef struct { bool special, rematch; uint16_t id, mapSec, trainerPic; char name[24], desc[32]; } UiCaller;   // trainerPic 0xFFFF: none

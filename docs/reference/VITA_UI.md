@@ -217,3 +217,7 @@ Wild Chase in Options > World is off by default. Some selects residents by ident
 Pursuit begins with a hop and sound, has a leash and an expiry, and uses the existing
 movement and battle-contact paths. Control locks, map rebases, sprite release and
 a disabled chase clear the pursuit. Terrain and Repel still use the field rules.
+
+In PokéNav Encounters, Square and the Uncaught only chip toggle the regional list filter.
+UiGame_Wild checks national Pokédex flags before filling the limited list, for the
+selected map section, method, phase and rod. Opening PokéNav resets the filter to all.

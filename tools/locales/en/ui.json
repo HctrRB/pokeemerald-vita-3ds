@@ -3331,6 +3331,9 @@
   "USE ITEM": [
    "src/platform/ui/ui_scr_party.c"
   ],
+  "Uncaught only": [
+   "src/platform/ui/ui_scr_nav.c"
+  ],
   "Unlock and complete the NATIONAL POKEDEX.": [
    "src/platform/ui/ui_scr_options.c"
   ],

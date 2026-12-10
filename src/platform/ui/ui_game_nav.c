@@ -19,6 +19,7 @@
 #include "overworld.h"
 #include "pokenav.h"
 #include "pokemon.h"
+#include "pokedex.h"
 #include "region_map.h"
 #include "string_util.h"
 #include "wild_encounter.h"
@@ -73,10 +74,16 @@ bool UiGame_CanFlyTo(uint16_t sec)
 }
 
 // ---------- Wild encounters of an area ----------
-static int32_t Push(UiWild *out, int32_t n, int32_t max, uint16_t species, uint8_t lo, uint8_t hi, uint8_t rod)
+static int32_t Push(UiWild *out, int32_t n, int32_t max, uint16_t species, uint8_t lo, uint8_t hi, uint8_t rod, bool uncaughtOnly)
 {
     if (species == SPECIES_NONE || species >= NUM_SPECIES)
         return n;
+    if (uncaughtOnly)
+    {
+        const uint16_t national = SpeciesToNationalPokedexNum(species);
+        if (national != 0 && national <= NATIONAL_DEX_COUNT && GetSetPokedexFlag(national, FLAG_GET_CAUGHT))
+            return n;
+    }
     for (int32_t i = 0; i < n; i++)
         if (out[i].species == species && out[i].rod == rod)
         {
@@ -101,7 +108,7 @@ int32_t UiGame_CurrentTimePhase(void)
     return (int32_t)VitaEncounters_Phase(sec);
 }
 
-int32_t UiGame_Wild(uint16_t sec, int32_t method, int32_t phase, int32_t rod, UiWild *out, int32_t max)
+int32_t UiGame_Wild(uint16_t sec, int32_t method, int32_t phase, int32_t rod, bool uncaughtOnly, UiWild *out, int32_t max)
 {
     int32_t n = 0;
     if (sec >= MAPSEC_NONE)
@@ -116,20 +123,20 @@ int32_t UiGame_Wild(uint16_t sec, int32_t method, int32_t phase, int32_t rod, Ui
         {
             const struct WildPokemonInfo *info = VitaEncounters_LandPhase(h->landMonsInfo, h->mapGroup, h->mapNum, (unsigned)phase);
             for (int32_t s = 0; s < LAND_WILD_COUNT; s++)
-                n = Push(out, n, max, info->wildPokemon[s].species, info->wildPokemon[s].minLevel, info->wildPokemon[s].maxLevel, 0);
+                n = Push(out, n, max, info->wildPokemon[s].species, info->wildPokemon[s].minLevel, info->wildPokemon[s].maxLevel, 0, uncaughtOnly);
         }
         else if (method == UI_WILD_SURF && h->waterMonsInfo != NULL)
             for (int32_t s = 0; s < WATER_WILD_COUNT; s++)
-                n = Push(out, n, max, h->waterMonsInfo->wildPokemon[s].species, h->waterMonsInfo->wildPokemon[s].minLevel, h->waterMonsInfo->wildPokemon[s].maxLevel, 0);
+                n = Push(out, n, max, h->waterMonsInfo->wildPokemon[s].species, h->waterMonsInfo->wildPokemon[s].minLevel, h->waterMonsInfo->wildPokemon[s].maxLevel, 0, uncaughtOnly);
         else if (method == UI_WILD_ROCK && h->rockSmashMonsInfo != NULL)
             for (int32_t s = 0; s < ROCK_WILD_COUNT; s++)
-                n = Push(out, n, max, h->rockSmashMonsInfo->wildPokemon[s].species, h->rockSmashMonsInfo->wildPokemon[s].minLevel, h->rockSmashMonsInfo->wildPokemon[s].maxLevel, 0);
+                n = Push(out, n, max, h->rockSmashMonsInfo->wildPokemon[s].species, h->rockSmashMonsInfo->wildPokemon[s].minLevel, h->rockSmashMonsInfo->wildPokemon[s].maxLevel, 0, uncaughtOnly);
         else if (method == UI_WILD_FISH && h->fishingMonsInfo != NULL)
             for (int32_t s = 0; s < FISH_WILD_COUNT; s++)
             {
                 const uint8_t tier = (uint8_t)(s < 2 ? 1 : s < 5 ? 2 : 3);   // OLD / GOOD / SUPER ROD slots
                 if (rod == 0 || rod == tier)
-                    n = Push(out, n, max, h->fishingMonsInfo->wildPokemon[s].species, h->fishingMonsInfo->wildPokemon[s].minLevel, h->fishingMonsInfo->wildPokemon[s].maxLevel, tier);
+                    n = Push(out, n, max, h->fishingMonsInfo->wildPokemon[s].species, h->fishingMonsInfo->wildPokemon[s].minLevel, h->fishingMonsInfo->wildPokemon[s].maxLevel, tier, uncaughtOnly);
             }
     }
     return n;
