@@ -323,6 +323,7 @@ const VitaExtra gVitaExtras[] = {
     // ---- [MODES] ----
     { VITA_TAB_MODES,   UI_N("CHALLENGE"),  UI_N("NUZLOCKE MODE"),     "nuzlocke",         2, 0, gVitaExtrasOffOn,   NULL, NULL, NULL },
     { VITA_TAB_MODES,   UI_N("CHALLENGE"),  UI_N("LEVEL CAP"),         "level_cap",        3, 0, sLevelCapValues,    NULL, NULL, NULL },
+    { VITA_TAB_MODES,   UI_N("CHALLENGE"),  UI_N("FIXED SEED"),        "fixed_seed",      2, 0, gVitaExtrasOffOn,   NULL, NULL, NULL },
     { VITA_TAB_MODES,   UI_N("PROFILES"),   UI_N("ACTIVE SAVE SLOT"),  "save_slot",        3, 0, sSaveSlotValues,    NULL, NULL, NULL },
 
     // ---- [CHEATS] ----

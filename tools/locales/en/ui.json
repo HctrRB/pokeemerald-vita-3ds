@@ -1189,6 +1189,9 @@
   "FISH · %s": [
    "src/platform/ui/ui_scr_nav.c"
   ],
+  "FIXED SEED": [
+   "src/platform/vita/vita_extras.c"
+  ],
   "FLANNERY": [
    "src/platform/ui/ui_scr_card.c",
    "src/platform/vita/vita_nuzlocke.c"

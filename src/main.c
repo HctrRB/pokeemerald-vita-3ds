@@ -24,6 +24,9 @@
 #include "main.h"
 #include "trainer_hill.h"
 #include "platform.h"
+#ifdef PLATFORM_VITA
+#include "platform/vita_extras.h"
+#endif
 #include "constants/rgb.h"
 
 static void VBlankIntr(void);
@@ -80,6 +83,7 @@ static EWRAM_DATA u16 sTrainerId = 0;
 static void UpdateLinkAndCallCallbacks(void);
 static void InitMainCallbacks(void);
 static void CallCallbacks(void);
+static void SeedStartupRng(void);
 #ifdef BUGFIX
 static void SeedRngWithRtc(void);
 #endif
@@ -111,9 +115,7 @@ void AgbMain(void)
     CheckForFlashMemory();
     InitMainCallbacks();
     InitMapMusic();
-#ifdef BUGFIX
-    SeedRngWithRtc(); // see comment at SeedRngWithRtc definition below
-#endif
+    SeedStartupRng();
     ClearDma3Requests();
     ResetBgs();
     SetDefaultFontsPointer();
@@ -246,6 +248,21 @@ static void SeedRngWithRtc(void)
     SeedRng(seed);
 }
 #endif
+
+// Vita startup hook adapted from Emerald 3DS patch 0079; see NOTICE.md.
+static void SeedStartupRng(void)
+{
+#ifdef PLATFORM_VITA
+    if (VitaExtras_Get("fixed_seed") == 1)
+    {
+        SeedRng(0);
+        return;
+    }
+#endif
+#ifdef BUGFIX
+    SeedRngWithRtc();
+#endif
+}
 
 void InitKeys(void)
 {

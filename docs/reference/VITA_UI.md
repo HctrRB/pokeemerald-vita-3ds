@@ -203,3 +203,7 @@ are what the GBA screen leaves.
 Timed land encounters in the field and the PokéNav use the same rules. The field uses the live
 clock and the PokéNav uses its selected phase. The navigator consumes each map's temporary
 table before querying the next map. Surfing, fishing and Rock Smash use their original tables.
+
+Options > Modes exposes Fixed Seed (`fixed_seed`). The enabled option starts the main
+RNG at zero in `AgbMain` on boot and soft reset. Its default follows the legacy build's
+startup policy. New-game Trainer ID generation still uses `SeedRngAndSetTrainerId`.
