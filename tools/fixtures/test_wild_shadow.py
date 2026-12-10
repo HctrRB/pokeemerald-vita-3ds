@@ -23,14 +23,13 @@ STUBS = r"""
 #define VOXEL_CAST_SHADOW_ALPHA 0.36f
 #define VOXEL_CAST_SHADOW_LIFT 0.03f
 #define VOXEL_CAST_SHADOW_LIT 0.70f
-#define VOXEL_SUN_DX 0.25f
-#define VOXEL_SUN_DZ 0.25f
 
 typedef struct { bool indoor; } VoxelMapInstance;
 typedef struct { uint32_t width, atlasWidth; int32_t rows; } VoxelSpriteSlot;
 typedef struct { float x, y, z, u, v, shade; } VoxelVertex;
 typedef struct { unsigned count; VoxelVertex points[4]; } VoxelBuilder;
-static struct { float strength; } gVoxelSun = {1};
+typedef struct { float dx, dz, strength; } VoxelActorShadowLight;
+static const VoxelActorShadowLight sun = {0.25f, 0.25f, 1.0f};
 static VoxelMapInstance upper, lower;
 static int32_t waterTile = -1, deckTile = -1;
 static bool outdoor = true;
@@ -58,15 +57,54 @@ static void VoxelBuilder_Quad(VoxelBuilder *builder, const VoxelVertex *a, const
 }
 """
 
+CLOCK_CASES = r"""
+static void TestActorClock(void)
+{
+    const VoxelActorShadowLight solar = {0.25f, 0.55f, 1.0f};
+    const uint32_t sunrise = VITA_DAYNIGHT_SUNRISE_MIN * 60000u;
+    const uint32_t sunset = VITA_DAYNIGHT_NIGHT_MIN * 60000u;
+    const uint32_t clocks[] = {sunrise - 1000, sunrise, sunrise + 1000, 12u * 3600000u,
+                               sunset - 1000, sunset, sunset + 1000,
+                               VITA_DAYNIGHT_DAY_MS - 1, VITA_DAYNIGHT_DAY_MS};
+    VoxelActorShadowLight last = solar;
+    for (unsigned i = 0; i < sizeof(clocks) / sizeof(clocks[0]); ++i)
+    {
+        VitaDayNightState dayNight = {.timeMs = clocks[i], .active = true};
+        dayNight.sunPath = VitaDayNight_SunPathAt(clocks[i]);
+        dayNight.moonPath = VitaDayNight_MoonPathAt(clocks[i]);
+        const VoxelActorShadowLight current = ActorShadowLightForFrame(solar, &dayNight, true);
+        if (i <= 2 || (i >= 4 && i <= 6))
+            assert(current.strength >= 0.0f && current.strength < 0.001f);
+        if (i == 3)
+            assert(current.strength == solar.strength && current.dz == solar.dz);
+        if (i >= 7)
+        {
+            assert(current.strength > 0.0f && current.strength < solar.strength);
+            assert(current.dx == dayNight.moonPath.dx && current.dz == -dayNight.moonPath.dz);
+            if (i == 8)
+                assert(fabsf(last.dx - current.dx) < 0.001f && fabsf(last.strength - current.strength) < 0.001f);
+        }
+        const VoxelActorShadowLight indoor = ActorShadowLightForFrame(solar, &dayNight, false);
+        assert(indoor.dx == solar.dx && indoor.strength == solar.strength);
+        dayNight.active = false;
+        const VoxelActorShadowLight disabled = ActorShadowLightForFrame(solar, &dayNight, true);
+        assert(disabled.dx == solar.dx && disabled.strength == solar.strength);
+        last = current;
+    }
+}
+"""
+
+
 CASES = r"""
 int main(void)
 {
+    TestActorClock();
     ActorShadowReceiver receiver;
     VoxelBuilder shadows = {0};
     const VoxelSpriteSlot sprite = {.width = 16, .atlasWidth = 16, .rows = 12};
 
     assert(ResolveWildShadowReceiver(false, 2.5f, 4.5f, &receiver) && receiver.ground == &upper);
-    EmitCastShadow(&shadows, &sprite, 0, 2, 4, 1, 0, 1, 1, 0.5f, 0.5f, &receiver);
+    EmitCastShadow(&shadows, &sun, &sprite, 0, 2, 4, 1, 0, 1, 1, 0.5f, 0.5f, &receiver);
     assert(shadows.count == 6);
     assert(fabsf(shadows.points[0].y - 2.03f) < 0.001f);
     assert(fabsf(shadows.points[0].x - 2.375f) < 0.001f);
@@ -74,10 +112,10 @@ int main(void)
     assert(fabsf(shadows.points[0].v - (1.0f - 12.0f / 128.0f)) < 0.001f);
 
     assert(ResolveWildShadowReceiver(false, 7.5f, 4.5f, &receiver) && receiver.ground == &lower);
-    EmitCastShadow(&shadows, &sprite, 0, 7, 4, 1, 0, 1, 1, 0, 1, &receiver);
+    EmitCastShadow(&shadows, &sun, &sprite, 0, 7, 4, 1, 0, 1, 1, 0, 1, &receiver);
     assert(shadows.count == 12 && fabsf(shadows.points[0].y - 0.03f) < 0.001f);
     assert(ResolveWildShadowReceiver(false, 4.5f, 4.5f, &receiver));
-    EmitCastShadow(&shadows, &sprite, 0, 4, 4, 1, 0, 1, 1, 0, 1, &receiver);
+    EmitCastShadow(&shadows, &sun, &sprite, 0, 4, 4, 1, 0, 1, 1, 0, 1, &receiver);
     assert(shadows.count == 12);
 
     deckTile = 7;
@@ -99,14 +137,24 @@ def main():
     entities = (ROOT / "src/platform/voxel/voxel_entities.c").read_text(encoding="utf-8")
     start = entities.rindex("typedef struct", 0, entities.index("} ActorShadowReceiver;"))
     end = entities.index("\n/*\n * The shadow of something", start)
+    day_night = (ROOT / "src/platform/vita/vita_daynight.c").read_text(encoding="utf-8")
+    angles = day_night[day_night.index("static float SunAngle("):day_night.index("// Shadows change in")]
+    paths = day_night[day_night.index("VitaDayNightPath VitaDayNight_SunPathAt("):]
+    paths = paths[:paths.index("\n}", paths.index("VitaDayNightPath VitaDayNight_MoonPathAt(")) + 2]
+    renderer = (ROOT / "src/platform/voxel/voxel_renderer.c").read_text(encoding="utf-8")
+    select = renderer[renderer.index("static VoxelActorShadowLight ActorShadowLightForFrame("):
+                      renderer.index("static void Frame_EmitEntities(")]
     with tempfile.TemporaryDirectory() as work:
         work = Path(work)
         source = work / "fixture.c"
         binary = work / ("fixture.exe" if os.name == "nt" else "fixture")
-        source.write_text("\n".join([STUBS, entities[start:end], CASES]), encoding="utf-8")
-        subprocess.run([args.cc, "-std=c99", "-Wall", "-Wextra", "-Werror", source, "-lm", "-o", binary], check=True)
+        source.write_text("\n".join([
+            STUBS, '#include "platform/vita_daynight.h"', '#define PI_F 3.141592654f',
+            angles, paths, select, CLOCK_CASES, entities[start:end], CASES,
+        ]), encoding="utf-8")
+        subprocess.run([args.cc, "-std=c99", "-Wall", "-Wextra", "-Werror", "-I", ROOT / "include", source, "-lm", "-o", binary], check=True)
         subprocess.run([binary], check=True)
-    print("Wild shadow receivers: independent heights, jump offset, scale and ambiguous surfaces passed.")
+    print("Wild shadow receivers: independent heights, jump offset, scale, ambiguous surfaces, twilight and midnight passed.")
 
 
 if __name__ == "__main__":

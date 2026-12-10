@@ -6826,6 +6826,30 @@ static void LightCards(const VoxelFrame *const f, const VoxelGlVertex *const ver
 }
 
 // Stage 7: entity billboards, their cast shadows and water reflections (field only).
+static VoxelActorShadowLight ActorShadowLightForFrame(VoxelActorShadowLight solar,
+                                                       const VitaDayNightState *dayNight,
+                                                       bool outdoor)
+{
+    if (!outdoor || !dayNight->active)
+        return solar;
+
+    const uint32_t minuteMs = 60000u;
+    const uint32_t clockMs = dayNight->timeMs % VITA_DAYNIGHT_DAY_MS;
+    const uint32_t sunrise = VITA_DAYNIGHT_SUNRISE_MIN * minuteMs;
+    const uint32_t sunset = VITA_DAYNIGHT_NIGHT_MIN * minuteMs;
+    if (clockMs >= sunrise && clockMs < sunset)
+    {
+        // Fade the stepped solar shadow to zero at the horizon.
+        solar.strength = fminf(solar.strength, dayNight->sunPath.strength);
+        return solar;
+    }
+
+    // The solar screen path and projector share X. The screen path's
+    // negative Z points north, so a cast shadow moves in the opposite Z.
+    const VitaDayNightPath *moon = &dayNight->moonPath;
+    return (VoxelActorShadowLight){moon->dx, -moon->dz, 0.35f * fmaxf(0.0f, moon->strength)};
+}
+
 static void Frame_EmitEntities(const VoxelFrame *const f)
 {
     UpdatePointLights(f);
@@ -6846,8 +6870,10 @@ static void Frame_EmitEntities(const VoxelFrame *const f)
         // While the chunk worker owns the lighting caches the billboards keep their last shade.
         VoxelEntities_AllowLighting(!sWorkerBusyThisFrame);
         VitaPerf_SubBegin(VITA_PERF_T_ENT_EMIT);
+        const VoxelActorShadowLight solar = {gVoxelSun.dx, gVoxelSun.dz, gVoxelSun.strength};
+        const VoxelActorShadowLight actorLight = ActorShadowLightForFrame(solar, VitaDayNight_State(), !indoor);
         const uint32_t redecodedSlots = VoxelEntities_Emit(&entityBuilder, sSpriteAtlasMorton,
-                                                           &sCamera, &shadowBuilder, &reflectionBuilder);
+                                                           &sCamera, &shadowBuilder, &reflectionBuilder, &actorLight);
         VitaPerf_SubEnd(VITA_PERF_T_ENT_EMIT);
         uint32_t dirtySlots = VoxelEntities_TakeDirtySlots();
         if (sSpriteAtlasNeedsAll)

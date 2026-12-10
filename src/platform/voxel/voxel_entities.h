@@ -75,6 +75,12 @@ void VoxelEntities_GetPlayerCameraTarget(float *worldX, float *worldZ);
 /* First vertex of the emitted player quad, or -1 when invisible/not emitted. */
 int32_t VoxelEntities_PlayerVertexFirst(void);
 
+/* Core 0 only. Signed world-space displacement per tile of vertical lift. */
+typedef struct
+{
+    float dx, dz, strength;
+} VoxelActorShadowLight;
+
 /*
  * Re-decodes the slots whose sprite changed and appends one billboard per
  * visible object event to the builder. `atlas` is VOXEL_SPRITE_PIXELS
@@ -84,7 +90,7 @@ int32_t VoxelEntities_PlayerVertexFirst(void);
  */
 uint32_t VoxelEntities_Emit(VoxelBuilder *builder, uint16_t *atlas,
                             const VoxelCamera *camera, VoxelBuilder *shadows,
-                            VoxelBuilder *reflections);
+                            VoxelBuilder *reflections, const VoxelActorShadowLight *shadowLight);
 /* Bit i set: slot i of the atlas was re-decoded since the last call (which
  * clears them), so the renderer uploads only those slots' rows. */
 uint32_t VoxelEntities_TakeDirtySlots(void);

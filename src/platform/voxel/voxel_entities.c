@@ -1235,11 +1235,12 @@ static bool ResolveWildShadowReceiver(bool water, float x, float z, ActorShadowR
     return true;
 }
 
-static void EmitCastShadow(VoxelBuilder *shadows, const VoxelSpriteSlot *slot, uint32_t index,
+static void EmitCastShadow(VoxelBuilder *shadows, const VoxelActorShadowLight *shadowLight,
+                           const VoxelSpriteSlot *slot, uint32_t index,
                            float worldX, float worldZ, float rightX, float rightZ, float stretch,
                            float light, float lift, float scale, const ActorShadowReceiver *receiver)
 {
-    if (gVoxelSun.strength == 0.0f)
+    if (shadowLight->strength == 0.0f)
         return;
     uint32_t baseX = (index % VOXEL_SPRITE_COLUMNS) * VOXEL_SPRITE_SLOT_DIM;
     uint32_t baseY = (index / VOXEL_SPRITE_COLUMNS) * VOXEL_SPRITE_SLOT_DIM;
@@ -1254,10 +1255,10 @@ static void EmitCastShadow(VoxelBuilder *shadows, const VoxelSpriteSlot *slot, u
     float height = rows / VOXEL_PIXELS_PER_TILE * stretch * scale;
     /* Off the ground by `lift` (riding), the feet's shadow falls that much
      * further along the sun. */
-    float cx = worldX + 0.5f + VOXEL_SUN_DX * lift, cz = worldZ + 0.5f + VOXEL_SUN_DZ * lift;
+    float cx = worldX + 0.5f + shadowLight->dx * lift, cz = worldZ + 0.5f + shadowLight->dz * lift;
     float ax = cx - rightX * halfW, az = cz - rightZ * halfW;
     float bx = cx + rightX * halfW, bz = cz + rightZ * halfW;
-    float sx = VOXEL_SUN_DX * height, sz = VOXEL_SUN_DZ * height;
+    float sx = shadowLight->dx * height, sz = shadowLight->dz * height;
     if (receiver->ground != NULL)
     {
         const int32_t minX = (int32_t)floorf(fminf(ax, bx) + fminf(0.0f, sx));
@@ -1287,7 +1288,7 @@ static void EmitCastShadow(VoxelBuilder *shadows, const VoxelSpriteSlot *slot, u
         return;
     if (strength > 1.0f)
         strength = 1.0f;
-    strength *= VOXEL_CAST_SHADOW_ALPHA * gVoxelSun.strength;
+    strength *= VOXEL_CAST_SHADOW_ALPHA * shadowLight->strength;
     VoxelBuilder_Quad(shadows,
         &(VoxelVertex){ax,      ya, az + za,      u0, v1, strength},
         &(VoxelVertex){bx,      yb, bz + zb,      u1, v1, strength},
@@ -1301,10 +1302,11 @@ static void EmitCastShadow(VoxelBuilder *shadows, const VoxelSpriteSlot *slot, u
  * how high it is. Mostly under it, it shows as a dark rim on the far side,
  * which is what sets it on the water.
  */
-static void EmitDecalShadow(VoxelBuilder *shadows, const VoxelSpriteSlot *slot, uint32_t index,
+static void EmitDecalShadow(VoxelBuilder *shadows, const VoxelActorShadowLight *shadowLight,
+                           const VoxelSpriteSlot *slot, uint32_t index,
                             float cx, float cz, float height, float light)
 {
-    if (gVoxelSun.strength == 0.0f)
+    if (shadowLight->strength == 0.0f)
         return;
     uint32_t baseX = (index % VOXEL_SPRITE_COLUMNS) * VOXEL_SPRITE_SLOT_DIM;
     uint32_t baseY = (index / VOXEL_SPRITE_COLUMNS) * VOXEL_SPRITE_SLOT_DIM;
@@ -1314,7 +1316,7 @@ static void EmitDecalShadow(VoxelBuilder *shadows, const VoxelSpriteSlot *slot, 
     float v1 = 1.0f - (baseY + slot->height) / (float)VOXEL_SPRITE_ATLAS_H;
     float halfW = slot->width / VOXEL_PIXELS_PER_TILE * 0.5f;
     float halfH = slot->height / VOXEL_PIXELS_PER_TILE * 0.5f;
-    float x = cx + VOXEL_SUN_DX * height, z0 = cz + VOXEL_SUN_DZ * height;
+    float x = cx + shadowLight->dx * height, z0 = cz + shadowLight->dz * height;
     float y = VoxelRelief_LiftAt(x, z0) + VOXEL_CAST_SHADOW_LIFT;
     float z = z0 + VoxelRelief_ShiftAt(x, z0);
     float strength = (light - VOXEL_CAST_SHADOW_LIT) / (1.0f - VOXEL_CAST_SHADOW_LIT);
@@ -1323,7 +1325,7 @@ static void EmitDecalShadow(VoxelBuilder *shadows, const VoxelSpriteSlot *slot, 
         return;
     if (strength > 1.0f)
         strength = 1.0f;
-    strength *= VOXEL_CAST_SHADOW_ALPHA * gVoxelSun.strength;
+    strength *= VOXEL_CAST_SHADOW_ALPHA * shadowLight->strength;
     VoxelBuilder_Quad(shadows,
         &(VoxelVertex){x - halfW, y, z + halfH, u0, v1, strength},
         &(VoxelVertex){x + halfW, y, z + halfH, u1, v1, strength},
@@ -1726,7 +1728,8 @@ uint32_t VoxelEntities_TakeDirtySlots(void)
 }
 
 uint32_t VoxelEntities_Emit(VoxelBuilder *builder, uint16_t *atlas, const VoxelCamera *camera,
-                            VoxelBuilder *shadows, VoxelBuilder *reflections)
+                            VoxelBuilder *shadows, VoxelBuilder *reflections,
+                            const VoxelActorShadowLight *shadowLight)
 {
     /* The billboards turn about the vertical axis to face the camera. With the
      * default yaw of 0 this is (1,0,0), the same plane the reference uses.
@@ -2096,7 +2099,7 @@ uint32_t VoxelEntities_Emit(VoxelBuilder *builder, uint16_t *atlas, const VoxelC
         if (shadows != NULL && card->outdoor && !underBridge)
         {
             const ActorShadowReceiver receiver = {.deck = card->deck};
-            EmitCastShadow(shadows, &sSlots[i], i, card->worldX, card->worldZ, rightX, rightZ,
+            EmitCastShadow(shadows, shadowLight, &sSlots[i], i, card->worldX, card->worldZ, rightX, rightZ,
                            stretch, card->shade, card->rise > 0.0f ? rise : 0.0f, 1.0f, &receiver);
         }
         if (reflections != NULL && snap->objectEvents[i].hasReflection)
@@ -2189,11 +2192,11 @@ uint32_t VoxelEntities_Emit(VoxelBuilder *builder, uint16_t *atlas, const VoxelC
             ActorShadowReceiver receiver;
             const bool ground = ResolveWildShadowReceiver(water, cx, cz, &receiver);
 #if CTR_VOXEL_LIGHTING
-            if (ground && shadows != NULL && sLightingAllowed && gVoxelSun.strength > 0.0f)
+            if (ground && shadows != NULL && sLightingAllowed && shadowLight->strength > 0.0f)
             {
                 const float light = VoxelLighting_SampleAlone(cx, VoxelRelief_LiftAt(cx, cz) + 0.75f,
                                                             cz + VoxelRelief_ShiftAt(cx, cz));
-                EmitCastShadow(shadows, &sSlots[effect->slot], effect->slot, cx - 0.5f, cz - 0.5f,
+                EmitCastShadow(shadows, shadowLight, &sSlots[effect->slot], effect->slot, cx - 0.5f, cz - 0.5f,
                                rightX, rightZ, stretch, light, rise, scale, &receiver);
             }
 #endif
@@ -2256,7 +2259,7 @@ uint32_t VoxelEntities_Emit(VoxelBuilder *builder, uint16_t *atlas, const VoxelC
                     EmitDecal(builder, &sSlots[effect->slot], effect->slot, cx, cz, lift,
                               reference->shade);
                     if (shadows != NULL && reference->outdoor)
-                        EmitDecalShadow(shadows, &sSlots[effect->slot], effect->slot, cx, cz,
+                        EmitDecalShadow(shadows, shadowLight, &sSlots[effect->slot], effect->slot, cx, cz,
                                         lift + VOXEL_SURF_BODY, reference->shade);
                     continue;
                 }

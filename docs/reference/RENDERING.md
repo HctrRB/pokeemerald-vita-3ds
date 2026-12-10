@@ -123,6 +123,12 @@ shadow uses that actor's foot, rise, billboard scale and local light. The projec
 same outdoor ground under the entire shadow footprint. When that footprint meets water, a deck,
 or another layout, the actor remains visible and the added shadow is omitted.
 
+For active outdoor day and night, Frame_EmitEntities selects a single actor shadow
+light from the latched VitaDayNight_State. The solar projection fades at the horizon.
+At night the moon path supplies direction and strength. VoxelEntities_Emit receives
+this light only for cast and decal shadows. Terrain still uses the stepped world sun
+in Frame_TrackWorldChanges. Indoor scenes and a disabled clock retain the solar policy.
+
 ### Scripted field shake
 
 Under Core 1, the field special and sealed chamber tasks register a shake owner and capture
