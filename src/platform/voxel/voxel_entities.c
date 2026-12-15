@@ -230,7 +230,9 @@ static float ObjectDeck(const struct ObjectEvent *obj, float worldX, float world
     float cx = worldX + 0.5f, cz = worldZ + 0.5f, lift;
     const VoxelMapInstance *inst = VoxelWorld_GetInstanceAt((int32_t)floorf(cx), (int32_t)floorf(cz));
 
-    return VoxelBuildings_DeckAt(inst, cx, cz, obj->currentElevation, &lift) ? lift : 0.0f;
+    if (VoxelBuildings_DeckAt(inst, cx, cz, obj->currentElevation, &lift))
+        return lift;
+    return VoxelRelief_DeckOffset(inst, cx, cz, obj->currentElevation);
 }
 
 bool8 PortDoor_Get(s16 *x, s16 *y, u8 *width, const u8 **tiles, const u8 **palettes);

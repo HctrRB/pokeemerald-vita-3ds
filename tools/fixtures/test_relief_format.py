@@ -26,11 +26,16 @@ HARNESS = r"""
 #include <stdio.h>
 #include "voxel_relief.h"
 
+static VoxelMapInstance lower = { .layoutId = 2 };
+static const VoxelMapInstance *active;
+uint32_t VoxelWorld_GetElevation(int32_t x, int32_t y)
+{
+    return y == 0 && x == 0 ? 15 : 3;
+}
+
 const VoxelMapInstance *VoxelWorld_GetInstanceAt(int32_t x, int32_t y)
 {
-    (void)x;
-    (void)y;
-    return NULL;
+    return x == 0 && y == -1 ? active : NULL;
 }
 static void install(const char *source)
 {
@@ -58,12 +63,21 @@ int main(int argc, char **argv)
     assert(VoxelRelief_Init());
     assert(VoxelRelief_EdgeFill(1, 1, 0, 0, &fill));
     assert(VoxelRelief_OpenAir(1) && !VoxelRelief_OpenAir(2));
+    int32_t tile, wall;
+    const int16_t *below = VoxelRelief_Under(&layout, 0, 0, &tile, &wall);
+    assert(below && below[0] == -32 && below[24] == -8 && tile == 368 && wall == -1);
+    assert(!VoxelRelief_Under(&layout, -1, 0, NULL, NULL));
+    active = &lower;
+    assert(VoxelRelief_DeckOffset(&layout, 0.5f, 0.5f, 4) == 0.0f);
+    assert(VoxelRelief_DeckOffset(&layout, 0.5f, 0.5f, 3) < 0.0f);
+    active = NULL;
     old = VoxelRelief_Cell(&layout, 0, 0);
     for (int i = 3; i < argc - 2; i++)
     {
         install(argv[i]);
         assert(!VoxelRelief_Init());
         assert(VoxelRelief_OpenAir(1));
+        assert(VoxelRelief_Under(&layout, 0, 0, NULL, NULL) == below);
         assert(VoxelRelief_Cell(&layout, 0, 0) == old && old[0] == 4);
         assert(VoxelRelief_CutCount() == 1);
     }
@@ -90,6 +104,9 @@ def main():
     struct.pack_into("<I", invalid_offset, 16, 0xffffffff)
     truncated_edge = wide[:-9] + wide[-8:]
     duplicate = wide[:-8] + struct.pack("<4s4H", b"OPEN", 2, 0, 1, 1) + wide[-8:]
+    row = struct.pack("<HBBHH25h", 1, 0, 0, 368, 0xffff, *range(-32, -7))
+    bad_order = wide[:-8] + struct.pack("<4sHH", b"UNDR", 2, 0) + row * 2 + wide[-8:]
+    wide = wide[:-8] + struct.pack("<4sHH", b"UNDR", 1, 0) + row + wide[-8:]
     wide = wide[:-8] + struct.pack("<4s3H", b"OPEN", 1, 0, 1) + wide[-8:]
     with tempfile.TemporaryDirectory() as work:
         work = Path(work)
@@ -98,7 +115,7 @@ def main():
         source.write_text(HARNESS, encoding="utf-8")
         (work / "voxel").mkdir()
         inputs = []
-        for i, data in enumerate((narrow, wide, invalid_variant, invalid_offset, truncated_edge, duplicate)):
+        for i, data in enumerate((narrow, wide, invalid_variant, invalid_offset, truncated_edge, duplicate, bad_order)):
             file = work / f"{i}.vxl"
             file.write_bytes(data)
             inputs.append(file)

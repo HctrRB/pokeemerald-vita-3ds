@@ -742,6 +742,11 @@ int32_t VoxelWorld_GetMetatileId(int32_t worldX, int32_t worldY)
     return GetRawBlock(worldX, worldY, NULL) & MAPGRID_METATILE_ID_MASK;
 }
 
+uint32_t VoxelWorld_GetElevation(int32_t worldX, int32_t worldY)
+{
+    return UNPACK_ELEVATION(GetRawBlock(worldX, worldY, NULL));
+}
+
 uint32_t VoxelWorld_GetCollision(int32_t worldX, int32_t worldY)
 {
     return (GetRawBlock(worldX, worldY, NULL) & MAPGRID_COLLISION_MASK) >> MAPGRID_COLLISION_SHIFT;

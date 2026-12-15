@@ -116,7 +116,7 @@ Emerald 3DS v0.6.0 adds model spans after the placement conditions. A switch may
 
 ### Extended VXL4 imports
 
-VoxelRelief_Init accepts ordered optional EDGE, UNDR, OPEN, UPRT and STEP tables from Emerald 3DS v0.6.0. Unknown, repeated, truncated and out-of-order tables fail before publication. VoxelWorld_Underground uses OPEN with the pinned GameFrame layout so the summit of Navel Rock receives outdoor light and fog. Gameplay type and chunk selection stay unchanged. Underpasses, upright doors and stair risers still require separate renderer support.
+VoxelRelief_Init accepts ordered optional EDGE, UNDR, OPEN, UPRT and STEP tables from Emerald 3DS v0.6.0. Unknown, repeated, truncated and out-of-order tables fail before publication. VoxelWorld_Underground uses OPEN with the pinned GameFrame layout so the summit of Navel Rock receives outdoor light and fog. Gameplay type and chunk selection stay unchanged. VoxelRelief_Under reads the aligned UNDR grid for thin decks. VoxelRelief_ForEachCut includes the lower materials in both atlas selection paths. EmitUnderDeck draws the lower terrain and joins neighbouring walls to its depth. ObjectDeck gives a building deck priority and otherwise samples VoxelRelief_DeckOffset for actors on multi-level grid cells with an authored lower surface. Camera and player use the same height correction. Upright doors and stair risers still require separate renderer support.
 
 VoxelBuildings_Init and the renderer share VOXEL_MAX_BUILDING_PAGES. The page index covers the v0.6.0 pack independently of VOXEL_BUILDING_CACHE_SLOTS. TakePage checks the padded area against the worker scratch capacity before publication. No additional GPU pages are kept resident.
 

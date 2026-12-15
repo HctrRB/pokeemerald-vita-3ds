@@ -1582,6 +1582,7 @@ static void EmitCliffWalls(VoxelBuilder *b, const VoxelMapInstance *inst, int32_
     if (g == NULL || s == NULL)
         return;
     static const int16_t kLevel[VOXEL_RELIEF_SIDE * VOXEL_RELIEF_SIDE];
+    int16_t under[VOXEL_RELIEF_SIDE * VOXEL_RELIEF_SIDE];
     const int32_t n = VOXEL_RELIEF_SIDE - 1, R = VOXEL_RELIEF_SIDE;
     float f0, g0, f1, g1;      /* the face */
     float o0, p0, o1, p1;      /* the cell's own drawing */
@@ -1614,16 +1615,22 @@ static void EmitCliffWalls(VoxelBuilder *b, const VoxelMapInstance *inst, int32_
             /* beside a bridge's thin deck: the water under it runs up to
              * this cell's side, walled down to the water (seen past the
              * deck's edge, the gap under it showed the void) */
-            static int16_t under[VOXEL_RELIEF_SIDE * VOXEL_RELIEF_SIDE];
+
             float nfoot;
             int32_t ng, nw;
             uint32_t ns = 0;
 
             if (VoxelRelief_Cut(inst, nx, ny, &nfoot, &ng, &nw, &ns) != -1 && (ns & VOXEL_RELIEF_THIN_DECK))
             {
-                for (int32_t i = 0; i < R * R; ++i)
-                    under[i] = (int16_t)lroundf(nfoot * 16.0f);
-                o = under;
+                const int16_t *laid = VoxelRelief_Under(inst, nx, ny, NULL, NULL);
+                if (laid == NULL)
+                {
+                    const int16_t height = (int16_t)lroundf(nfoot * 16.0f);
+                    for (int32_t i = 0; i < R * R; ++i)
+                        under[i] = height;
+                    laid = under;
+                }
+                o = os = laid;
             }
         }
         /* A wall the same all along the edge and more than a level tall
@@ -2007,6 +2014,19 @@ static void EmitTreeStep(VoxelBuilder *b, const VoxelMapInstance *inst, int32_t 
 }
 
 /* One row of the ground pass over [x0,x1), already clipped to the instance. */
+static bool EmitUnderDeck(VoxelBuilder *builder, const VoxelMapInstance *inst, int32_t x, int32_t y)
+{
+    int32_t tile, wall;
+    float u0, v0, u1, v1;
+    const int16_t *grid = VoxelRelief_Under(inst, x, y, &tile, &wall);
+    if (!grid || tile < 0 || !MetatileUV(builder, tile, &u0, &v0, &u1, &v1))
+        return false;
+    EmitRelief(builder, x, y, grid, grid, y, tile, false, 0, NULL);
+    EmitCliffWalls(builder, inst, x, y, grid, grid, wall >= 0 ? wall : (int32_t)VOXEL_RELIEF_NO_FACE,
+                   tile, y, VOXEL_RELIEF_BLOCK_WALLS | 0xFFu, false);
+    return true;
+}
+
 void VoxelMesh_EmitGroundRow(VoxelBuilder *builder, const VoxelMapInstance *inst,
                              int32_t x0, int32_t x1, int32_t y)
 {
@@ -2173,7 +2193,8 @@ void VoxelMesh_EmitGroundRow(VoxelBuilder *builder, const VoxelMapInstance *inst
                     /* (its `wall` was that face, no cliff of its own) */
                     if (sides & VOXEL_RELIEF_GOES_ON_FACE)
                         wall = -1;
-                    if (ground >= 0 && MetatileUV(builder, ground, &u0, &v0, &u1, &v1))
+                    if (!((sides & VOXEL_RELIEF_THIN_DECK) && EmitUnderDeck(builder, inst, x, y))
+                     && ground >= 0 && MetatileUV(builder, ground, &u0, &v0, &u1, &v1))
                         EmitGroundRunOn(builder, inst, x, y, foot, u0, v0, u1, v1);
                     cut = -1;
                 }
@@ -2344,6 +2365,15 @@ void VoxelMesh_EmitGroundRow(VoxelBuilder *builder, const VoxelMapInstance *inst
                                   u0, v0, u1, v1, SHADE_TOP);
                     builder->lift = 0.0f;
                     builder->shift = 0.0f;
+                }
+                if (VoxelRelief_Under(inst, x, y, NULL, NULL))
+                {
+                    float foot;
+                    int32_t tile, wall;
+                    uint32_t flags;
+                    if (VoxelRelief_Cut(inst, x, y, &foot, &tile, &wall, &flags) != -1
+                     && (flags & VOXEL_RELIEF_THIN_DECK))
+                        EmitUnderDeck(builder, inst, x, y);
                 }
                 /* a signpost in the model's cells stands in front of it
                  * (Lavaridge's gym sign on the gym's corner: the model is

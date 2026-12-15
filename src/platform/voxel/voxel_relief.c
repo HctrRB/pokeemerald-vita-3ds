@@ -166,6 +166,11 @@ static const uint8_t *sCutVariants, *sCutCells;
 static uint32_t sCutVariantCount, sCutCellCount;
 static const uint8_t *sEdges;
 static uint32_t sEdgeCount;
+/* Emerald 3DS v0.6.0 UNDR rows may be unaligned in the packed file. */
+#define UNDER_BYTES 58u
+static const uint8_t *sUnder;
+static int16_t *sUnderHeights;
+static uint32_t sUnderCount;
 static const uint8_t *sOpenAir;
 static uint32_t sOpenCount;
 #define EDGE_BYTES 18
@@ -206,6 +211,11 @@ static void FreeReliefLayouts(ReliefLayout *layouts, uint32_t count)
     free(layouts);
 }
 
+static uint32_t UnderKey(const uint8_t *row)
+{
+    return (U16(row) << 16) | ((uint32_t)row[3] << 8) | row[2];
+}
+
 bool VoxelRelief_Init(void)
 {
     FILE *file;
@@ -215,6 +225,9 @@ bool VoxelRelief_Init(void)
     uint16_t *layoutIndex = NULL;
     const uint8_t *cutVariants, *cutCells, *edges = NULL;
     uint32_t layoutCount = 0, indexSize = 0, cutVariantCount, cutCellCount, edgeCount = 0;
+    const uint8_t *under = NULL;
+    int16_t *underHeights = NULL;
+    uint32_t underCount = 0;
     const uint8_t *openAir = NULL;
     uint32_t openCount = 0;
     size_t footer, cutAt, tableEnd, variantsAt, cellsAt, edgesAt;
@@ -265,7 +278,7 @@ bool VoxelRelief_Init(void)
     /* Optional VXL4 tables in generator order. Validate even the extensions
      * that Vita does not draw yet. Never let a table consume the footer. */
     static const char tags[][5] = {"EDGE", "UNDR", "OPEN", "UPRT", "STEP"};
-    static const uint8_t strides[] = {EDGE_BYTES, 58, 2, 4, 6};
+    static const uint8_t strides[] = {EDGE_BYTES, UNDER_BYTES, 2, 4, 6};
     for (unsigned t = 0; t < sizeof(strides) && edgesAt < footer; ++t)
     {
         if (footer - edgesAt < 8)
@@ -282,6 +295,24 @@ bool VoxelRelief_Init(void)
         {
             edgeCount = count;
             edges = blob + edgesAt;
+        }
+        else if (t == 1 && count)
+        {
+            under = blob + edgesAt;
+            underCount = count;
+            underHeights = malloc(count * GRID * sizeof(*underHeights));
+            if (!underHeights)
+                goto fail;
+            for (uint32_t i = 0; i < count; ++i)
+            {
+                const uint8_t *row = under + UNDER_BYTES * i;
+                if (!U16(row) || (i && UnderKey(row - UNDER_BYTES) >= UnderKey(row))
+                 || (U16(row + 4) >= 1024 && U16(row + 4) != UINT16_MAX)
+                 || (U16(row + 6) >= 1024 && U16(row + 6) < VOXEL_RELIEF_NO_FACE))
+                    goto fail;
+                for (uint32_t j = 0; j < GRID; ++j)
+                    underHeights[i * GRID + j] = (int16_t)U16(row + 8 + 2 * j);
+            }
         }
         else if (t == 2) /* OPEN, sorted layout IDs */
         {
@@ -418,6 +449,9 @@ bool VoxelRelief_Init(void)
     sCutCellCount = cutCellCount;
     sEdges = edges;
     sEdgeCount = edgeCount;
+    sUnder = under;
+    sUnderCount = underCount;
+    sUnderHeights = underHeights;
     sOpenAir = openAir;
     sOpenCount = openCount;
     PORT_LOG("[VIDEO] VOXEL relief: %u layouts\n", sLayoutCount);
@@ -427,6 +461,7 @@ fail:
     if (file != NULL)
         fclose(file);
     FreeReliefLayouts(layouts, layoutCount);
+    free(underHeights);
     free(blob);
     PORT_LOG("[ERROR] VOXEL relief: could not install %s\n", VOXEL_RELIEF_PATH);
     return false;
@@ -449,6 +484,10 @@ void VoxelRelief_Shutdown(void)
     sCutVariantCount = sCutCellCount = 0;
     sEdges = NULL;
     sEdgeCount = 0;
+    free(sUnderHeights);
+    sUnderHeights = NULL;
+    sUnder = NULL;
+    sUnderCount = 0;
     sOpenAir = NULL;
     sOpenCount = 0;
 }
@@ -754,6 +793,42 @@ int32_t VoxelRelief_Cut(const VoxelMapInstance *inst, int32_t x, int32_t y, floa
     return (int32_t)U16(c + 4);
 }
 
+static uint32_t UnderLowerBound(uint32_t key)
+{
+    uint32_t lo = 0, hi = sUnderCount;
+    while (lo < hi)
+    {
+        uint32_t mid = (lo + hi) / 2;
+        if (UnderKey(sUnder + mid * UNDER_BYTES) < key)
+            lo = mid + 1;
+        else
+            hi = mid;
+    }
+    return lo;
+}
+
+const int16_t *VoxelRelief_Under(const VoxelMapInstance *inst, int32_t x, int32_t y, int32_t *tile, int32_t *wall)
+{
+    if (!inst || !sUnderCount)
+        return NULL;
+    uint32_t localX = (uint32_t)x - (uint32_t)inst->originX;
+    uint32_t localY = (uint32_t)y - (uint32_t)inst->originY;
+    if (localX > 255 || localY > 255)
+        return NULL;
+    uint32_t key = ((uint32_t)inst->layoutId << 16) | (localY << 8) | localX;
+    uint32_t i = UnderLowerBound(key);
+    if (i == sUnderCount)
+        return NULL;
+    const uint8_t *row = sUnder + i * UNDER_BYTES;
+    if (UnderKey(row) != key)
+        return NULL;
+    if (tile)
+        *tile = U16(row + 4) == UINT16_MAX ? -1 : (int32_t)U16(row + 4);
+    if (wall)
+        *wall = U16(row + 6) == UINT16_MAX ? -1 : (int32_t)U16(row + 6);
+    return sUnderHeights + i * GRID;
+}
+
 void VoxelRelief_ForEachCut(const VoxelMapInstance *inst, VoxelReliefCutVisit visit, void *ctx)
 {
     uint32_t lo = 0, hi = sCutCellCount, first;
@@ -761,6 +836,15 @@ void VoxelRelief_ForEachCut(const VoxelMapInstance *inst, VoxelReliefCutVisit vi
     if (inst == NULL || sCutCells == NULL)
         return;
     first = (uint32_t)inst->layoutId << 16;
+    /* Use the normal material view, priorities and atlas publication path. */
+    for (uint32_t i = UnderLowerBound(first); i < sUnderCount; ++i)
+    {
+        const uint8_t *row = sUnder + i * UNDER_BYTES;
+        if (U16(row) != (uint32_t)inst->layoutId)
+            break;
+        visit(row[2], row[3], U16(row + 4) == UINT16_MAX ? -1 : (int32_t)U16(row + 4),
+              U16(row + 6) >= VOXEL_RELIEF_NO_FACE ? -1 : (int32_t)U16(row + 6), ctx);
+    }
     while (lo < hi)
     {
         uint32_t mid = (lo + hi) / 2;
@@ -1102,6 +1186,40 @@ float VoxelRelief_CellShift(const VoxelMapInstance *inst, int32_t x, int32_t y)
 }
 
 static float Sample(const int16_t *g, float worldX, float worldZ);
+
+/* Emerald 3DS UnderDeck, using only the pinned world view. Elevation 15
+ * permits both levels. The nearest path matching the actor disambiguates it. */
+float VoxelRelief_DeckOffset(const VoxelMapInstance *inst, float x, float z, uint32_t elevation)
+{
+    static const int8_t step[4][2] = {{0,-1}, {0,1}, {-1,0}, {1,0}};
+    int32_t cx = FloorI(x), cy = FloorI(z), best = 13;
+    if (!inst || !sUnderCount || VoxelWorld_GetElevation(cx, cy) != 15)
+        return 0.0f;
+    const int16_t *grid = VoxelRelief_Under(inst, cx, cy, NULL, NULL);
+    if (!grid)
+        return 0.0f;
+    float deck = VoxelRelief_CellLift(inst, cx, cy);
+    bool below = false;
+    for (unsigned d = 0; d < 4; ++d)
+        for (int32_t k = 1; k < best; ++k)
+        {
+            int32_t nx = cx + step[d][0] * k, ny = cy + step[d][1] * k;
+            const VoxelMapInstance *at = VoxelWorld_GetInstanceAt(nx, ny);
+            if (!at)
+                break;
+            uint32_t level = VoxelWorld_GetElevation(nx, ny);
+            if (level == 15)
+                continue;
+            if (level == elevation)
+            {
+                best = k;
+                below = VoxelRelief_Base(at) + VoxelRelief_CellLift(at, nx, ny)
+                      < VoxelRelief_Base(inst) + deck - 0.5f;
+            }
+            break;
+        }
+    return below ? Sample(grid, x, z) - deck : 0.0f;
+}
 
 float VoxelRelief_LiftAt(float worldX, float worldZ)
 {

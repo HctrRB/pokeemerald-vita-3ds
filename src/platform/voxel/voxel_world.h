@@ -112,6 +112,7 @@ bool VoxelWorld_GetInstanceOffset(int32_t mapGroup, int32_t mapNum, int32_t *out
 
 int32_t VoxelWorld_GetMetatileId(int32_t worldX, int32_t worldY);
 /* The cell's collision bits (0: walkable). */
+uint32_t VoxelWorld_GetElevation(int32_t worldX, int32_t worldY);
 uint32_t VoxelWorld_GetCollision(int32_t worldX, int32_t worldY);
 uint32_t VoxelWorld_GetMetatileBehavior(int32_t worldX, int32_t worldY);
 bool VoxelWorld_IsTallGrassCell(int32_t worldX, int32_t worldY);

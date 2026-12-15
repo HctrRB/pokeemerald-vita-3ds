@@ -35,6 +35,8 @@
 bool VoxelRelief_Init(void);
 void VoxelRelief_Shutdown(void);
 bool VoxelRelief_OpenAir(uint32_t layoutId);
+const int16_t *VoxelRelief_Under(const VoxelMapInstance *inst, int32_t x, int32_t y, int32_t *tile, int32_t *wall);
+float VoxelRelief_DeckOffset(const VoxelMapInstance *inst, float x, float z, uint32_t elevation);
 
 /* The level a map's ground stands at in the world, tiles (0 for a map the
  * file does not name), and its lift over that where it was placed. */
