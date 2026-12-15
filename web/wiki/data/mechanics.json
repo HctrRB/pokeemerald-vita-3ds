@@ -128,6 +128,17 @@
         "en": "Eligible visible wild Pokémon can notice you within range, hop with an alert sound, and pursue you across matching terrain.",
         "es": "Los Pokémon salvajes visibles elegibles pueden detectarte, dar un salto con sonido de aviso y perseguirte por su terreno."
       },
+      "capture": {
+        "base": "06-world-route102-wilds",
+        "alt": {
+          "en": "Visible wild Pokémon in tall grass on Route 102",
+          "es": "Pokémon salvajes visibles en la hierba alta de la Ruta 102"
+        },
+        "caption": {
+          "en": "Visible overworld wild encounters on Route 102.",
+          "es": "Pokémon salvajes visibles en la Ruta 102."
+        }
+      },
       "rules": {
         "en": [
           "OFF disables pursuit. SOME marks roughly one-third of spawns (personality % 3 == 0). ALL lets every eligible visible wild pursue.",
@@ -162,6 +173,17 @@
       "summary": {
         "en": "Access Pokémon Storage directly from the START field hub outside restricted challenge areas.",
         "es": "Accede a las cajas del PC directamente desde el menú START fuera de zonas restringidas."
+      },
+      "capture": {
+        "base": "08-ui-hub-rustboro",
+        "alt": {
+          "en": "Touch START field hub menu in Rustboro City",
+          "es": "Menú táctil START de campo en Ciudad Férrica"
+        },
+        "caption": {
+          "en": "The field START Hub shows the Remote PC action when Options > World > Remote PC is ON.",
+          "es": "El menú START de campo muestra el acceso de PC Remoto al activarlo en Opciones > Mundo."
+        }
       },
       "rules": {
         "en": [
@@ -228,6 +250,17 @@
       "summary": {
         "en": "Inspect wild tables by area, method, phase, and rod—or toggle Uncaught Only to spotlight missing National Dex entries.",
         "es": "Consulta las tablas salvajes por zona, método, fase horaria y caña, o filtra solo las especies aún no capturadas."
+      },
+      "capture": {
+        "base": "11-ui-pokedex",
+        "alt": {
+          "en": "Native Pokédex screen in the GBA touch theme",
+          "es": "Pantalla nativa de Pokédex con el tema táctil GBA"
+        },
+        "caption": {
+          "en": "National Pokédex completion flags drive the Uncaught Only PokéNav encounter filter.",
+          "es": "Los registros de la Pokédex Nacional alimentan el filtro Solo sin capturar del PokéNav."
+        }
       },
       "rules": {
         "en": [

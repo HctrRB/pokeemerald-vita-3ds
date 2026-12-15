@@ -16,8 +16,8 @@ const ENABLED_SECTIONS = Object.freeze({
   mechanics: true,
   dex: true,
   hoenn: true,
-  guides: false,
-  changes: false
+  guides: true,
+  changes: true
 });
 
 // Tiny label lookup so event/mechanic views link to #/dex/:id without eager pokedex.json fetch.
@@ -44,6 +44,8 @@ const STRINGS = Object.freeze({
     nav_mechanics: "Mechanics",
     nav_dex: "Pokédex",
     nav_hoenn: "Hoenn",
+    nav_guides: "Install",
+    nav_changes: "Changes",
     nav_builder: "Web Builder",
     nav_github: "GitHub",
     nav_notice: "NOTICE.md",
@@ -243,6 +245,28 @@ const STRINGS = Object.freeze({
     evo_level_ninjask: "Level {param}",
     evo_level_shedinja: "Level {param} with an empty party slot and a Poké Ball in the Bag",
     evo_beauty: "Level up with Beauty ≥ {param}",
+    home_guides_title: "Installation, Saves & Troubleshooting",
+    home_guides_desc: "Clean ROM requirements (BPEE/BPES/BPEF/BPEI + PT-BR), VitaShell & libshacccg setup, ux0:data/POKEVITA/ backups, and Vita controls.",
+    home_guides_cta: "Read install & troubleshooting →",
+    home_changes_title: "v0.7 Release Notes & Credits",
+    home_changes_desc: "What shipped in Emerald Vita v0.7, known hardware caveats, and Emerald 3DS (CC BY-NC-SA 4.0) attributions.",
+    home_changes_cta: "View v0.7 changes & credits →",
+    guides_title: "Installation, Saves & Troubleshooting",
+    guides_lead: "Verified setup steps for Web VPK Builder, source compilation, PS Vita installation, ux0:data/POKEVITA/ save backups, and controls.",
+    guides_release_cta: "GitHub v0.7 Release Notes",
+    guides_rom_code: "Code",
+    guides_rom_lang: "Region / Language",
+    guides_rom_sha1: "Expected SHA-1",
+    guides_col_button: "PS Vita Button",
+    guides_col_action: "Action",
+    changes_title: "Emerald Vita v0.7 Changes & Credits",
+    changes_lead: "Summary of v0.7 additions against game build 073b46a3 and site commit 31650eaa, hardware caveats, and upstream attributions.",
+    changes_highlights_title: "What changed in v0.7",
+    changes_caveats_title: "Known caveats & hardware status",
+    changes_credits_title: "Credits & Licenses",
+    changes_col_contributor: "Author / Upstream",
+    changes_col_scope: "Contribution",
+    changes_col_license: "License",
     footer_legal: "Pokémon and Pokémon Emerald are trademarks and © of Nintendo, Creatures Inc., and GAME FREAK inc. Unofficial non-commercial fan port; no ROMs, extracted game graphics, audio, or VPKs are hosted here. Multiplatform/Vita layer licensed under MIT; code derived from Emerald 3DS licensed under CC BY-NC-SA 4.0."
   },
   es: {
@@ -254,6 +278,8 @@ const STRINGS = Object.freeze({
     nav_mechanics: "Mecánicas",
     nav_dex: "Pokédex",
     nav_hoenn: "Hoenn",
+    nav_guides: "Instalación",
+    nav_changes: "Cambios",
     nav_builder: "Generador Web",
     nav_github: "GitHub",
     nav_notice: "NOTICE.md",
@@ -453,6 +479,28 @@ const STRINGS = Object.freeze({
     evo_level_ninjask: "Nivel {param}",
     evo_level_shedinja: "Nivel {param} con un hueco libre en el equipo y una Poké Ball en la mochila",
     evo_beauty: "Subir nivel con Belleza ≥ {param}",
+    home_guides_title: "Instalación, Partidas y Problemas",
+    home_guides_desc: "Requisitos de ROM limpia (BPEE/BPES/BPEF/BPEI + PT-BR), VitaShell y libshacccg, copias de ux0:data/POKEVITA/ y controles.",
+    home_guides_cta: "Ver guía de instalación y ayuda →",
+    home_changes_title: "Notas de la v0.7 y Créditos",
+    home_changes_desc: "Novedades de Esmeralda Vita v0.7, avisos de estado en consola real y atribuciones de Emerald 3DS (CC BY-NC-SA 4.0).",
+    home_changes_cta: "Ver cambios de la v0.7 y créditos →",
+    guides_title: "Instalación, Partidas y Problemas",
+    guides_lead: "Pasos verificados para el Generador Web de VPK, compilación local, instalación en PS Vita, respaldo de ux0:data/POKEVITA/ y controles.",
+    guides_release_cta: "Notas de lanzamiento v0.7 en GitHub",
+    guides_rom_code: "Código",
+    guides_rom_lang: "Región / Idioma",
+    guides_rom_sha1: "SHA-1 esperado",
+    guides_col_button: "Botón de PS Vita",
+    guides_col_action: "Acción",
+    changes_title: "Novedades de Esmeralda Vita v0.7 y Créditos",
+    changes_lead: "Resumen de cambios de la versión v0.7 (compilación 073b46a3 · sitio 31650eaa), limitaciones conocidas y créditos.",
+    changes_highlights_title: "Qué cambió en la v0.7",
+    changes_caveats_title: "Avisos importantes y estado en consola",
+    changes_credits_title: "Créditos y licencias",
+    changes_col_contributor: "Autor / Proyecto base",
+    changes_col_scope: "Aportación",
+    changes_col_license: "Licencia",
     footer_legal: "Pokémon y Pokémon Edición Esmeralda son marcas registradas y © de Nintendo, Creatures Inc. y GAME FREAK inc. Proyecto fan no comercial; aquí no se alojan ROMs, gráficos extraídos, audio ni VPKs. Capa multiplataforma/Vita bajo licencia MIT; código derivado de Emerald 3DS bajo licencia CC BY-NC-SA 4.0."
   }
 });
@@ -682,6 +730,12 @@ function parseRoute() {
   if (parts[0] === "hoenn" && parts.length === 2) {
     return { page: "hoenn-detail", slug: decodeURIComponent(parts[1]), raw };
   }
+  if (parts[0] === "guides" && parts.length === 1) {
+    return { page: "guides", raw };
+  }
+  if (parts[0] === "changes" && parts.length === 1) {
+    return { page: "changes", raw };
+  }
   return { page: "not-found", raw };
 }
 
@@ -691,7 +745,9 @@ function getNavItems() {
     { id: "events", href: "#/events", labelKey: "nav_events" },
     { id: "mechanics", href: "#/mechanics", labelKey: "nav_mechanics" },
     { id: "dex", href: "#/dex", labelKey: "nav_dex" },
-    { id: "hoenn", href: "#/hoenn", labelKey: "nav_hoenn" }
+    { id: "hoenn", href: "#/hoenn", labelKey: "nav_hoenn" },
+    { id: "guides", href: "#/guides", labelKey: "nav_guides" },
+    { id: "changes", href: "#/changes", labelKey: "nav_changes" }
   ];
   return items.filter((item) => ENABLED_SECTIONS[item.id]);
 }
@@ -884,7 +940,34 @@ function getSpecialTagForWild(special) {
   return null;
 }
 
-function buildSearchCorpus(eventsData, mechanicsData, pokedexData = null, hoennData = null) {
+function makeCaptureFigure(capture) {
+  if (!capture || !capture.base) {
+    return null;
+  }
+  return el("figure", { class: "wiki-capture-figure" }, [
+    el("picture", null, [
+      el("source", { srcset: `../assets/web/captures/${capture.base}.webp`, type: "image/webp" }),
+      el("img", {
+        src: `../assets/web/captures/${capture.base}.jpg`,
+        alt: loc(capture.alt),
+        width: "960",
+        height: "544",
+        loading: "lazy",
+        decoding: "async"
+      })
+    ]),
+    capture.caption ? el("figcaption", null, loc(capture.caption)) : null
+  ]);
+}
+
+function buildSearchCorpus(
+  eventsData,
+  mechanicsData,
+  pokedexData = null,
+  hoennData = null,
+  guidesData = null,
+  changesData = null
+) {
   const entries = [];
   for (const ev of eventsData.events) {
     const haystack = [
@@ -955,6 +1038,62 @@ function buildSearchCorpus(eventsData, mechanicsData, pokedexData = null, hoennD
       });
     }
   }
+  if (guidesData) {
+    for (const sec of guidesData.sections) {
+      const faqText = (sec.faq || []).map((f) => `${loc(f.q)} ${loc(f.a)}`).join(" ");
+      const romText = (sec.roms || []).map((r) => `${r.code} ${loc(r.lang)}`).join(" ");
+      const ctrlText = (sec.controls || []).map((c) => `${loc(c.btn)} ${loc(c.act)}`).join(" ");
+      const haystack = [
+        sec.id,
+        loc(sec.title),
+        loc(sec.summary),
+        ...(sec.steps ? loc(sec.steps) : []),
+        ...(sec.items ? loc(sec.items) : []),
+        faqText,
+        romText,
+        ctrlText
+      ].join(" ");
+      entries.push({
+        href: "#/guides",
+        scrollId: `sec-guide-${sec.id}`,
+        meta: `${t("nav_guides")} · ${loc(sec.kicker)}`,
+        title: loc(sec.title),
+        desc: loc(sec.summary),
+        norm: normalizeText(haystack)
+      });
+    }
+  }
+  if (changesData) {
+    for (const hl of changesData.highlights) {
+      const haystack = `${changesData.baseline.version} ${hl.id} ${hl.tag} ${loc(hl.title)} ${loc(hl.bullets).join(" ")}`;
+      entries.push({
+        href: "#/changes",
+        scrollId: `sec-${hl.id}`,
+        meta: `${t("nav_changes")} · ${hl.tag}`,
+        title: loc(hl.title),
+        desc: loc(hl.bullets)[0],
+        norm: normalizeText(haystack)
+      });
+    }
+    const creditsText = changesData.credits.map((c) => `${c.name} ${loc(c.role)} ${c.license}`).join(" ");
+    entries.push({
+      href: "#/changes",
+      scrollId: "sec-credits",
+      meta: `${t("nav_changes")} · ${changesData.baseline.version}`,
+      title: t("changes_credits_title"),
+      desc: `${changesData.credits.map((c) => c.name).slice(0, 3).join(", ")}…`,
+      norm: normalizeText(`${changesData.baseline.version} ${t("changes_credits_title")} ${creditsText}`)
+    });
+    const caveatsText = loc(changesData.caveats).join(" ");
+    entries.push({
+      href: "#/changes",
+      scrollId: "sec-caveats",
+      meta: `${t("nav_changes")} · ${changesData.baseline.version}`,
+      title: t("changes_caveats_title"),
+      desc: loc(changesData.caveats)[0],
+      norm: normalizeText(`${changesData.baseline.version} ${t("changes_caveats_title")} ${caveatsText}`)
+    });
+  }
   return entries;
 }
 
@@ -995,12 +1134,31 @@ async function renderHome() {
   let fullCorpusPromise = null;
 
   const ensureFullCorpus = () => {
-    if (dataCache.has("pokedex") && dataCache.has("hoenn")) {
-      return Promise.resolve(buildSearchCorpus(eventsData, mechanicsData, dataCache.get("pokedex"), dataCache.get("hoenn")));
+    if (
+      dataCache.has("pokedex") &&
+      dataCache.has("hoenn") &&
+      dataCache.has("guides") &&
+      dataCache.has("changes")
+    ) {
+      return Promise.resolve(
+        buildSearchCorpus(
+          eventsData,
+          mechanicsData,
+          dataCache.get("pokedex"),
+          dataCache.get("hoenn"),
+          dataCache.get("guides"),
+          dataCache.get("changes")
+        )
+      );
     }
     if (!fullCorpusPromise) {
-      fullCorpusPromise = Promise.all([fetchData("pokedex"), fetchData("hoenn")]).then(([pokedexData, hoennData]) =>
-        buildSearchCorpus(eventsData, mechanicsData, pokedexData, hoennData)
+      fullCorpusPromise = Promise.all([
+        fetchData("pokedex"),
+        fetchData("hoenn"),
+        fetchData("guides"),
+        fetchData("changes")
+      ]).then(([pokedexData, hoennData, guidesData, changesData]) =>
+        buildSearchCorpus(eventsData, mechanicsData, pokedexData, hoennData, guidesData, changesData)
       );
     }
     return fullCorpusPromise;
@@ -1011,7 +1169,9 @@ async function renderHome() {
       eventsData,
       mechanicsData,
       dataCache.get("pokedex") || null,
-      dataCache.get("hoenn") || null
+      dataCache.get("hoenn") || null,
+      dataCache.get("guides") || null,
+      dataCache.get("changes") || null
     );
 
   const searchResults = el("div", { class: "wiki-search-results", "aria-live": "polite" });
@@ -1070,6 +1230,7 @@ async function renderHome() {
     { id: "sec-home-dex", label: t("home_dex_title") },
     { id: "sec-home-hoenn", label: t("home_hoenn_title") },
     { id: "sec-home-mechanics", label: t("home_mechanics_title") },
+    { id: "sec-home-guides", label: t("home_guides_title") },
     { id: "sec-home-builder", label: t("home_builder_title") }
   ];
 
@@ -1132,6 +1293,23 @@ async function renderHome() {
       el("p", { class: "wiki-p" }, t("home_mechanics_desc")),
       el("p", { class: "wiki-p", style: "margin-top: 10px;" }, [
         el("a", { href: "#/mechanics", class: "wiki-link-inline" }, t("home_mechanics_cta"))
+      ])
+    ])
+  );
+
+  els.article.appendChild(
+    el("section", { class: "wiki-section", id: "sec-home-guides" }, [
+      el("div", { class: "wiki-card-grid" }, [
+        el("article", { class: "wiki-card" }, [
+          el("h2", { class: "wiki-card-title" }, t("home_guides_title")),
+          el("p", { class: "wiki-p" }, t("home_guides_desc")),
+          el("a", { href: "#/guides", class: "wiki-link-inline" }, t("home_guides_cta"))
+        ]),
+        el("article", { class: "wiki-card" }, [
+          el("h2", { class: "wiki-card-title" }, t("home_changes_title")),
+          el("p", { class: "wiki-p" }, t("home_changes_desc")),
+          el("a", { href: "#/changes", class: "wiki-link-inline" }, t("home_changes_cta"))
+        ])
       ])
     ])
   );
@@ -1470,6 +1648,10 @@ async function renderMechanics() {
       el("h2", { class: "wiki-h2" }, loc(sec.title)),
       el("p", { class: "wiki-p" }, loc(sec.summary))
     ]);
+
+    if (sec.capture) {
+      sectionEl.appendChild(makeCaptureFigure(sec.capture));
+    }
 
     if (sec.phases) {
       const phaseRow = el("div", { class: "wiki-chip-row", style: "margin-bottom: 14px;" });
@@ -2526,6 +2708,206 @@ async function renderHoennDetail(rawSlug) {
   els.article.appendChild(encSection);
 }
 
+async function renderGuides() {
+  const data = await fetchData("guides");
+  const toc = data.sections.map((sec) => ({ id: `sec-guide-${sec.id}`, label: loc(sec.title) }));
+
+  setContents(toc, [
+    el("a", { href: "../#builder", class: "wiki-link-inline" }, `${t("nav_builder")} →`),
+    el("a", { href: data.releaseUrl, target: "_blank", rel: "noopener noreferrer", class: "wiki-link-inline" }, `${t("guides_release_cta")} ↗`)
+  ]);
+  clearNode(els.article);
+
+  els.article.appendChild(
+    el("nav", { class: "wiki-breadcrumbs", "aria-label": "Breadcrumb" }, [
+      el("a", { href: "#/" }, t("nav_home")),
+      el("span", { "aria-hidden": "true" }, "/"),
+      el("span", null, t("nav_guides"))
+    ])
+  );
+  els.article.appendChild(
+    el("section", { class: "wiki-hero-block" }, [
+      el("h1", { class: "wiki-h1" }, t("guides_title")),
+      el("p", { class: "wiki-lead" }, t("guides_lead"))
+    ])
+  );
+
+  for (const sec of data.sections) {
+    const sectionEl = el("section", { class: "wiki-section", id: `sec-guide-${sec.id}` }, [
+      el("div", { class: "wiki-kicker-row" }, el("span", { class: "wiki-tag wiki-tag-vita" }, loc(sec.kicker))),
+      el("h2", { class: "wiki-h2" }, loc(sec.title)),
+      el("p", { class: "wiki-p" }, loc(sec.summary))
+    ]);
+
+    if (sec.capture) {
+      sectionEl.appendChild(makeCaptureFigure(sec.capture));
+    }
+    if (sec.steps) {
+      const ol = el("ol", { class: "wiki-list" });
+      for (const s of loc(sec.steps)) {
+        ol.appendChild(el("li", null, s));
+      }
+      sectionEl.appendChild(ol);
+    }
+    if (sec.items) {
+      const ul = el("ul", { class: "wiki-list" });
+      for (const item of loc(sec.items)) {
+        ul.appendChild(el("li", null, item));
+      }
+      sectionEl.appendChild(ul);
+    }
+    if (sec.roms) {
+      const tbody = el("tbody");
+      for (const r of sec.roms) {
+        tbody.appendChild(
+          el("tr", null, [
+            el("td", null, el("code", null, r.code)),
+            el("td", null, loc(r.lang)),
+            el("td", null, el("code", null, r.sha1))
+          ])
+        );
+      }
+      sectionEl.appendChild(el("h3", { class: "wiki-h3", style: "margin-top: 14px;" }, loc(sec.romTableTitle)));
+      sectionEl.appendChild(
+        el("div", { class: "wiki-table-wrap" }, [
+          el("table", { class: "wiki-table" }, [
+            el("thead", null, el("tr", null, [
+              el("th", null, t("guides_rom_code")),
+              el("th", null, t("guides_rom_lang")),
+              el("th", null, t("guides_rom_sha1"))
+            ])),
+            tbody
+          ])
+        ])
+      );
+    }
+    if (sec.controls) {
+      const tbody = el("tbody");
+      for (const row of sec.controls) {
+        tbody.appendChild(
+          el("tr", null, [
+            el("td", null, el("strong", null, loc(row.btn))),
+            el("td", null, loc(row.act))
+          ])
+        );
+      }
+      sectionEl.appendChild(
+        el("div", { class: "wiki-table-wrap" }, [
+          el("table", { class: "wiki-table" }, [
+            el("thead", null, el("tr", null, [
+              el("th", null, t("guides_col_button")),
+              el("th", null, t("guides_col_action"))
+            ])),
+            tbody
+          ])
+        ])
+      );
+    }
+    if (sec.faq) {
+      for (const item of sec.faq) {
+        sectionEl.appendChild(
+          el("div", { class: "wiki-callout" }, [
+            el("h3", { class: "wiki-h3" }, loc(item.q)),
+            el("p", { class: "wiki-p" }, loc(item.a))
+          ])
+        );
+      }
+    }
+    if (sec.cta) {
+      sectionEl.appendChild(
+        el("p", { class: "wiki-p", style: "margin-top: 14px;" }, [
+          el("a", { href: sec.cta.href, class: "wiki-link-inline" }, loc(sec.cta.label))
+        ])
+      );
+    }
+    els.article.appendChild(sectionEl);
+  }
+}
+
+async function renderChanges() {
+  const data = await fetchData("changes");
+  const toc = [
+    ...data.highlights.map((h) => ({ id: `sec-${h.id}`, label: loc(h.title) })),
+    { id: "sec-caveats", label: t("changes_caveats_title") },
+    { id: "sec-credits", label: t("changes_credits_title") }
+  ];
+
+  setContents(toc, [
+    el("a", { href: data.releaseUrl, target: "_blank", rel: "noopener noreferrer", class: "wiki-link-inline" }, `${t("guides_release_cta")} ↗`),
+    el("a", { href: "../#builder", class: "wiki-link-inline" }, `${t("nav_builder")} →`)
+  ]);
+  clearNode(els.article);
+
+  els.article.appendChild(
+    el("nav", { class: "wiki-breadcrumbs", "aria-label": "Breadcrumb" }, [
+      el("a", { href: "#/" }, t("nav_home")),
+      el("span", { "aria-hidden": "true" }, "/"),
+      el("span", null, t("nav_changes"))
+    ])
+  );
+  els.article.appendChild(
+    el("section", { class: "wiki-hero-block" }, [
+      el("div", { class: "wiki-kicker-row" }, [
+        el("span", { class: "wiki-tag wiki-tag-vita" }, `${data.baseline.version} · GAME ${data.baseline.gameCommit} · SITE ${data.baseline.commit}`)
+      ]),
+      el("h1", { class: "wiki-h1" }, t("changes_title")),
+      el("p", { class: "wiki-lead" }, t("changes_lead"))
+    ])
+  );
+
+  for (const hl of data.highlights) {
+    const ul = el("ul", { class: "wiki-list" });
+    for (const line of loc(hl.bullets)) {
+      ul.appendChild(el("li", null, line));
+    }
+    els.article.appendChild(
+      el("section", { class: "wiki-section", id: `sec-${hl.id}` }, [
+        el("div", { class: "wiki-kicker-row" }, el("span", { class: "wiki-tag wiki-tag-vita" }, hl.tag)),
+        el("h2", { class: "wiki-h2" }, loc(hl.title)),
+        hl.capture ? makeCaptureFigure(hl.capture) : null,
+        ul
+      ])
+    );
+  }
+
+  const cavList = el("ul", { class: "wiki-list" });
+  for (const line of loc(data.caveats)) {
+    cavList.appendChild(el("li", null, line));
+  }
+  els.article.appendChild(
+    el("section", { class: "wiki-section", id: "sec-caveats" }, [
+      el("h2", { class: "wiki-h2" }, t("changes_caveats_title")),
+      el("div", { class: "wiki-callout wiki-callout-info" }, cavList)
+    ])
+  );
+
+  const tbody = el("tbody");
+  for (const cr of data.credits) {
+    tbody.appendChild(
+      el("tr", null, [
+        el("td", null, el("a", { href: cr.url, target: "_blank", rel: "noopener noreferrer", class: "wiki-link-inline" }, cr.name)),
+        el("td", null, loc(cr.role)),
+        el("td", null, el("code", null, cr.license))
+      ])
+    );
+  }
+  els.article.appendChild(
+    el("section", { class: "wiki-section", id: "sec-credits" }, [
+      el("h2", { class: "wiki-h2" }, t("changes_credits_title")),
+      el("div", { class: "wiki-table-wrap" }, [
+        el("table", { class: "wiki-table" }, [
+          el("thead", null, el("tr", null, [
+            el("th", null, t("changes_col_contributor")),
+            el("th", null, t("changes_col_scope")),
+            el("th", null, t("changes_col_license"))
+          ])),
+          tbody
+        ])
+      ])
+    ])
+  );
+}
+
 function renderNotFound(rawHash) {
   setContents([]);
   clearNode(els.article);
@@ -2583,6 +2965,10 @@ async function renderRoute() {
       await renderHoennIndex();
     } else if (route.page === "hoenn-detail") {
       await renderHoennDetail(route.slug);
+    } else if (route.page === "guides") {
+      await renderGuides();
+    } else if (route.page === "changes") {
+      await renderChanges();
     } else {
       renderNotFound(route.raw);
     }

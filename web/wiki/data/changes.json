@@ -1,0 +1,160 @@
+{
+  "schemaVersion": 1,
+  "baseline": {
+    "version": "v0.7",
+    "commit": "31650eaa",
+    "gameCommit": "073b46a3"
+  },
+  "releaseUrl": "https://github.com/HctrRB/pokeemerald-vita-3ds/releases/tag/v0.7",
+  "highlights": [
+    {
+      "id": "rel-events",
+      "tag": "F6-EVENT · F7-LOCALE",
+      "title": {
+        "en": "Six Postgame Legendary & Mythical Quests",
+        "es": "Seis misiones legendarias y singulares postliga"
+      },
+      "capture": {
+        "base": "04-world-town-water",
+        "alt": {
+          "en": "Hoenn town waterfront with animated water reflections and 25° camera",
+          "es": "Zona costera de Hoenn con reflejos animados en el agua y cámara de 25°"
+        },
+        "caption": {
+          "en": "v0.7 world water highlights & reflections across Hoenn shores.",
+          "es": "Reflejos y brillos del agua en v0.7 a lo largo de las costas de Hoenn."
+        }
+      },
+      "bullets": {
+        "en": [
+          "Added the Meteor Falls geological signal quest for Jirachi (Lv. 40, Meteor Falls hidden chamber with Solrock & Lunatone alignment) unlocking the Space Center Aurora Ticket.",
+          "Added the postgame Victory Road Hidden Passage & Ever Grande Floral Shrine quest for Celebi (Sweet Scent with Jirachi in party).",
+          "Enabled Lilycove Harbor ferry trips to Birth Island (Deoxys) and Navel Rock (Lugia & Ho-Oh via Weather Institute Mystic Ticket after resolving Kyogre, Groudon, and Rayquaza), plus the Abandoned Ship Flooded Hold Old Sea Map quest for Mew on Faraway Island and Mom's Eon Ticket letter for Southern Island.",
+          "All new event scripts and chamber dialogue are localized for English, Spanish, French, Italian, and Brazilian Portuguese."
+        ],
+        "es": [
+          "Añadida la misión de señal geológica en Cascada Meteoro para Jirachi (Nv. 40, cámara oculta alineando a Solrock y Lunatone), que además desbloquea el Ori-Ticket en Algaria.",
+          "Añadido el pasadizo oculto postliga en Calle Victoria y el santuario floral de Ciudad Colosalia para Celebi (Dulce Aroma con Jirachi en el equipo).",
+          "Habilitados los viajes del ferry de Calagua a Isla Origen (Deoxys) y Roca Ombligo (Lugia y Ho-Oh con el Misti-Ticket del Instituto Meteorológico tras resolver Kyogre, Groudon y Rayquaza), además del Mapa Viejo en la Nao Abandonada para Mew en Isla Suprema y el Ticket Eón de Mamá para Isla del Sur.",
+          "Todos los nuevos diálogos y guiones de evento están localizados en inglés, español, francés, italiano y portugués de Brasil."
+        ]
+      }
+    },
+    {
+      "id": "rel-world-encounters",
+      "tag": "F5-TIME · F5-CHASE · F5-O-EXP",
+      "title": {
+        "en": "Timed Encounters, Wild Chase, Balanced EXP & PokéNav Filter",
+        "es": "Encuentros por hora, Persecución, EXP Equilibrada y filtro PokéNav"
+      },
+      "capture": {
+        "base": "06-world-route102-wilds",
+        "alt": {
+          "en": "Visible wild Pokémon roaming tall grass on Route 102",
+          "es": "Pokémon salvajes visibles moviéndose por la hierba alta de la Ruta 102"
+        },
+        "caption": {
+          "en": "Visible overworld wild encounters with time-of-day species slots and Chase rules.",
+          "es": "Pokémon salvajes visibles en el mapa con franjas horarias y Persecución activa."
+        }
+      },
+      "bullets": {
+        "en": [
+          "Timed Encounters swap designated grass & cave slots between Morning (07:00–11:59), Day (12:00–20:59), and Night (21:00–06:59) — including classic Ruby & Sapphire exclusives like Solrock/Lunatone, Zangoose/Seviper, Seedot, Mawile/Sableye, and Meditite.",
+          "Opt-in Wild Chase lets visible overworld Pokémon notice and pursue nearby trainers (8-tile leash, max 600 frames) with refined respawn placement and preserved PID/IVs.",
+          "Added Balanced EXP Share scaling alongside OFF and legacy ON, uncaught PokéNav encounter filtering before the area cap, Remote PC box/PC item management from the START Touch Hub, and Fixed RNG Seed options."
+        ],
+        "es": [
+          "Encuentros por hora sustituye ranuras concretas de hierba y cuevas entre Mañana (07:00–11:59), Día (12:00–20:59) y Noche (21:00–06:59), incluyendo exclusivos de Rubí/Zafiro como Solrock/Lunatone, Zangoose/Seviper, Seedot, Mawile/Sableye y Meditite.",
+          "Persecución opcional hace que los Pokémon visibles en el mapa te detecten y sigan brevemente (radio de 8 casillas, máx. 600 fotogramas) conservando su PID e IVs reales.",
+          "Añadido Repartir EXP Equilibrado junto a los modos clásico y desactivado, filtro de no capturados en el PokéNav, PC Remoto directo desde el menú START y opción de Semilla Fija."
+        ]
+      }
+    },
+    {
+      "id": "rel-engine-hd2d",
+      "tag": "F2-FLY · F3-FORMAT · F4-EFFECT · F1-S-SAVE",
+      "title": {
+        "en": "3D World, Fly Transition, Precipitation & Save Safety",
+        "es": "Mundo 3D, transición de Vuelo, lluvia HD-2D y fiabilidad de guardado"
+      },
+      "capture": {
+        "base": "05-world-route119-rain",
+        "alt": {
+          "en": "Rain and waterfalls in Route 119 3D HD-2D mode",
+          "es": "Lluvia y cascadas en Ruta 119 en modo 3D HD-2D"
+        },
+        "caption": {
+          "en": "Precipitation visibility, cave mist, stair depth, and extended VXB9/VXL4 relief tables in v0.7.",
+          "es": "Lluvia 3D, niebla en cuevas, profundidad en escaleras y tablas ampliadas VXB9/VXL4 en v0.7."
+        }
+      },
+      "bullets": {
+        "en": [
+          "Expanded Fly sky transition to cover the full 16:9 viewport with moving foreground clouds and airborne sky encounters.",
+          "Extended relief/building data validation (293 building pages, VXB9 switches, VXL4 bounds) without inflating the resident GPU cache.",
+          "Improved rain visibility across camera angles, enclosed cave cool fog/dust, vertical stair tread depth, actor shadow casting, and animated battle idles.",
+          "Hardened flash save writes (atomic single-flush rotation with checksummed primary/backup recovery) and separated authored event maps cleanly in web payload packaging."
+        ],
+        "es": [
+          "Ampliada la escena aérea de Vuelo a todo el visor 16:9 con nubes móviles y encuentros aéreos.",
+          "Ampliadas las tablas de edificios y relieve (293 páginas de edificios, VXB9 y límites VXL4) sin aumentar la caché residente en GPU.",
+          "Mejorada la visibilidad de la lluvia según el ángulo de cámara, niebla fría/polvo en cuevas cerradas, peldaños verticales en escaleras, sombras y animaciones en combate.",
+          "Endurecida la escritura de partida en memoria flash (escritura única con rotación de copia respaldada por checksum) y separación limpia de salas nuevas en el paquete web."
+        ]
+      }
+    }
+  ],
+  "caveats": {
+    "en": [
+      "Work in progress under active hardware testing — save regularly and keep backups of ux0:data/POKEVITA/saves/.",
+      "Vita3K currently displays a black screen; play and verify on a real PlayStation Vita.",
+      "Several full-screen GBA mini-scenes (slots, roulette, contests, Hall of Fame, Battle Dome/Factory, etc.) and secondary lists remain pending hardware check.",
+      "Link battles, recorded battles, Wally's catching tutorial, and Battle Arena judgment retain the GBA battle HUD; Battle Frontier and 16:9 margins continue to be refined across releases."
+    ],
+    "es": [
+      "Proyecto en pruebas activas en consola real: guarda a menudo y haz copias periódicas de ux0:data/POKEVITA/saves/.",
+      "Vita3K muestra actualmente pantalla negra; juega y comprueba siempre en una PS Vita física.",
+      "Varias escenas GBA a pantalla completa (tragaperras, ruleta, concursos, Hall de la Fama, Frente Batalla, etc.) y listas secundarias están pendientes de validación en consola.",
+      "Los combates en enlace/grabados, el tutorial de captura de Blasco y el juicio de la Sierpe/Arena conservan el HUD GBA; el Frente Batalla y márgenes 16:9 siguen afinándose entre versiones."
+    ]
+  },
+  "credits": [
+    {
+      "name": "HctrRB",
+      "role": { "en": "Project lead, PS Vita port engineering, supervision & hardware testing", "es": "Dirección del proyecto, ingeniería del port de PS Vita, supervisión y pruebas en consola" },
+      "license": "MIT (Vita/multiplatform code)",
+      "url": "https://github.com/HctrRB/pokeemerald-vita-3ds"
+    },
+    {
+      "name": "ZallaxDev · Emerald 3DS Contributors",
+      "role": { "en": "Voxel world, 3D battles, HGSS followers, QoL extras & base interface", "es": "Mundo vóxel, batallas 3D, acompañantes HGSS, extras QoL e interfaz base" },
+      "license": "CC BY-NC-SA 4.0",
+      "url": "https://github.com/ZallaxDev/emerald-3ds"
+    },
+    {
+      "name": "marcoscodas · Bravely Emerald",
+      "role": { "en": "HD-2D shader grading, light shafts, foliage sway, tile relief & 25° camera reference", "es": "Postproceso HD-2D, haces de luz, vegetación dinámica, relieve y referencia de cámara a 25°" },
+      "license": "Reference / shader inspiration",
+      "url": "https://github.com/marcoscodas/bravely-emerald"
+    },
+    {
+      "name": "gradenGnostic · pokeemerald-multiplatform",
+      "role": { "en": "SDL2 multiplatform & initial voxel renderer base", "es": "Base multiplataforma SDL2 y renderizador vóxel inicial" },
+      "license": "MIT",
+      "url": "https://github.com/gradenGnostic/pokeemerald-multiplatform"
+    },
+    {
+      "name": "pret · pokeemerald",
+      "role": { "en": "Pokémon Emerald decompilation and asset tools", "es": "Decompilación de Pokémon Esmeralda y herramientas de recursos" },
+      "license": "Decompilation base",
+      "url": "https://github.com/pret/pokeemerald"
+    },
+    {
+      "name": "Rinnegatamante, VitaSDK, SDL, Pyodide & nlohmann/json",
+      "role": { "en": "vitaGL, ShaRKBR33D (libshacccg), toolchain, audio/input & WebAssembly browser builder", "es": "vitaGL, ShaRKBR33D (libshacccg), SDK, audio/entrada y generador WebAssembly en navegador" },
+      "license": "Open-source dependencies",
+      "url": "https://vitasdk.org"
+    }
+  ]
+}

@@ -1,0 +1,245 @@
+{
+  "schemaVersion": 1,
+  "baseline": {
+    "version": "v0.7",
+    "commit": "31650eaa",
+    "gameCommit": "073b46a3"
+  },
+  "releaseUrl": "https://github.com/HctrRB/pokeemerald-vita-3ds/releases/tag/v0.7",
+  "sections": [
+    {
+      "id": "web-builder",
+      "kicker": {
+        "en": "Recommended · Any OS",
+        "es": "Recomendado · Cualquier sistema"
+      },
+      "title": {
+        "en": "Option A: Build VPK in Your Browser",
+        "es": "Opción A: Generar el VPK en el navegador"
+      },
+      "summary": {
+        "en": "The browser VPK builder packages emeraldvita.pak, voxel terrain, native 960×544 touch UI assets, and optional HGSS followers 100% locally in WebAssembly (Pyodide). Your ROM never leaves your device.",
+        "es": "El generador web empaqueta emeraldvita.pak, el mundo vóxel, la interfaz táctil nativa a 960×544 y los acompañantes HGSS opcionales 100 % en local con WebAssembly (Pyodide). Tu ROM nunca sale de tu dispositivo."
+      },
+      "steps": {
+        "en": [
+          "Dump a clean, unmodified 16 MiB (16,777,216 bytes) Pokémon Emerald .gba cartridge (a .zip containing one .gba is also accepted).",
+          "Open the Web VPK Builder and load your dump. For Brazilian Portuguese, load an English (BPEE) dump and select Brazilian Portuguese inside the builder.",
+          "Optionally check follower sprite options, then click Build VPK and wait for Pyodide to package emeraldvita.pak and pokeemerald.vpk.",
+          "Save the downloaded pokeemerald.vpk cleanly and transfer it to your PS Vita."
+        ],
+        "es": [
+          "Usa un volcado limpio sin modificar de 16 MiB (16 777 216 bytes) de tu cartucho de Pokémon Esmeralda (.gba o .zip con un único .gba).",
+          "Abre el Generador Web de VPK y carga tu archivo. Para portugués de Brasil, carga una ROM inglesa (BPEE) y elige Portugués de Brasil en el selector.",
+          "Elige si incluir acompañantes y pulsa Generar VPK; Pyodide construirá emeraldvita.pak y pokeemerald.vpk en tu propio navegador.",
+          "Guarda el pokeemerald.vpk descargado y pásalo a tu PS Vita."
+        ]
+      },
+      "romTableTitle": {
+        "en": "Verified clean ROM dumps (SHA-1 checked locally before building)",
+        "es": "Volcados limpios verificados (SHA-1 comprobado en local antes de compilar)"
+      },
+      "roms": [
+        { "code": "BPEE", "lang": { "en": "English (USA, Europe) · also unlocks PT-BR patch", "es": "Inglés (EE. UU., Europa) · también desbloquea parche PT-BR" }, "sha1": "f3ae088181bf583e55daf962a92bb46f4f1d07b7" },
+        { "code": "BPES", "lang": { "en": "Spanish (Spain)", "es": "Español (España)" }, "sha1": "fe1558a3dcb0360ab558969e09b690888b846dd9" },
+        { "code": "BPEF", "lang": { "en": "French (France)", "es": "Francés (Francia)" }, "sha1": "ca666651374d89ca439007bed54d839eb7bd14d0" },
+        { "code": "BPEI", "lang": { "en": "Italian (Italy)", "es": "Italiano (Italia)" }, "sha1": "1692db322400c3141c5de2db38469913ceb1f4d4" }
+      ],
+      "cta": {
+        "href": "../#builder",
+        "label": { "en": "Open Web VPK Builder →", "es": "Abrir Generador Web de VPK →" }
+      }
+    },
+    {
+      "id": "vita-install",
+      "kicker": {
+        "en": "PS Vita Console Setup",
+        "es": "Instalación en PS Vita"
+      },
+      "title": {
+        "en": "Install & Boot on PlayStation Vita",
+        "es": "Instalar y arrancar en PlayStation Vita"
+      },
+      "summary": {
+        "en": "Emerald Vita runs natively as title ID PKEM00001 and sets Vita clocks automatically at boot.",
+        "es": "Esmeralda Vita se ejecuta de forma nativa con el ID PKEM00001 y ajusta los relojes de la consola al arrancar."
+      },
+      "capture": {
+        "base": "01-mode-3d-hd2d",
+        "alt": {
+          "en": "Pokémon Emerald Vita running in 3D HD-2D mode on PS Vita",
+          "es": "Pokémon Esmeralda Vita funcionando en modo 3D HD-2D en PS Vita"
+        },
+        "caption": {
+          "en": "Native 960×544 3D HD-2D mode on PS Vita (capture from Web Showcase).",
+          "es": "Modo 3D HD-2D nativo a 960×544 en PS Vita (captura de la galería web)."
+        }
+      },
+      "steps": {
+        "en": [
+          "Enable unsafe homebrew: open Settings > HENkaku Settings and turn Enable Unsafe Homebrew ON (required by vitaGL).",
+          "Verify shader compiler: check that ur0:data/libshacccg.suprx exists on your Vita. If it is missing, run Rinnegatamante's ShaRKBR33D tool once.",
+          "Transfer pokeemerald.vpk (or EmeraldVita.vpk) to ux0: over USB or FTP in VitaShell and install it (Title ID: PKEM00001).",
+          "Disable external overclock plugins (PSVshell, LOLIcon, etc.) for PKEM00001: VitaPlatform_Init already sets CPU 444 MHz, bus 222 MHz, GPU 222 MHz, and crossbar 166 MHz."
+        ],
+        "es": [
+          "Activa el homebrew inseguro: abre Ajustes > Ajustes de HENkaku y activa Permitir homebrew inseguro (requerido por vitaGL).",
+          "Comprueba el compilador de shaders: asegúrate de tener ur0:data/libshacccg.suprx. Si falta, ejecuta una vez ShaRKBR33D (de Rinnegatamante).",
+          "Pasa pokeemerald.vpk (o EmeraldVita.vpk) a ux0: mediante VitaShell (USB o FTP) e instálalo (ID: PKEM00001).",
+          "Desactiva plugins externos de overclock (PSVshell, LOLIcon, etc.) para PKEM00001: VitaPlatform_Init ya fija CPU a 444 MHz, bus a 222 MHz, GPU a 222 MHz y crossbar a 166 MHz."
+        ]
+      }
+    },
+    {
+      "id": "source-build",
+      "kicker": {
+        "en": "Advanced · Windows 10/11",
+        "es": "Avanzado · Windows 10/11"
+      },
+      "title": {
+        "en": "Option B: Compile from Source on Windows",
+        "es": "Opción B: Compilar desde el código fuente en Windows"
+      },
+      "summary": {
+        "en": "If you prefer a full local toolchain build, build_all.bat sets up MSYS2, VitaSDK, and verified decompilation assets automatically (~5 GB free disk, 20–40 min on first run).",
+        "es": "Si prefieres compilar localmente con VitaSDK, build_all.bat prepara MSYS2, VitaSDK y los archivos verificados de forma automática (~5 GB libres, 20–40 min la primera vez)."
+      },
+      "steps": {
+        "en": [
+          "Clone or download the repository into a short path without spaces, accents, or OneDrive sync (e.g. C:\\Emerald\\pokeemerald-vita-3ds).",
+          "Run build_all.bat (or powershell.exe -ExecutionPolicy Bypass -File .\\build_all.ps1 -Rom <path>) and choose your clean 16 MiB .gba dump.",
+          "The script checks your ROM hash, downloads pret/pokeemerald game assets verified against tools/assets/manifest.txt, compiles Core 0/1/2 ELF modules, and packs EmeraldVita.vpk.",
+          "To update later, run git pull and launch build_all.bat again. Do not distribute compiled VPKs."
+        ],
+        "es": [
+          "Clona o descarga el repositorio en una ruta corta sin espacios, tildes ni OneDrive (ej. C:\\Emerald\\pokeemerald-vita-3ds).",
+          "Ejecuta build_all.bat (o powershell.exe -ExecutionPolicy Bypass -File .\\build_all.ps1 -Rom <ruta>) y selecciona tu volcado .gba limpio de 16 MiB.",
+          "El script verifica el hash de tu ROM, descarga los recursos del juego verificados contra tools/assets/manifest.txt, compila y empaqueta EmeraldVita.vpk.",
+          "Para actualizar más adelante, haz git pull y vuelve a lanzar build_all.bat. No redistribuyas VPKs compilados."
+        ]
+      }
+    },
+    {
+      "id": "saves-backups",
+      "kicker": {
+        "en": "ux0:data/POKEVITA/",
+        "es": "ux0:data/POKEVITA/"
+      },
+      "title": {
+        "en": "Saves, Settings & Backups",
+        "es": "Partidas, ajustes y copias de seguridad"
+      },
+      "summary": {
+        "en": "Installing a newer VPK keeps ux0:data/POKEVITA/ intact, though backing up your saves before every update is good practice.",
+        "es": "Instalar un VPK nuevo conserva ux0:data/POKEVITA/, aunque conviene copiar tus partidas antes de cada actualización."
+      },
+      "items": {
+        "en": [
+          "ux0:data/POKEVITA/saves/pokeemerald*.sav — 128 KB GBA flash save images (slots 1–3). When saving, the port writes temp data, verifies flush/close, and rotates the prior primary save as a recoverable backup.",
+          "ux0:data/POKEVITA/pokeemerald.cfg — Platform settings (filters, button remaps, 3D mode, framerate, expShare startup key).",
+          "ux0:data/POKEVITA/settings.txt — Gameplay extras, graphics flags (HD-2D, bloom, clock speed), and voxel settings.",
+          "ux0:data/psp2core-*.psp2dmp — System crash dump written by PS Vita if a fatal error ever occurs (attach alongside debug steps if reporting a bug)."
+        ],
+        "es": [
+          "ux0:data/POKEVITA/saves/pokeemerald*.sav — Partidas flash GBA de 128 KB (ranuras 1–3). Al guardar, el port verifica escritura y cierre antes de rotar la copia de respaldo anterior.",
+          "ux0:data/POKEVITA/pokeemerald.cfg — Ajustes de plataforma (filtros, mapeo de botones, modo 3D, FPS, clave inicial expShare).",
+          "ux0:data/POKEVITA/settings.txt — Extras de juego, opciones gráficas (HD-2D, bloom, velocidad del reloj) y mundo vóxel.",
+          "ux0:data/psp2core-*.psp2dmp — Volcado de fallo del sistema PS Vita si ocurre algún cuelgue fatal (útil al reportar errores)."
+        ]
+      }
+    },
+    {
+      "id": "controls",
+      "kicker": {
+        "en": "Default Mapping (Remappable in Options)",
+        "es": "Controles por defecto (Reasignables en Opciones)"
+      },
+      "title": {
+        "en": "PS Vita Controls & Touch UI",
+        "es": "Controles de PS Vita e interfaz táctil"
+      },
+      "summary": {
+        "en": "Every new 960×544 screen supports both physical Vita buttons and direct touch (tap once to select, tap the selection again to confirm).",
+        "es": "Todas las pantallas nuevas a 960×544 funcionan tanto con botones físicos como con toque directo (un toque selecciona, un segundo toque confirma)."
+      },
+      "capture": {
+        "base": "07-ui-hub-route102",
+        "alt": {
+          "en": "Native touch START menu hub over the 3D Route 102 world",
+          "es": "Menú táctil START nativo sobre el mundo 3D en la Ruta 102"
+        },
+        "caption": {
+          "en": "Touch Hub & START menu overlaid at 960×544 over the 3D world.",
+          "es": "Panel táctil y menú START superpuestos a 960×544 sobre el mundo 3D."
+        }
+      },
+      "controls": [
+        { "btn": { "en": "Cross / Circle", "es": "Equis / Círculo" }, "act": { "en": "A / B", "es": "A / B" } },
+        { "btn": { "en": "D-Pad / Left Stick", "es": "Cruceta / Joystick izq." }, "act": { "en": "Move / Navigate", "es": "Moverse / Navegar" } },
+        { "btn": { "en": "L / R", "es": "L / R" }, "act": { "en": "L / R", "es": "L / R" } },
+        { "btn": { "en": "START", "es": "START" }, "act": { "en": "Open or close the Touch Hub / menu (field)", "es": "Abrir o cerrar el menú táctil (campo)" } },
+        { "btn": { "en": "SELECT", "es": "SELECT" }, "act": { "en": "Use registered key item", "es": "Usar objeto registrado" } },
+        { "btn": { "en": "Triangle", "es": "Triángulo" }, "act": { "en": "Toggle fast forward", "es": "Alternar avance rápido" } },
+        { "btn": { "en": "Square", "es": "Cuadrado" }, "act": { "en": "Open Options directly", "es": "Abrir Opciones directamente" } },
+        { "btn": { "en": "Touchscreen", "es": "Pantalla táctil" }, "act": { "en": "Tap to highlight, tap again to confirm", "es": "Tocar para elegir, volver a tocar para confirmar" } }
+      ]
+    },
+    {
+      "id": "troubleshooting",
+      "kicker": {
+        "en": "Common Fixes",
+        "es": "Solución de problemas"
+      },
+      "title": {
+        "en": "Troubleshooting",
+        "es": "Preguntas y fallos frecuentes"
+      },
+      "summary": {
+        "en": "Quick checks for ROM rejection, Vita boot crashes, emulator black screens, and frame pacing.",
+        "es": "Comprobaciones rápidas ante rechazo de ROM, cierres al iniciar en Vita, pantalla negra en emuladores y rendimiento."
+      },
+      "faq": [
+        {
+          "q": {
+            "en": "Web Builder says my ROM hash or game code is unsupported",
+            "es": "El Generador Web rechaza el hash o código de mi ROM"
+          },
+          "a": {
+            "en": "Only clean 16 MiB dumps of Pokémon Emerald USA/Europe (BPEE), Spain (BPES), France (BPEF), or Italy (BPEI) match. ROM hacks, Ruby/Sapphire/FireRed/LeafGreen, or German/Japanese dumps are rejected. Trimmed 16 MiB dumps are automatically 0xFF-padded before hashing.",
+            "es": "Solo se admiten volcados limpios de 16 MiB de Pokémon Esmeralda USA/Europa (BPEE), España (BPES), Francia (BPEF) o Italia (BPEI). No funcionan hacks, Rubí/Zafiro/Rojo Fuego/Verde Hoja ni ediciones alemana/japonesa. Los volcados recortados se rellenan automáticamente con 0xFF antes del SHA-1."
+          }
+        },
+        {
+          "q": {
+            "en": "Crash immediately on launch on PS Vita",
+            "es": "Error o cierre inmediato al abrir el juego en PS Vita"
+          },
+          "a": {
+            "en": "Confirm ur0:data/libshacccg.suprx is present (run ShaRKBR33D once if not), Enable Unsafe Homebrew is turned ON in HENkaku Settings, and reinstall the VPK if an interrupted FTP/USB copy truncated files.",
+            "es": "Comprueba que exista ur0:data/libshacccg.suprx (ejecuta ShaRKBR33D una vez si falta), activa Permitir homebrew inseguro en Ajustes de HENkaku y reinstala el VPK si se cortó la transferencia FTP/USB."
+          }
+        },
+        {
+          "q": {
+            "en": "Vita3K shows a black screen",
+            "es": "En Vita3K sale la pantalla en negro"
+          },
+          "a": {
+            "en": "Vita3K is currently unsupported (shows a black screen). Play and test builds directly on real PS Vita hardware.",
+            "es": "Vita3K no está soportado actualmente (muestra pantalla negra). Ejecuta y prueba la compilación directamente en una PS Vita real."
+          }
+        },
+        {
+          "q": {
+            "en": "Frame drops or stutter in the 3D world",
+            "es": "Caídas de FPS o tirones en el mundo 3D"
+          },
+          "a": {
+            "en": "Disable PSVshell / LOLIcon overclock plugins so the game keeps control of 444/222 MHz clocks. Options > Graphics defaults to 30 FPS for maximum headroom; 60 FPS and HD-2D can be toggled anytime.",
+            "es": "Desactiva plugins externos de overclock como PSVshell o LOLIcon para no interferir con los relojes propios (444/222 MHz). Opciones > Gráficos usa 30 FPS por defecto para dejar más margen; 60 FPS y HD-2D se pueden cambiar en cualquier momento."
+          }
+        }
+      ]
+    }
+  ]
+}

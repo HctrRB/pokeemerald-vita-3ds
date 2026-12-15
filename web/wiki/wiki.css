@@ -989,6 +989,28 @@ body.wiki-body {
   margin-bottom: 4px;
 }
 
+/* Verified Capture Illustrations */
+.wiki-capture-figure {
+  margin: 14px 0 18px;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+}
+
+.wiki-capture-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+
+.wiki-capture-figure figcaption {
+  margin-top: 8px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
 /* Mechanics Tables & Cards */
 .wiki-table-wrap {
   width: 100%;
