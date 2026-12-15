@@ -88,3 +88,9 @@ ShouldBloomCelebiMeadow runs on the failed Sweet Scent path after the League. Th
 ### Old Sea Map
 
 The Abandoned Ship adds a flooded hold and two engine room levels. The map and Escape Rope use separate persistent item flags. DoLavaridgeGym1FWarp is appended to the script specials table.
+
+### Event data in builder recipes
+
+find_vtree_symbols limits ROM lookups to the original tables. EVENT_ROOMS follow both tables in the same order. The recipe carries authored geometry metadata for these rooms and the added entrance warps and shrine signs. build_tree combines them with the original ROM-backed maps. Missing original symbols still fail generation. Rebuild the desktop builder alongside recipes using this extension.
+
+For private host verification, gen_recipe.py --local-event-inputs records only SHA-256 values for the allowlisted F6 files. build_tree requires the matching event_root and checks those hashes. The ordinary ROM-only generator still rejects non-ROM voxel literals. This local recipe cannot be used for a public web build.

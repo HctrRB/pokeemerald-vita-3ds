@@ -20,6 +20,14 @@ from pathlib import Path
 from elf32 import Elf32
 
 ROM_BASE = 0x08000000
+
+# Append-only event maps have no corresponding GBA header or layout pointer.
+EVENT_ROOMS = (
+    "MeteorFalls_JirachiChamber", "VictoryRoad_HiddenPassage", "VictoryRoad_HiddenChamber",
+    "AbandonedShip_FloodedHold", "AbandonedShip_EngineRoom", "AbandonedShip_EngineRoomUpper",
+)
+EVENT_ENTRANCES = {"EverGrandeCity", "AbandonedShip_Room_B1F", "VictoryRoad_B1F", "MeteorFalls_B1F_2R"}
+
 MAX_ROM_PTR = ROM_BASE + 0x01000000
 
 
@@ -183,6 +191,17 @@ def find_vtree_symbols(rom: bytes, root: Path) -> dict[str, int]:
     layouts = json.loads((root / "data/layouts/layouts.json").read_text(encoding="utf-8"))["layouts"]
     if not layouts:
         raise ValueError("layouts.json is empty")
+    groups = json.loads((root / "data/maps/map_groups.json").read_text(encoding="utf-8"))
+    dungeons = groups["gMapGroup_Dungeons"]
+    extras = len(EVENT_ROOMS)
+    if any(room in dungeons for room in EVENT_ROOMS):
+        if tuple(dungeons[-extras:]) != EVENT_ROOMS or any(
+            layout.get("name") != room + "_Layout"
+            for layout, room in zip(layouts[-extras:], EVENT_ROOMS)
+        ):
+            raise ValueError("Event rooms must follow the original map and layout tables in order")
+        layouts = layouts[:-extras]
+        groups["gMapGroup_Dungeons"] = dungeons[:-extras]
     l0 = layouts[0]
     b0 = (root / l0["border_filepath"]).read_bytes()
     m0 = (root / l0["blockdata_filepath"]).read_bytes()
@@ -221,6 +240,8 @@ def find_vtree_symbols(rom: bytes, root: Path) -> dict[str, int]:
         if "name" not in entry or ptr == 0:
             continue
         off = ptr - ROM_BASE
+        if off < 0 or off + 24 > rom_len or off % 4:
+            raise ValueError(f"Invalid ROM layout pointer at index {idx}")
         syms[entry["name"]] = off
         _, _, _, _, p_ts, s_ts = struct.unpack_from("<iiIIII", rom, off)
         if p_ts and entry.get("primary_tileset", "NULL") != "NULL":
@@ -230,7 +251,6 @@ def find_vtree_symbols(rom: bytes, root: Path) -> dict[str, int]:
 
     mt_text = (root / "include/constants/map_types.h").read_text(encoding="utf-8")
     map_type_val = {k: int(v) for k, v in re.findall(r"#define\s+(MAP_TYPE_\w+)\s+(\d+)", mt_text)}
-    groups = json.loads((root / "data/maps/map_groups.json").read_text(encoding="utf-8"))
     order = groups["group_order"]
 
     def map_sig(folder: str) -> tuple[int, int, int, int]:
@@ -238,7 +258,8 @@ def find_vtree_symbols(rom: bytes, root: Path) -> dict[str, int]:
         return (
             layout_id_of[mj["layout"]],
             map_type_val[mj["map_type"]],
-            len(mj.get("warp_events", [])),
+            sum(w["dest_map"] != "MAP_VICTORY_ROAD_HIDDEN_CHAMBER" or folder != "EverGrandeCity"
+                for w in mj.get("warp_events", [])),
             len(mj.get("connections") or []),
         )
 

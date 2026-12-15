@@ -135,6 +135,11 @@ def metadata(root: Path, syms: dict[str, int]) -> dict:
 
     layouts = json.loads((root / "data/layouts/layouts.json").read_text(encoding="utf-8"))
     meta["layouts_table_label"] = layouts.get("layouts_table_label", "gMapLayouts")
+    from gba_symbols import EVENT_ENTRANCES, EVENT_ROOMS
+
+    room_layouts = {room + "_Layout" for room in EVENT_ROOMS}
+    room_ids = {json.loads((root / "data/maps" / room / "map.json").read_text(encoding="utf-8"))["id"]
+                for room in EVENT_ROOMS if (root / "data/maps" / room / "map.json").is_file()}
     meta["layouts"] = []
     for entry in layouts["layouts"]:
         item: dict = {"id": entry["id"]}
@@ -145,6 +150,9 @@ def metadata(root: Path, syms: dict[str, int]) -> dict:
                 border_filepath=entry["border_filepath"],
                 rom=syms.get(entry["name"]),
             )
+        if entry.get("name") in room_layouts:
+            item["authored"] = {key: entry[key] for key in
+                                ("width", "height", "primary_tileset", "secondary_tileset")}
         meta["layouts"].append(item)
 
     groups = json.loads((root / "data/maps/map_groups.json").read_text(encoding="utf-8"))
@@ -152,8 +160,23 @@ def metadata(root: Path, syms: dict[str, int]) -> dict:
     for g, group in enumerate(groups["group_order"]):
         for n, folder in enumerate(groups[group]):
             mj = json.loads((root / "data/maps" / folder / "map.json").read_text(encoding="utf-8"))
+            extra = {}
+            if folder in EVENT_ROOMS or folder in EVENT_ENTRANCES:
+                warps = [dict(w, dest_warp_id=int(w["dest_warp_id"])) for w in mj["warp_events"]]
+                if folder in EVENT_ROOMS:
+                    signs = [{key: sign[key] for key in ("type", "x", "y", "elevation")}
+                             for sign in mj["bg_events"] if sign["type"] == "sign"]
+                    extra["authored"] = dict(layout=mj["layout"], map_type=mj["map_type"],
+                                             warp_events=warps, bg_events=signs, connections=[])
+                else:
+                    extra["added_warps"] = [warp for warp in warps if warp["dest_map"] in room_ids]
+                    if folder == "EverGrandeCity":
+                        extra["added_signs"] = [{key: sign[key] for key in ("type", "x", "y", "elevation")}
+                                                for sign in mj["bg_events"]
+                                                if sign.get("script") == "EverGrandeCity_EventScript_Shrine"]
             meta["maps"].append(
                 {
+                    **extra,
                     "folder": folder,
                     "id": mj["id"],
                     "name": mj["name"],

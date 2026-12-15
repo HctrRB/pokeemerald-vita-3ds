@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import bisect
+import hashlib
 import re
 import struct
 import sys
@@ -491,6 +492,8 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--max-game-literal", type=int, default=8192, help="Fail if game-object literals exceed this count")
     ap.add_argument("--report", type=Path, default=None, help="Write sorted per-file unexplained literal counts")
     ap.add_argument("--translation", type=Path, help="Fan translation catalog for a BPEE build")
+    ap.add_argument("--local-event-inputs", action="store_true",
+                    help="Private host replay only. Require local F6 binaries by digest, never embed them.")
     args = ap.parse_args(argv)
 
     build_dir = args.build_dir.resolve()
@@ -564,14 +567,18 @@ def main(argv: list[str] | None = None) -> None:
 
     vsyms = gba_symbols.find_vtree_symbols(rom, decomp)
     out.vtree = vtree_manifest.metadata(decomp, vsyms)
-    missing = [m["folder"] for m in out.vtree["maps"] if m["rom"] is None]
-    missing += [l["id"] for l in out.vtree["layouts"] if "name" in l and l["rom"] is None]
+    missing = [m["folder"] for m in out.vtree["maps"] if m["rom"] is None and "authored" not in m]
+    missing += [l["id"] for l in out.vtree["layouts"] if "name" in l and l["rom"] is None and "authored" not in l]
     if missing:
         raise SystemExit(f"gen_recipe: no ROM symbol for {missing[:5]}")
 
     lit_before = len(cover.literals)
+    from pokeemerald_vita_builder.vtree import EVENT_INPUTS
     for rel in vtree_manifest.binary_inputs(decomp):
         data = (decomp / rel).read_bytes()
+        if args.local_event_inputs and rel in EVENT_INPUTS:
+            out.vtree.setdefault("local_event_inputs", {})[rel] = hashlib.sha256(data).hexdigest()
+            continue
         crc = zlib.crc32(data) & 0xFFFFFFFF
         ops = None
         stats = {"literal": 0}

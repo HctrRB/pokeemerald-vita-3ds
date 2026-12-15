@@ -7,6 +7,7 @@ metatile_behaviors.h). Adapted from Emerald 3DS vtree.py (CC BY-NC-SA 4.0).
 
 from __future__ import annotations
 
+import hashlib
 import json
 import struct
 from pathlib import Path
@@ -97,11 +98,41 @@ def read_map(rom: bytes, off: int, meta: dict) -> dict:
     return out
 
 
-def build_tree(rom: bytes, recipe: Recipe, root: Path, progress=None) -> None:
+# Authored files are supplied by the local developer separately. A recipe cannot
+# select arbitrary paths from the developer's checkout or contain their bytes.
+EVENT_INPUTS = {
+    f"data/layouts/{room}/{name}.bin"
+    for room in ("MeteorFalls_JirachiChamber", "VictoryRoad_HiddenPassage", "VictoryRoad_HiddenChamber",
+                 "AbandonedShip_FloodedHold", "AbandonedShip_EngineRoom", "AbandonedShip_EngineRoomUpper")
+    for name in ("map", "border")
+} | {
+    f"data/tilesets/secondary/{folder}/{file}"
+    for folder in ("meteor_falls", "ever_grande", "inside_ship")
+    for file in ("metatiles.bin", "metatile_attributes.bin", "tiles.4bpp")
+} | {
+    f"data/tilesets/secondary/{folder}/palettes/{num}.gbapal"
+    for folder, nums in (("ever_grande", ("07", "12")), ("inside_ship", ("11", "12")))
+    for num in nums
+}
+
+
+def build_tree(rom: bytes, recipe: Recipe, root: Path, progress=None, *, event_root: Path | None = None) -> None:
     """Materialize every input file and map/layout JSON into `root`."""
     meta = recipe.vtree
     if not meta or not recipe.inputs:
         raise BuilderError("This release's recipe does not describe the voxel inputs.")
+    for rel, digest in meta.get("local_event_inputs", {}).items():
+        if event_root is None or rel not in EVENT_INPUTS:
+            raise BuilderError("This private event recipe needs a matching local event checkout.")
+        src = (event_root / rel).resolve()
+        dst = (root / rel).resolve()
+        if not src.is_relative_to(event_root.resolve()) or not dst.is_relative_to(root.resolve()):
+            raise BuilderError("Event input outside the selected tree.")
+        data = src.read_bytes()
+        if hashlib.sha256(data).hexdigest() != digest:
+            raise BuilderError(f"Local event input mismatch: {rel}")
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_bytes(data)
     total = len(recipe.inputs)
     made: set[Path] = set()
     for i, entry in enumerate(recipe.inputs):
@@ -118,9 +149,10 @@ def build_tree(rom: bytes, recipe: Recipe, root: Path, progress=None) -> None:
     layouts_out = []
     for entry in meta["layouts"]:
         item = {"id": entry["id"]}
-        if "name" in entry and entry.get("rom") is not None:
+        if "name" in entry and ("authored" in entry or entry.get("rom") is not None):
             item["name"] = entry["name"]
-            item.update(read_layout(rom, _rom_off(entry["rom"]), tilesets_by_off))
+            item.update(entry["authored"] if "authored" in entry else
+                        read_layout(rom, _rom_off(entry["rom"]), tilesets_by_off))
             item["border_filepath"] = entry["border_filepath"]
             item["blockdata_filepath"] = entry["blockdata_filepath"]
         layouts_out.append(item)
@@ -141,8 +173,14 @@ def build_tree(rom: bytes, recipe: Recipe, root: Path, progress=None) -> None:
         folder = m.get("folder") or m["name"]
         map_dir = root / "data" / "maps" / folder
         map_dir.mkdir(parents=True, exist_ok=True)
+        if "authored" in m:
+            fields = m["authored"]
+        else:
+            fields = read_map(rom, _rom_off(m["rom"]), meta)
+            fields["warp_events"].extend(m.get("added_warps", []))
+            fields["bg_events"].extend(m.get("added_signs", []))
         (map_dir / "map.json").write_text(
-            json.dumps({"id": m["id"], "name": m["name"], **read_map(rom, _rom_off(m["rom"]), meta)}, indent=2),
+            json.dumps({"id": m["id"], "name": m["name"], **fields}, indent=2),
             encoding="utf-8",
         )
 
