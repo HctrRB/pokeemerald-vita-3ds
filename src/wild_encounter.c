@@ -945,6 +945,15 @@ static void VisibleRustle(const struct VisibleWild *v)
     FieldEffectStart(effect);
 }
 
+static bool8 VisibleFlier(u16 species)
+{
+    if (species == SPECIES_NONE || species >= NUM_SPECIES || species == SPECIES_DODUO
+        || species == SPECIES_DODRIO || species == SPECIES_NATU)
+        return FALSE;
+    const u8 *types = gSpeciesInfo[species].types;
+    return types[0] == TYPE_FLYING || types[1] == TYPE_FLYING;
+}
+
 static void VisibleScaleStep(struct VisibleWild *v)
 {
     struct Sprite *sprite = &gSprites[v->spriteId];
@@ -969,7 +978,7 @@ static void VisibleScaleStep(struct VisibleWild *v)
         v->scaleFrames = 0;
         if (v->hgss)
         {
-            FollowerMon_WildFace(sprite, v->faceX, v->faceY, FALSE);
+            FollowerMon_WildFace(sprite, v->faceX, v->faceY, VisibleFlier(v->species));
             StartSpriteAnim(sprite, sprite->animNum);
         }
         return;
@@ -995,7 +1004,7 @@ static void VisibleStartScale(struct VisibleWild *v, u8 frames)
         return;
     }
     if (v->hgss)
-        FollowerMon_WildFace(sprite, 0, 1, FALSE);
+        FollowerMon_WildFace(sprite, 0, 1, VisibleFlier(v->species));
     sprite->oam.affineMode = ST_OAM_AFFINE_NORMAL;
     sprite->oam.matrixNum = v->matrix;
     VisibleScaleStep(v);
@@ -1030,7 +1039,7 @@ static void VisiblePlace(struct VisibleWild *v)
     {
         sprite->y += 16 + sprite->centerToCornerVecY;
         if (v->scaleFrames == 0)
-            FollowerMon_WildFace(sprite, v->faceX, v->faceY, v->progress != 0);
+            FollowerMon_WildFace(sprite, v->faceX, v->faceY, v->progress != 0 || VisibleFlier(v->species));
     }
     sprite->subpriority = 200 - ((sprite->y + 64) >> 1 & 0x7F);
 }
@@ -1079,7 +1088,7 @@ static bool8 VisibleMakeSprite(struct VisibleWild *v, u8 grow)
     }
     else if (v->hgss)
     {
-        FollowerMon_WildFace(sprite, v->faceX, v->faceY, FALSE);
+        FollowerMon_WildFace(sprite, v->faceX, v->faceY, VisibleFlier(v->species));
     }
     if (v->shiny && !v->seenShiny)
     {
