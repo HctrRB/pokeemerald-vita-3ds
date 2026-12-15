@@ -123,3 +123,5 @@ VoxelBuildings_Init and the renderer share VOXEL_MAX_BUILDING_PAGES. The page in
 ### Vita vegetation
 
 VoxelTree_Part resolves secondary tileset IDs before the grass fallback. EmitSmallCell selects the ash and Ever Grande trunks, and ShrubColumn switches the Fortree secret base between closed and open crowns with a shared floor. Ordinary tall grass, ash grass and flowers remain in the native animated pass. Keep the existing mutually exclusive dispatch in VoxelTree_EmitInstance.
+
+Large trees use Emerald 3DS v0.6.0 artwork and terrain rules. SecondaryLarge samples the trunk row for the crown while retaining the cell's own floor. HugeSlice clips half-cell edges on Birth Island. EmitHugeCell uses Vita's split cards and CellOccludes handles their separate shadow shape. No extra traversal or render pass is added.

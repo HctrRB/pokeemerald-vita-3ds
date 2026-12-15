@@ -18,10 +18,12 @@
 /* Long grass (Route 119, 120): its own floor and a tuft standing on it, a
  * card leant back as a small tree's crown is. */
 #define VOXEL_TREE_GRASS 5
+/* A trunk slice of a three-cell crown, including half-cell offsets. */
+#define VOXEL_TREE_HUGE 6
 
 /* General IDs, plus the secondary tileset's own trees (Dewford's small one):
  * -1 for other art, the 2x2 quadrant (row*2+col) of a large tree, or
- * VOXEL_TREE_SMALL or VOXEL_TREE_GRASS. secondaryTileset is the map's, as in
+ * VOXEL_TREE_SMALL or VOXEL_TREE_GRASS or VOXEL_TREE_HUGE. secondaryTileset is the map's, as in
  * VoxelMapInstance. */
 int32_t VoxelTree_Part(const void *secondaryTileset, int32_t metatileId);
 /* The same at a world cell: this map's, the next map's or the border's. */

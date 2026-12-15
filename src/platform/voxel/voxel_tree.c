@@ -79,6 +79,70 @@ static int32_t SmallTrunkGround(const void *secondaryTileset, int32_t metatileId
 }
 
 /* Emerald 3DS v0.6.0 tree classifications, see NOTICE.md. */
+/*
+ * Jagged Pass's large trees: the General's large tree drawn by Lavaridge's
+ * tileset on its soil, green and ashen, both rows parts as the General's
+ * are. Upper row alone, in a wood and in front of the rock; lower row alone,
+ * in a wood and under the next tree's leaves (2B6-2B7, 2BE-2BF; 2D6-2D7).
+ * 0-3 as VoxelTree_Part, -1 for any other; ashen or green in `ash`.
+ */
+static int LavaridgeLargePart(const void *secondaryTileset, int metatileId, bool *ash)
+{
+    int part = -1;
+    bool ashen = true;
+
+    if (secondaryTileset != &gTileset_Lavaridge)
+        return -1;
+    switch (metatileId)
+    {
+    case 0x2C0: case 0x2C2: case 0x2CE: part = 0; break;
+    case 0x2C1: case 0x2C3: case 0x2CF: part = 1; break;
+    case 0x2C8: case 0x2CA: case 0x2B6: case 0x2BF: part = 2; break;
+    case 0x2C9: case 0x2CB: case 0x2B7: case 0x2BE: part = 3; break;
+    case 0x2D8: case 0x2DA: case 0x2E4: part = 0; ashen = false; break;
+    case 0x2D9: case 0x2DB: case 0x2E5: part = 1; ashen = false; break;
+    case 0x2E0: case 0x2E2: case 0x2D6: part = 2; ashen = false; break;
+    case 0x2E1: case 0x2E3: case 0x2D7: part = 3; ashen = false; break;
+    }
+    if (ash != NULL)
+        *ash = ashen;
+    return part;
+}
+
+/*
+ * A cell of a large round tree's trunk row, 3x3: Mossdeep's (312-314) and
+ * Birth Island's (Dewford's 338-33A). Its slice of the crown, in texels from
+ * the art's left edge: 0, 16 or 32, and for Birth Island's trees drawn half
+ * a cell over, four cells each, -8, 8, 24 and 40 (33B or 33F, 33C, 33D, 33E
+ * or 350): the cells at either end hold half a column. HUGE_NONE for any
+ * other cell; the art in `art`.
+ */
+#define HUGE_NONE (-100)
+enum { HUGE_MOSSDEEP, HUGE_BIRTH };
+
+static int HugeSlice(const void *secondaryTileset, int metatileId, int *art)
+{
+    int slice = HUGE_NONE, kind = HUGE_MOSSDEEP;
+
+    if (secondaryTileset == &gTileset_Mossdeep && metatileId >= 0x312 && metatileId <= 0x314)
+        slice = (metatileId - 0x312) * 16;
+    else if (secondaryTileset == &gTileset_Dewford)
+    {
+        kind = HUGE_BIRTH;
+        switch (metatileId)
+        {
+        case 0x338: case 0x339: case 0x33A: slice = (metatileId - 0x338) * 16; break;
+        case 0x33B: case 0x33F: slice = -8; break;
+        case 0x33C: slice = 8; break;
+        case 0x33D: slice = 24; break;
+        case 0x33E: case 0x350: slice = 40; break;
+        }
+    }
+    if (art != NULL)
+        *art = kind;
+    return slice;
+}
+
 static int ShrubColumn(const void *secondaryTileset, int metatileId)
 {
     if (secondaryTileset != &gTileset_Fortree)
@@ -104,11 +168,11 @@ static int ShrubColumn(const void *secondaryTileset, int metatileId)
  * tree's crown top: it is that trunk. 2 for the left half, 3 the right; the
  * kind of ground in `ground`.
  */
-enum { OWN_GRASS, OWN_SHALLOWS, OWN_SOIL, OWN_ASH };
+enum { OWN_GRASS, OWN_SHALLOWS, OWN_SOIL, OWN_ASH, OWN_SAND };
 
-static int32_t OwnLargePart(const void *secondaryTileset, int32_t metatileId, int32_t *ground)
+static int OwnLargePart(const void *secondaryTileset, int metatileId, int *ground)
 {
-    int32_t part = -1, kind = -1;
+    int part = -1, kind = -1;
 
     if (secondaryTileset == &gTileset_Mossdeep)
         switch (metatileId)
@@ -119,6 +183,9 @@ static int32_t OwnLargePart(const void *secondaryTileset, int32_t metatileId, in
         /* in the shallows: alone (2F8-2F9) and in a wood (324-325) */
         case 0x2F8: case 0x324: part = 2; kind = OWN_SHALLOWS; break;
         case 0x2F9: case 0x325: part = 3; kind = OWN_SHALLOWS; break;
+        /* on the sand (310-311) */
+        case 0x310: part = 2; kind = OWN_SAND; break;
+        case 0x311: part = 3; kind = OWN_SAND; break;
         }
     else if (secondaryTileset == &gTileset_Fallarbor)
         switch (metatileId)
@@ -138,7 +205,7 @@ static int32_t OwnLargePart(const void *secondaryTileset, int32_t metatileId, in
 
 /* The plain ground under such a tree's cell: the tile its lower layer is.
  * -1 for any other. */
-static int32_t OwnLargeGround(const void *secondaryTileset, int32_t metatileId)
+static int OwnLargeGround(const void *secondaryTileset, int metatileId)
 {
     if (secondaryTileset == &gTileset_Mossdeep)
         switch (metatileId)
@@ -148,6 +215,28 @@ static int32_t OwnLargeGround(const void *secondaryTileset, int32_t metatileId)
         case 0x31A: case 0x31B: return 0x001; /* grass */
         case 0x31C: case 0x31D: return 0x07C; /* the cliff's face */
         case 0x31E: case 0x31F: return 0x002; /* grass at a ledge */
+        case 0x308: case 0x309: return 0x121; /* sand */
+        /* the large round tree's upper rows: over grass, the sea, a
+         * ledge's edge and the cliff's top corners */
+        case 0x302: case 0x303: case 0x304: case 0x30A: case 0x30B: case 0x30C: return 0x001;
+        case 0x2F2: case 0x2F3: case 0x2F4: return 0x170;
+        case 0x2FB: case 0x301: case 0x305: return 0x002;
+        case 0x2FA: return 0x0D3;
+        case 0x2FC: return 0x0D4;
+        }
+    else if (secondaryTileset == &gTileset_Dewford)
+        switch (metatileId)
+        {
+        /* Birth Island's large round trees' upper rows: over the sea, a
+         * ledge's edge, grass and the lighter grass's corners */
+        case 0x328: case 0x329: case 0x32A: return 0x170;
+        case 0x330: case 0x331: case 0x332: return 0x002;
+        case 0x32B: case 0x32C: case 0x32D: case 0x340:
+        case 0x333: case 0x334: case 0x335: case 0x348: return 0x001;
+        case 0x32E: return 0x1D0;
+        case 0x32F: return 0x1D2;
+        case 0x336: return 0x1E0;
+        case 0x337: return 0x1E2;
         }
     else if (secondaryTileset == &gTileset_Fallarbor)
         switch (metatileId)
@@ -178,6 +267,11 @@ int32_t VoxelTree_Part(const void *secondaryTileset, int32_t metatileId)
 
         if (part >= 0)
             return part;
+        part = LavaridgeLargePart(secondaryTileset, metatileId, NULL);
+        if (part >= 0)
+            return part;
+        if (HugeSlice(secondaryTileset, metatileId, NULL) != HUGE_NONE)
+            return VOXEL_TREE_HUGE;
         /* Dewford's small tree: the trunk on the sand (23A), and inside the
          * wood (243), where the next crown overlaps it. */
         if (secondaryTileset == &gTileset_Dewford
@@ -245,6 +339,18 @@ int32_t VoxelTree_GroundMetatile(const void *secondaryTileset, int32_t metatileI
          * relief draws the rock instead */
         if (secondaryTileset == &gTileset_Lavaridge && (metatileId == 0x211 || metatileId == 0x20B))
             return metatileId == 0x211 ? 0x079 : 0x07D;
+        /* Jagged Pass and Mt Chimney: the tips of a large crown, and the
+         * ashen small crown's top, over the cell north of the tree (its
+         * soil, the rock's edge or the rock's foot) */
+        if (secondaryTileset == &gTileset_Lavaridge)
+            switch (metatileId)
+            {
+            case 0x2D0: case 0x2D1: case 0x2DE: case 0x2DF: case 0x2C4: return 0x271;
+            case 0x2D2: case 0x2D3: case 0x31A: case 0x31B: return 0x274;
+            case 0x2D4: case 0x2E6: case 0x2C5: return 0x278;
+            case 0x2D5: case 0x2E7: case 0x2C7: return 0x27A;
+            case 0x2DC: case 0x2DD: case 0x2C6: return 0x279;
+            }
         if (secondaryTileset == &gTileset_BattleFrontierOutsideWest && metatileId == 0x3F8)
             return 0x204;
         if (secondaryTileset == &gTileset_Mauville && metatileId == 0x2C1)
@@ -625,11 +731,14 @@ static const LargeArt kBaseTreeOpen = { 32, 64, 16, 96, 0, 0.66f, false };
  * only the trunk row's ground (32x16); groundY is 16 texels above it, as the
  * trunk row is row 1. The foot stands the trunk's drawn foot on the middle
  * of its shadow. */
+static const LargeArt kSoilTree = { 0, 0, 18, 64, 128, 0.35f, false };
+static const LargeArt kAshTree = { 0, 128, 18, 32, 128, 0.35f, false };
 static const LargeArt kOwnTrees[] = {
     [OWN_GRASS] = { 64, 64, 16, 64, 80, 1.15f, false },    /* tree_base_mossdeep.png at 64,96 */
     [OWN_SHALLOWS] = { 64, 64, 16, 96, 80, 0.95f, true },  /* tree_base_water_mossdeep.png at 96,96 */
     [OWN_SOIL] = { 96, 64, 16, 0, 80, 1.00f, false },      /* tree_north_base_rock.png at 0,96 */
     [OWN_ASH] = { 96, 64, 16, 32, 80, 1.00f, false },      /* tree_north_base_ash.png at 32,96 */
+    [OWN_SAND] = { 64, 64, 16, 48, 176, 0.95f, false },    /* tree_base_sand_mossdeep.png at 48,192 */
 };
 
 static const LargeArt *LargeArtOf(const void *secondaryTileset, int32_t metatileId)
@@ -638,6 +747,12 @@ static const LargeArt *LargeArtOf(const void *secondaryTileset, int32_t metatile
 
     if (metatileId >= SECONDARY_ID && OwnLargePart(secondaryTileset, metatileId, &ground) >= 0)
         return &kOwnTrees[ground];
+    {
+        bool ash;
+
+        if (LavaridgeLargePart(secondaryTileset, metatileId, &ash) >= 0)
+            return ash ? &kAshTree : &kSoilTree;
+    }
     switch (metatileId)
     {
     case 0x01E: case 0x01F: case 0x026: case 0x027: return &kBaseTree;
@@ -685,8 +800,59 @@ static void EmitCrownCard(VoxelBuilder *builder, const LargeArt *art, int32_t x,
     builder->rounded = false;
 }
 
+/* rows: the crown's drawn rows, down to its trunk's foot (Birth Island's
+ * ends 4 texels above its art's bottom); the card ends there, so every
+ * trunk stands on its shadow */
+static const struct { uint8_t crownX, crownY, groundX, groundY, margin, rows; } kHugeArt[] = {
+    [HUGE_MOSSDEEP] = { 0, 176, 48, 176, 0, 48 },
+    [HUGE_BIRTH] = { 80, 192, 0, 112, 8, 44 },
+};
+
+static void EmitHugeCell(VoxelBuilder *builder, const VoxelMapInstance *inst, int x, int y, int slice,
+                         int kind, bool rock)
+{
+    float wx = (float)x, wz = (float)y;
+    const float length = 3.0f * (float)kHugeArt[kind].rows / 48.0f;
+    const float rise = 0.766044f * length, run = (rock ? 0.4f : 0.642788f) * length;
+    /* its foot well inside the trunk row: at the 2x2 trees' 1.15 it stood
+     * south of its shadow. Not sunk: its roots reach the art's last row,
+     * with no clear margin to lose in the ground. */
+    const float baseHeight = 0.0f;
+    float baseZ = wz + 0.75f;
+    int c0 = slice < 0 ? 0 : slice, c1 = slice + 16 > 48 ? 48 : slice + 16;
+    float x0 = wx + (float)(c0 - slice) / 16.0f, x1 = wx + (float)(c1 - slice) / 16.0f;
+    float u0 = TEX_U(kHugeArt[kind].crownX + c0), u1 = TEX_U(kHugeArt[kind].crownX + c1);
+    float v0 = TEX_V(kHugeArt[kind].crownY), v1 = TEX_V(kHugeArt[kind].crownY + kHugeArt[kind].rows);
+    int gx = kHugeArt[kind].groundX + kHugeArt[kind].margin + slice;
+
+    EmitGround(builder, inst, x, y, TEX_U(gx), TEX_V(kHugeArt[kind].groundY), TEX_U(gx + 16),
+               TEX_V(kHugeArt[kind].groundY + 16));
+    {
+        VoxelVertex card[4] = {
+            {x0, baseHeight + rise, baseZ - run, u0, v0, 1.0f},
+            {x1, baseHeight + rise, baseZ - run, u1, v0, 1.0f},
+            {x1, baseHeight,        baseZ,       u1, v1, 1.0f},
+            {x0, baseHeight,        baseZ,       u0, v1, 1.0f},
+        };
+        builder->rounded = true;
+        EmitSplitCard(builder, &card[0], &card[1], &card[2], &card[3],
+                      kHugeArt[kind].crownX + c0, kHugeArt[kind].crownY, c1 - c0, kHugeArt[kind].rows);
+        builder->rounded = false;
+    }
+}
+
+/* A secondary tileset's 2x2 tree: its own (OwnLargePart) or the General's
+ * drawn by it (Jagged Pass's). Against rock it stands up steeper. */
+static bool SecondaryLarge(const void *secondaryTileset, int metatileId)
+{
+    return metatileId >= SECONDARY_ID
+        && (OwnLargePart(secondaryTileset, metatileId, NULL) >= 0
+            || LavaridgeLargePart(secondaryTileset, metatileId, NULL) >= 0);
+}
+
 static void EmitCell(VoxelBuilder *builder, const VoxelMapInstance *inst, const void *secondaryTileset,
-                     int32_t x, int32_t y, int32_t part, int32_t metatileId, bool rock)
+                     int32_t x, int32_t y, int32_t part, int32_t metatileId, bool rock,
+                     float crownLift, float crownShift)
 {
     const LargeArt *art = LargeArtOf(secondaryTileset, metatileId);
     int32_t col = part & 1, row = part >> 1;
@@ -700,14 +866,23 @@ static void EmitCell(VoxelBuilder *builder, const VoxelMapInstance *inst, const 
         EmitSmallCell(builder, inst, x, y, secondaryTileset, metatileId, part, rock);
         return;
     }
+    if (part == VOXEL_TREE_HUGE)
+    {
+        int kind;
+        int slice = HugeSlice(secondaryTileset, metatileId, &kind);
+
+        EmitHugeCell(builder, inst, x, y, slice, kind, rock);
+        return;
+    }
     /* over the water: its roots and shadow just off the surface, where the
      * water shows through and keeps its animation */
     if (art->decal)
         VoxelMesh_Top(builder, (float)x, (float)y, 0.02f, 0.0f, u0, v0, u1, v1, 1.0f);
     else
         EmitGround(builder, inst, x, y, u0, v0, u1, v1);
-    EmitCrownCard(builder, art, x, y, col, row,
-                  rock && metatileId >= SECONDARY_ID && OwnLargePart(secondaryTileset, metatileId, NULL) >= 0);
+    builder->lift = crownLift;
+    builder->shift = crownShift;
+    EmitCrownCard(builder, art, x, y, col, row, rock && SecondaryLarge(secondaryTileset, metatileId));
 }
 
 /* A tree part at a cell anywhere: this map's, the next map's (its own
@@ -747,7 +922,7 @@ static void EmitMissingRow(VoxelBuilder *builder, const VoxelMapInstance *inst, 
     int32_t other = row == 0 ? y + 1 : y - 1;
     bool own = metatileId >= SECONDARY_ID && OwnLargePart(secondaryTileset, metatileId, NULL) >= 0;
 
-    if (part == VOXEL_TREE_SMALL || part == VOXEL_TREE_GRASS)
+    if (part == VOXEL_TREE_SMALL || part == VOXEL_TREE_GRASS || part == VOXEL_TREE_HUGE)
         return;
     if (own)
     {
@@ -761,7 +936,7 @@ static void EmitMissingRow(VoxelBuilder *builder, const VoxelMapInstance *inst, 
         if (VoxelTree_Part(inst->secondaryTileset, VoxelWorld_GetMetatileId(x, other)) == (part ^ 2))
             return;
     }
-    EmitCrownCard(builder, LargeArtOf(secondaryTileset, metatileId), x, other, part & 1, row ^ 1, rock && own);
+    EmitCrownCard(builder, LargeArtOf(secondaryTileset, metatileId), x, other, part & 1, row ^ 1, rock && SecondaryLarge(secondaryTileset, metatileId));
 }
 
 /*
@@ -806,20 +981,41 @@ void VoxelTree_EmitInstance(VoxelBuilder *builder, const VoxelMapInstance *inst,
             if (part >= 0)
             {
                 float lift = VoxelRelief_CellLift(inst, x, y);
-                bool rock = AgainstRock(inst, x, y, lift);
+                /* a secondary tileset's General-like tree has its upper row
+                 * as a part too: it leans as its trunk row does */
+                int ty = (part == 0 || part == 1) && SecondaryLarge(inst->secondaryTileset, metatileId)
+                       && y + 1 < inst->originY + inst->height
+                       && VoxelTree_Part(inst->secondaryTileset, VoxelWorld_GetMetatileId(x, y + 1)) == (part | 2)
+                       ? y + 1 : y;
+                float tyLift = ty == y ? lift : VoxelRelief_CellLift(inst, x, ty);
+                bool rock = AgainstRock(inst, x, ty, tyLift);
 
                 /* a 2x2 tree is one: both its columns stand alike, as
                  * either one's back is rock */
-                if (part == 2 || part == 3)
+                if (part == VOXEL_TREE_HUGE)
                 {
-                    int32_t other = part == 2 ? x + 1 : x - 1;
+                    /* a 3x3 tree is one too: its columns alike (three, or
+                     * four for one half a cell over) */
+                    int slice = HugeSlice(inst->secondaryTileset, metatileId, NULL);
+                    int left = x - (slice + 8) / 16, right = x + (47 - slice) / 16;
+
+                    for (int other = left; other <= right; ++other)
+                        if (other != x && other >= inst->originX && other < inst->originX + inst->width)
+                            rock = rock || AgainstRock(inst, other, y, lift);
+                }
+                else if (part == 2 || part == 3 || ty != y)
+                {
+                    int other = (part & 1) == 0 ? x + 1 : x - 1;
 
                     if (other >= inst->originX && other < inst->originX + inst->width)
-                        rock = rock || AgainstRock(inst, other, y, lift);
+                        rock = rock || AgainstRock(inst, other, ty, tyLift);
                 }
                 builder->lift = lift;
                 builder->shift = VoxelRelief_CellShift(inst, x, y);
-                EmitCell(builder, inst, inst->secondaryTileset, x, y, part, metatileId, rock);
+                /* the upper row's crown at its trunk's lift, so a crown over
+                 * a terrace's edge is not split between two levels */
+                EmitCell(builder, inst, inst->secondaryTileset, x, y, part, metatileId, rock,
+                         tyLift, ty == y ? builder->shift : VoxelRelief_CellShift(inst, x, ty));
                 /* At the tree's own lift, so both rows meet. */
                 EmitMissingRow(builder, inst, inst->secondaryTileset, x, y, part, metatileId, rock);
                 builder->lift = 0.0f;
@@ -866,7 +1062,7 @@ void VoxelTree_EmitBorder(VoxelBuilder *builder, int32_t x0, int32_t y0, int32_t
                 VoxelMesh_BorderLevel(x, y, &level, &shift);
                 builder->lift = level;
                 builder->shift = shift;
-                EmitCell(builder, NULL, current->secondaryTileset, x, y, part, metatileId, false);
+                EmitCell(builder, NULL, current->secondaryTileset, x, y, part, metatileId, false, level, shift);
                 EmitMissingRow(builder, NULL, current->secondaryTileset, x, y, part, metatileId, false);
                 builder->lift = 0.0f;
                 builder->shift = 0.0f;
