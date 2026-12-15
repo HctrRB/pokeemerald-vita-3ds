@@ -31,6 +31,7 @@ export const DICTIONARY = Object.freeze({
     hero_lead:
       "Explore Pokémon Emerald's tropical region like never before: sunlit 3D voxel cities, rain-swept routes, roaming wild Pokémon, 3D battles, and your partner walking right behind you. Build a PS Vita VPK in your browser in English, Spanish, French, Italian or Brazilian Portuguese. Select Brazilian Portuguese after loading a clean English BPEE dump.",
     hero_cta_build: "Build Your VPK Now",
+    hero_cta_wiki: "Player Wiki",
     hero_cta_features: "Explore Hoenn",
     hero_step_1: "Drop your clean .gba / .zip",
     hero_step_2: "Build VPK in your browser",
@@ -216,6 +217,7 @@ export const DICTIONARY = Object.freeze({
     hero_lead:
       "Recorre la región tropical de Hoenn como nunca antes: ciudades voxel en 3D bañadas por el sol, rutas bajo la lluvia, Pokémon salvajes libres por el campo, combates en 3D y tu compañero caminando detrás de ti. Genera un VPK para PS Vita en inglés, español, francés, italiano o portugués de Brasil. Para jugar en portugués de Brasil, carga un volcado inglés BPEE y selecciona el idioma.",
     hero_cta_build: "Generar tu VPK Ahora",
+    hero_cta_wiki: "Wiki del Jugador",
     hero_cta_features: "Explorar Hoenn",
     hero_step_1: "Arrastra tu .gba / .zip limpio",
     hero_step_2: "Genera el VPK en el navegador",

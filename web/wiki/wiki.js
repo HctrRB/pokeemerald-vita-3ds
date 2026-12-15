@@ -41,8 +41,8 @@ const STRINGS = Object.freeze({
     skip_to_content: "Skip to content",
     nav_home: "Overview",
     nav_events: "Events",
+    nav_dex: "National Dex",
     nav_mechanics: "Mechanics",
-    nav_dex: "Pokédex",
     nav_hoenn: "Hoenn",
     nav_guides: "Install",
     nav_changes: "Changes",
@@ -71,11 +71,11 @@ const STRINGS = Object.freeze({
     home_events_title: "Postgame Events (6 Guides · 7 Catches)",
     home_events_desc: "Spoiler-free hints followed by expandable step-by-step solutions for Jirachi, Celebi, Deoxys, Mew, Lugia, Ho-Oh, and Southern Island Latias/Latios.",
     home_events_cta: "Browse all 6 event guides →",
-    home_dex_title: "National & Hoenn Pokédex (386 Species)",
-    home_dex_desc: "Base stats, abilities, exact Gen 3 + Trade-Lv.40 evolutions, event links, and time-aware Hoenn encounter rates generated from source.",
-    home_dex_cta: "Open Pokédex →",
-    home_hoenn_title: "Hoenn Area Index (64 Encounter Zones)",
-    home_hoenn_desc: "Grass, surf, rock smash, rod tiers, Feebas/Mirage specials, DexNav groupings, and Morning/Day/Night Timed Encounters per area.",
+    home_dex_title: "National Pokédex (386 Species)",
+    home_dex_desc: "Base stats, abilities, exact Gen 3 + Lv. 40 trade evolutions, event links, and habitats (includes a 202-species Hoenn regional filter).",
+    home_dex_cta: "Open National Pokédex →",
+    home_hoenn_title: "Hoenn Area & Route Tables (64 Zones)",
+    home_hoenn_desc: "Explore by route, town, cave, or dive area: grass, surf, rock smash, rod tiers, Feebas/Mirage specials, DexNav groups, and timed slots.",
     home_hoenn_cta: "Explore Hoenn areas →",
     home_mechanics_title: "Vita Mechanics & Options",
     home_mechanics_desc: "Timed encounter windows, Wild Chase rules, Remote PC storage, Balanced EXP Share math, PokéNav uncaught filter, and Fixed Seed.",
@@ -116,8 +116,8 @@ const STRINGS = Object.freeze({
     mechanics_col_where: "Areas",
     mechanics_rules_title: "How it works",
     mechanics_sources_title: "Reference sources",
-    dex_title: "National & Hoenn Pokédex",
-    dex_lead: "386 species parsed directly from Emerald Vita v0.7 source data, cross-linked to Hoenn habitats and postgame events.",
+    dex_title: "National Pokédex (386 Species)",
+    dex_lead: "All 386 species parsed directly from Emerald Vita v0.7 source data, with a toggleable 202-species Hoenn regional filter and cross-links to areas and events.",
     dex_search_label: "Search by # / name / type / ability / area",
     dex_search_placeholder: "e.g. 385, Jirachi, Steel, Route 114, Nidoran F…",
     dex_filter_scope: "Pokédex",
@@ -275,8 +275,8 @@ const STRINGS = Object.freeze({
     skip_to_content: "Ir al contenido",
     nav_home: "Inicio",
     nav_events: "Eventos",
+    nav_dex: "Nacional",
     nav_mechanics: "Mecánicas",
-    nav_dex: "Pokédex",
     nav_hoenn: "Hoenn",
     nav_guides: "Instalación",
     nav_changes: "Cambios",
@@ -305,11 +305,11 @@ const STRINGS = Object.freeze({
     home_events_title: "Eventos Postliga (6 Guías · 7 Capturas)",
     home_events_desc: "Pistas sin destripes seguidas de soluciones paso a paso desplegables para Jirachi, Celebi, Deoxys, Mew, Lugia, Ho-Oh y Latias/Latios en Isla del Sur.",
     home_events_cta: "Ver las 6 guías de eventos →",
-    home_dex_title: "Pokédex Nacional y de Hoenn (386 Especies)",
-    home_dex_desc: "Estadísticas base, habilidades, evoluciones exactas de 3.ª gen + nivel 40 por intercambio, eventos y encuentros por horario generados desde el código.",
-    home_dex_cta: "Abrir Pokédex →",
-    home_hoenn_title: "Índice de Zonas de Hoenn (64 Zonas)",
-    home_hoenn_desc: "Hierba, surf, golpe roca, cañas de pescar, reglas especiales de Feebas/Isla Espejismo, grupos de DexNav y tabla Mañana/Día/Noche.",
+    home_dex_title: "Pokédex Nacional (386 Especies)",
+    home_dex_desc: "Estadísticas base, habilidades, evoluciones de 3.ª gen + Nv. 40 por intercambio y hábitats (incluye filtro regional para los 202 de Hoenn).",
+    home_dex_cta: "Abrir Pokédex Nacional →",
+    home_hoenn_title: "Zonas y Rutas de Hoenn (64 Zonas)",
+    home_hoenn_desc: "Explora por ruta, pueblo, cueva o inmersión: hierba, surf, golpe roca, cañas, reglas de Feebas/Isla Espejismo, DexNav y horarios.",
     home_hoenn_cta: "Explorar zonas de Hoenn →",
     home_mechanics_title: "Mecánicas y Opciones de Vita",
     home_mechanics_desc: "Franjas horarias de encuentros, Persecución, PC Remoto, cálculo de Repartir EXP Equilibrado, filtro sin capturar en PokéNav y Semilla Fija.",
@@ -350,8 +350,8 @@ const STRINGS = Object.freeze({
     mechanics_col_where: "Zonas",
     mechanics_rules_title: "Cómo funciona",
     mechanics_sources_title: "Fuentes de referencia",
-    dex_title: "Pokédex Nacional y de Hoenn",
-    dex_lead: "386 especies extraídas directamente de los archivos de Esmeralda Vita v0.7, enlazadas con sus hábitats de Hoenn y eventos.",
+    dex_title: "Pokédex Nacional (386 Especies)",
+    dex_lead: "Las 386 especies extraídas directamente de los archivos de Esmeralda Vita v0.7, con filtro regional de Hoenn (202) y enlaces a zonas y eventos.",
     dex_search_label: "Buscar por # / nombre / tipo / habilidad / zona",
     dex_search_placeholder: "Ej.: 385, Jirachi, Acero, Ruta 114, Nidoran F…",
     dex_filter_scope: "Pokédex",
@@ -743,8 +743,8 @@ function getNavItems() {
   const items = [
     { id: "home", href: "#/", labelKey: "nav_home" },
     { id: "events", href: "#/events", labelKey: "nav_events" },
-    { id: "mechanics", href: "#/mechanics", labelKey: "nav_mechanics" },
     { id: "dex", href: "#/dex", labelKey: "nav_dex" },
+    { id: "mechanics", href: "#/mechanics", labelKey: "nav_mechanics" },
     { id: "hoenn", href: "#/hoenn", labelKey: "nav_hoenn" },
     { id: "guides", href: "#/guides", labelKey: "nav_guides" },
     { id: "changes", href: "#/changes", labelKey: "nav_changes" }
@@ -1228,8 +1228,8 @@ async function renderHome() {
     { id: "sec-home-search", label: t("home_search_label") },
     { id: "sec-home-events", label: t("home_events_title") },
     { id: "sec-home-dex", label: t("home_dex_title") },
-    { id: "sec-home-hoenn", label: t("home_hoenn_title") },
     { id: "sec-home-mechanics", label: t("home_mechanics_title") },
+    { id: "sec-home-hoenn", label: t("home_hoenn_title") },
     { id: "sec-home-guides", label: t("home_guides_title") },
     { id: "sec-home-builder", label: t("home_builder_title") }
   ];
@@ -1263,25 +1263,21 @@ async function renderHome() {
 
   els.article.appendChild(
     el("section", { class: "wiki-section", id: "sec-home-events" }, [
-      el("h2", { class: "wiki-h2" }, t("home_events_title")),
-      el("p", { class: "wiki-p" }, t("home_events_desc")),
-      el("div", { style: "margin-top: 12px; margin-bottom: 14px;" }, eventChips),
-      el("a", { href: "#/events", class: "wiki-link-inline" }, t("home_events_cta"))
-    ])
-  );
-
-  els.article.appendChild(
-    el("section", { class: "wiki-section", id: "sec-home-dex" }, [
       el("div", { class: "wiki-card-grid" }, [
         el("article", { class: "wiki-card" }, [
+          el("h2", { class: "wiki-card-title" }, t("home_events_title")),
+          el("p", { class: "wiki-p" }, t("home_events_desc")),
+          el("div", { style: "margin-top: 4px; margin-bottom: 6px;" }, eventChips),
+          el("a", { href: "#/events", class: "wiki-link-inline" }, t("home_events_cta"))
+        ]),
+        el("article", { class: "wiki-card", id: "sec-home-dex" }, [
           el("h2", { class: "wiki-card-title" }, t("home_dex_title")),
           el("p", { class: "wiki-p" }, t("home_dex_desc")),
+          el("div", { class: "wiki-chip-row" }, [
+            el("a", { href: "#/dex/385", class: "wiki-chip-link" }, "#385 Jirachi"),
+            el("a", { href: "#/dex/386", class: "wiki-chip-link" }, "#386 Deoxys")
+          ]),
           el("a", { href: "#/dex", class: "wiki-link-inline" }, t("home_dex_cta"))
-        ]),
-        el("article", { class: "wiki-card", id: "sec-home-hoenn" }, [
-          el("h2", { class: "wiki-card-title" }, t("home_hoenn_title")),
-          el("p", { class: "wiki-p" }, t("home_hoenn_desc")),
-          el("a", { href: "#/hoenn", class: "wiki-link-inline" }, t("home_hoenn_cta"))
         ])
       ])
     ])
@@ -1289,10 +1285,21 @@ async function renderHome() {
 
   els.article.appendChild(
     el("section", { class: "wiki-section", id: "sec-home-mechanics" }, [
-      el("h2", { class: "wiki-h2" }, t("home_mechanics_title")),
-      el("p", { class: "wiki-p" }, t("home_mechanics_desc")),
-      el("p", { class: "wiki-p", style: "margin-top: 10px;" }, [
-        el("a", { href: "#/mechanics", class: "wiki-link-inline" }, t("home_mechanics_cta"))
+      el("div", { class: "wiki-card-grid" }, [
+        el("article", { class: "wiki-card" }, [
+          el("h2", { class: "wiki-card-title" }, t("home_mechanics_title")),
+          el("p", { class: "wiki-p" }, t("home_mechanics_desc")),
+          el("a", { href: "#/mechanics", class: "wiki-link-inline" }, t("home_mechanics_cta"))
+        ]),
+        el("article", { class: "wiki-card", id: "sec-home-hoenn" }, [
+          el("h2", { class: "wiki-card-title" }, t("home_hoenn_title")),
+          el("p", { class: "wiki-p" }, t("home_hoenn_desc")),
+          el("div", { class: "wiki-chip-row" }, [
+            el("a", { href: "#/hoenn/route114", class: "wiki-chip-link" }, state.lang === "es" ? "Ruta 114" : "Route 114"),
+            el("a", { href: "#/hoenn/meteor-falls", class: "wiki-chip-link" }, state.lang === "es" ? "Cascada Meteoro" : "Meteor Falls")
+          ]),
+          el("a", { href: "#/hoenn", class: "wiki-link-inline" }, t("home_hoenn_cta"))
+        ])
       ])
     ])
   );
@@ -1680,14 +1687,28 @@ async function renderMechanics() {
     if (sec.highlights && sec.highlights.length > 0) {
       const tbody = el("tbody");
       for (const h of sec.highlights) {
-        const spCell = h.speciesId
-          ? el("a", { href: `#/dex/${h.speciesId}`, class: "wiki-link-inline" }, h.species)
-          : el("strong", null, h.species);
+        const spIds = Array.isArray(h.speciesIds) && h.speciesIds.length > 0
+          ? h.speciesIds
+          : (h.speciesId ? [h.speciesId] : []);
+        const spCell = spIds.length > 1
+          ? el("span", null, spIds.flatMap((sid, idx) => {
+              const name = QUICK_SPECIES_NAMES[sid] || `#${padDex(sid)}`;
+              const node = el("a", { href: `#/dex/${sid}`, class: "wiki-link-inline" }, name);
+              return idx > 0 ? [" & ", node] : [node];
+            }))
+          : (spIds.length === 1
+              ? el("a", { href: `#/dex/${spIds[0]}`, class: "wiki-link-inline" }, h.species)
+              : el("strong", null, h.species));
+        const areaLinks = Array.isArray(h.areaSlugs) && h.areaSlugs.length > 0
+          ? el("div", { class: "wiki-chip-row", style: "margin-top: 6px;" }, h.areaSlugs.map((slug) =>
+              el("a", { href: `#/hoenn/${slug}`, class: "wiki-chip-link" }, slug)
+            ))
+          : null;
         tbody.appendChild(
           el("tr", null, [
             el("td", null, spCell),
             el("td", null, loc(h.when)),
-            el("td", null, loc(h.areas))
+            el("td", null, areaLinks ? [el("span", null, loc(h.areas)), areaLinks] : loc(h.areas))
           ])
         );
       }

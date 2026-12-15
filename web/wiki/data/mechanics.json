@@ -92,6 +92,7 @@
         {
           "species": "Solrock & Lunatone",
           "speciesId": 338,
+          "speciesIds": [338, 337],
           "when": { "en": "Solrock: Morning & Day · Lunatone: Night", "es": "Solrock: Mañana y Día · Lunatone: Noche" },
           "areas": { "en": "Meteor Falls (1F 1R/2R, B1F 1R/2R, Steven's Cave)", "es": "Cascada Meteoro (todas las salas con tabla terrestre)" },
           "areaSlugs": ["meteor-falls"]

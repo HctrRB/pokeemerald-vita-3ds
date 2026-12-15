@@ -91,29 +91,31 @@
       },
       "bullets": {
         "en": [
-          "Expanded Fly sky transition to cover the full 16:9 viewport with moving foreground clouds and airborne sky encounters.",
-          "Extended relief/building data validation (293 building pages, VXB9 switches, VXL4 bounds) without inflating the resident GPU cache.",
-          "Improved rain visibility across camera angles, enclosed cave cool fog/dust, vertical stair tread depth, actor shadow casting, and animated battle idles.",
-          "Hardened flash save writes (atomic single-flush rotation with checksummed primary/backup recovery) and separated authored event maps cleanly in web payload packaging."
+          "Expanded Fly sky transition to cover the full 16:9 viewport with moving foreground clouds and passing airborne sky Pokémon.",
+          "Updated 3D world rendering across bridge decks, vertical stairs, 293 building pages (VXB9/VXL4 bounds without growing the resident GPU cache), water reflections, terrain contact shadows, reactive foliage/grass, and cool fog/dust in enclosed caves.",
+          "Overworld weather includes Route 119's cycling weather sequence (sunny, rain, thunderstorm, rain) and Route 113 volcanic ash alongside multi-angle precipitation visibility.",
+          "Animated battle idle frames and faint cry/slide timing, plus atomic flash save writes with checksummed primary/backup recovery for interrupted saves.",
+          "Preserves the native 960×544 Vita touch interface across START, bag, boxes, and field prompts while separating authored event maps in web payload packaging."
         ],
         "es": [
-          "Ampliada la escena aérea de Vuelo a todo el visor 16:9 con nubes móviles y encuentros aéreos.",
-          "Ampliadas las tablas de edificios y relieve (293 páginas de edificios, VXB9 y límites VXL4) sin aumentar la caché residente en GPU.",
-          "Mejorada la visibilidad de la lluvia según el ángulo de cámara, niebla fría/polvo en cuevas cerradas, peldaños verticales en escaleras, sombras y animaciones en combate.",
-          "Endurecida la escritura de partida en memoria flash (escritura única con rotación de copia respaldada por checksum) y separación limpia de salas nuevas en el paquete web."
+          "Ampliada la escena aérea de Vuelo a todo el visor 16:9 con nubes en primer plano y Pokémon pasando en el cielo.",
+          "Actualizado el mundo 3D en tableros de puentes, escaleras verticales, 293 páginas de edificios (límites VXB9/VXL4 sin inflar la caché residente de GPU), reflejos de agua, sombras de terreno, hierba reactiva y niebla fría/polvo en cuevas cerradas.",
+          "El clima de campo incluye el ciclo climático de la Ruta 119 (sol, lluvia, tormenta y lluvia) y la ceniza volcánica de la Ruta 113 junto con lluvia visible desde cualquier ángulo.",
+          "Animaciones de reposo y debilitamiento en combate, además de escritura de partida atómica con copia de seguridad verificada por checksum para recuperación ante guardados interrumpidos.",
+          "Mantiene los menús táctiles nativos de Vita a 960×544 y separa las salas nuevas de eventos en el paquete web."
         ]
       }
     }
   ],
   "caveats": {
     "en": [
-      "Work in progress under active hardware testing — save regularly and keep backups of ux0:data/POKEVITA/saves/.",
+      "Work in progress under active hardware testing — save regularly and keep backups of ux0:data/POKEVITA/saves/ (no claims of complete console coverage or full upstream parity).",
       "Vita3K currently displays a black screen; play and verify on a real PlayStation Vita.",
       "Several full-screen GBA mini-scenes (slots, roulette, contests, Hall of Fame, Battle Dome/Factory, etc.) and secondary lists remain pending hardware check.",
       "Link battles, recorded battles, Wally's catching tutorial, and Battle Arena judgment retain the GBA battle HUD; Battle Frontier and 16:9 margins continue to be refined across releases."
     ],
     "es": [
-      "Proyecto en pruebas activas en consola real: guarda a menudo y haz copias periódicas de ux0:data/POKEVITA/saves/.",
+      "Proyecto en pruebas activas en consola real: guarda a menudo y haz copias periódicas de ux0:data/POKEVITA/saves/ (sin garantías de cobertura total en consola ni paridad completa con Emerald 3DS).",
       "Vita3K muestra actualmente pantalla negra; juega y comprueba siempre en una PS Vita física.",
       "Varias escenas GBA a pantalla completa (tragaperras, ruleta, concursos, Hall de la Fama, Frente Batalla, etc.) y listas secundarias están pendientes de validación en consola.",
       "Los combates en enlace/grabados, el tutorial de captura de Blasco y el juicio de la Sierpe/Arena conservan el HUD GBA; el Frente Batalla y márgenes 16:9 siguen afinándose entre versiones."
