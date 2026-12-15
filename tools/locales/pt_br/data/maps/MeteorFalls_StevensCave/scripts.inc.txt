@@ -6,3 +6,20 @@ Você…\nNão imaginava que tinha tanta força…$
 
 [MeteorFalls_StevensCave_Text_MyPredictionCameTrue] a94ca14839
 STEVEN: Pensando bem, desde que nos\nvimos na CAVERNA GRANITO, em DEWFORD,\ltive esse pressentimento.\pAchei que um dia você ia chegar\nao topo da LIGA.\pCostumo acertar as minhas previsões.\pE pra onde você vai agora?\p… … … … … …\n… … … … … …\pFufufu, nem eu sei te dizer.$
+
+[MeteorFalls_StevensCave_Text_CosmicHint] 7f4969ec6d
+STEVEN: Ah, sim. Talvez você também\n
+tenha ouvido.\p
+O CENTRO ESPACIAL capta um sinal\n
+fraco do fundo desta catarata.\p
+Eu o analisei. Não é mera geologia.\n
+Ele cresce e diminui como\l
+{STR_VAR_1}, o golpe que tira\n
+força do próprio espaço.\p
+Lá embaixo, onde vivem os BAGON,\n
+há marcas na parede…\l
+O sol e a lua.\p
+De dia, SOLROCK flutuam por estas\n
+cavernas. À noite, LUNATONE.\p
+O que uma pedra pode desejar…\n
+Nem eu saberia dizer.$
