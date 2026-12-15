@@ -870,7 +870,8 @@ bool VoxelWorld_IsVisibleReflectiveSurface(int32_t worldX, int32_t worldY)
     metatileId = block & MAPGRID_METATILE_ID_MASK;
     behavior = UNPACK_BEHAVIOR(GetMetatileAttribute(inst, metatileId));
     if (!MetatileBehavior_IsReflective(behavior) && !MetatileBehavior_IsIce(behavior))
-        return false;
+        return VoxelWorld_ClassifyTile(worldX, worldY) == VOXEL_SHAPE_WATER
+            && behavior != MB_REFLECTION_UNDER_BRIDGE;
     /* A bridge's deck over a pond (Route 104's pier, the only one there is):
      * the GBA shows a walker's reflection under the bridge, in the water the
      * planks hide; here the deck is no water surface, and a reflection laid

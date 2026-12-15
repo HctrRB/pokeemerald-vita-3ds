@@ -2122,7 +2122,12 @@ uint32_t VoxelEntities_Emit(VoxelBuilder *builder, uint16_t *atlas, const VoxelC
             EmitCastShadow(shadows, shadowLight, &sSlots[i], i, card->worldX, card->worldZ, rightX, rightZ,
                            stretch, card->shade, card->rise > 0.0f ? rise : 0.0f, 1.0f, &receiver);
         }
-        if (reflections != NULL && snap->objectEvents[i].hasReflection)
+        // The 2D ground effect may be absent over surfable water. Let the
+        // strip clipper decide coverage at the interpolated shoreline.
+        if (reflections != NULL && !underBridge
+         && (snap->objectEvents[i].hasReflection
+          || VoxelWorld_IsVisibleReflectiveSurface((int32_t)floorf(card->worldX + 0.5f),
+                                                   (int32_t)floorf(card->worldZ + 1.0f))))
             EmitReflection(reflections, &sSlots[i], i, card->worldX, card->worldZ,
                            rightX, rightZ, stretch);
         if (underBridge)
