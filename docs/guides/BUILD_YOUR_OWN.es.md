@@ -1,7 +1,7 @@
 # Compila tu propia VPK
 
 Type: guide · Audience: players · Status: current
-Verified against: `v0.6.2` · In English: [BUILD_YOUR_OWN.md](BUILD_YOUR_OWN.md)
+Verified against: `v0.7` · In English: [BUILD_YOUR_OWN.md](BUILD_YOUR_OWN.md)
 
 > **En desarrollo y en pruebas.** Por favor, reporta los errores que encuentres (ver el final de esta guía).
 

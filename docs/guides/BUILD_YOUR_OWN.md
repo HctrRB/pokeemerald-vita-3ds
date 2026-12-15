@@ -1,7 +1,7 @@
 # Build your own VPK
 
 Type: guide · Audience: players · Status: current
-Verified against: `v0.6.2` · En español: [BUILD_YOUR_OWN.es.md](BUILD_YOUR_OWN.es.md)
+Verified against: `v0.7` · En español: [BUILD_YOUR_OWN.es.md](BUILD_YOUR_OWN.es.md)
 
 > **Work in progress, in active testing.** Please report the bugs you find (see the end of this guide).
 
