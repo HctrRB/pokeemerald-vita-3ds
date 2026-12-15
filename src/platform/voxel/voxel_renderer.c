@@ -10144,6 +10144,27 @@ static void SkyQuad(float x, float y, float w, float h, float u, float v, float 
     glDrawArrays(GL_TRIANGLE_FAN, 0, 4);
 }
 
+// The free lower-right corner of the flight atlas holds a feathered cloud.
+static void SkyCloudImage(uint32_t *pixels)
+{
+    static const float lobes[][4] = {
+        {8, 18, 7, 7}, {15, 13, 8, 10}, {22, 16, 6, 8}, {25, 20, 6, 5}, {16, 21, 12, 6}
+    };
+    for (int y = 0; y < 32; ++y)
+    for (int x = 0; x < 32; ++x)
+    {
+        float a = 0;
+        for (unsigned i = 0; i < sizeof(lobes) / sizeof(lobes[0]); ++i)
+        {
+            const float dx = (x - lobes[i][0]) / lobes[i][2];
+            const float dy = (y - lobes[i][1]) / lobes[i][3];
+            a = fmaxf(a, 1 - dx * dx - dy * dy);
+        }
+        const unsigned alpha = (unsigned)(255 * fminf(1, a * 2.2f));
+        pixels[128 * y + x] = (alpha << 24) | 0x00ffffffu;
+    }
+}
+
 static void DrawSkyFlight(const VoxelFlySky *sky)
 {
     static GLuint texture;
@@ -10160,6 +10181,11 @@ static void DrawSkyFlight(const VoxelFlySky *sky)
         const int a = SkyImage(pixels, sky->mount, sky->colors[0], side, false);
         const int b = SkyImage(pixels + 64, sky->mount + side * side / 2, sky->colors[0], side, false);
         SkyImage(pixels + 128 * 64, sky->rider, sky->colors[1], 32, sky->mirror);
+        for (unsigned i = 0; i < sky->birdCount && i < 2; ++i)
+            for (unsigned frame = 0; frame < 2; ++frame)
+                SkyImage(pixels + (64 + i * 32) * 128 + 32 + frame * 32,
+                         sky->birds[i] + frame * 512, sky->birdColors[i], 32, true);
+        SkyCloudImage(pixels + 128 * 64 + 96);
         if (!texture)
             glGenTextures(1, &texture);
         if (texture)
@@ -10212,6 +10238,18 @@ static void DrawSkyFlight(const VoxelFlySky *sky)
     }
     glBindTexture(GL_TEXTURE_2D, texture);
     glColor4f(1, 1, 1, opacity);
+    // Two crossings behind the rider. No live object or sprite slots.
+    for (int i = 0; sky->birdCount && i < 3; ++i)
+    {
+        const float t = (n - FLY_ENTER - (i == 2 ? 80 : 6 + 13 * i)) / (i == 2 ? 64.0f : 78.0f);
+        if (t <= 0 || t >= 1)
+            continue;
+        const float scale = i == 2 ? 2.4f : 1.6f - 0.3f * i;
+        const float by = (i == 2 ? 0.58f : 0.18f + i * 0.13f) + 0.035f * sinf(7 * t + i);
+        const float u = ((sky->tick / 7 + i) & 1) ? 0.5f : 0.25f;
+        const float v = sky->birdCount > 1 && i == 2 ? 0.75f : 0.5f;
+        SkyQuad(t * 1.24f - 0.12f, by, 32 * scale / 960, 32 * scale / 544, u, v, 0.25f, 0.25f);
+    }
     SkyQuad(x - 16 * px, y + (seat - side / 2 - 25) * py, 32 * px, 32 * py, 0, 0.5f, 0.25f, 0.25f);
     SkyQuad(x - side * px / 2, y - side * py / 2, side * px, side * py,
             (sky->tick / 9) % 2 ? 0.5f : 0, 0, side / 128.0f, side / 128.0f);
@@ -10221,6 +10259,17 @@ static void DrawSkyFlight(const VoxelFlySky *sky)
         glColor4f(1, 1, 1, opacity * 0.48f);
         SkyQuad(0, 0, 1, 1, 5.0f - n * 0.023f, 0.18f, 2.4f, 1.36f);
     }
+    // Foreground banks use the same upload even when the field has no fog.
+    glBindTexture(GL_TEXTURE_2D, texture);
+    for (int i = 0; i < 3; ++i)
+    {
+        const float phase = n * (0.012f + i * 0.003f) + i * 0.37f;
+        const float left = (phase - floorf(phase)) * 1.92f - 0.90f;
+        glColor4f(0.94f, 0.98f, 1.0f, opacity * (i == 1 ? 0.48f : 0.82f));
+        SkyQuad(left, i == 1 ? 0.43f : 0.62f + i * 0.035f, 0.89f, 0.46f,
+                0.75f, 0.5f, 0.25f, 0.25f);
+    }
+    glColor4f(1, 1, 1, 1);
     glDisableClientState(GL_TEXTURE_COORD_ARRAY);
 }
 

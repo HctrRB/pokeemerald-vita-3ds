@@ -14,6 +14,9 @@ typedef struct
     uint8_t width;
     bool mirror;
     uint16_t colors[2][16];
+    uint8_t birdCount;
+    uint16_t birdColors[2][16];
+    uint8_t birds[2][1024]; // two 32x32 frames per visitor
     uint8_t rider[512];
     uint8_t mount[4096]; // two consecutive GBA 4bpp frames, up to 64x64
 } VoxelFlySky;

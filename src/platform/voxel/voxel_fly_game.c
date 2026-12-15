@@ -19,6 +19,12 @@
 #include "platform.h"
 #include "platform/game_frame.h"
 #include "voxel_world.h"
+#include "pokemon.h"
+#include "wild_encounter.h"
+#include "constants/maps.h"
+#include "constants/species.h"
+#include "constants/pokemon.h"
+#include "constants/wild_encounter.h"
 
 /* Core 1 state */
 static VoxelFly sFly;
@@ -40,12 +46,102 @@ extern bool8 FollowerMon_FlyFrames(u32 slot, VoxelFlySky *sky);
 static VoxelFlySky sSky;
 static uint32_t sGeneration;
 
+// Local wildlife selection adapted from Emerald 3DS 3ds_fly_sky.c, see NOTICE.md.
+extern bool8 FollowerMon_FlyVisitor(u16 species, VoxelFlySky *sky);
+
+static bool IsFlying(u16 species)
+{
+    if (species == SPECIES_GYARADOS)
+        return false;
+    return species != SPECIES_NONE && species < NUM_SPECIES
+        && (gSpeciesInfo[species].types[0] == TYPE_FLYING || gSpeciesInfo[species].types[1] == TYPE_FLYING);
+}
+
+
+static unsigned AddNatives(const struct WildPokemonInfo *info, u32 count, uint16_t *species, unsigned n, unsigned max)
+{
+    u32 i;
+    unsigned j;
+
+    if (info == NULL || info->wildPokemon == NULL)
+        return n;
+    for (i = 0; i < count && n < max; i++)
+    {
+        u16 s = info->wildPokemon[i].species;
+
+        if (!IsFlying(s))
+            continue;
+        for (j = 0; j < n && species[j] != s; j++)
+            ;
+        if (j == n)
+            species[n++] = s;
+    }
+    return n;
+}
+
+static unsigned AddMapNatives(u8 group, u8 num, uint16_t *species, unsigned n, unsigned max)
+{
+    u32 i;
+
+    for (i = 0; gWildMonHeaders[i].mapGroup != MAP_GROUP(MAP_UNDEFINED); i++)
+    {
+        const struct WildPokemonHeader *h = &gWildMonHeaders[i];
+
+        if (h->mapGroup != group || h->mapNum != num)
+            continue;
+        n = AddNatives(h->landMonsInfo, LAND_WILD_COUNT, species, n, max);
+        n = AddNatives(h->waterMonsInfo, WATER_WILD_COUNT, species, n, max);
+        n = AddNatives(h->rockSmashMonsInfo, ROCK_WILD_COUNT, species, n, max);
+        n = AddNatives(h->fishingMonsInfo, FISH_WILD_COUNT, species, n, max);
+    }
+    return n;
+}
+
+/* The Fly's destination as group and number: the wild tables' maps matched
+ * to the warp destination's header (overworld.c keeps the warp static). */
+static bool DestinationMap(u8 *group, u8 *num)
+{
+    const struct MapHeader *dest = GetDestinationWarpMapHeader();
+    u32 i;
+
+    if (dest == NULL)
+        return false;
+    for (i = 0; gWildMonHeaders[i].mapGroup != MAP_GROUP(MAP_UNDEFINED); i++)
+        if (Overworld_GetMapHeaderByGroupAndId(gWildMonHeaders[i].mapGroup, gWildMonHeaders[i].mapNum) == dest)
+        {
+            *group = gWildMonHeaders[i].mapGroup;
+            *num = gWildMonHeaders[i].mapNum;
+            return true;
+        }
+    return false;
+}
+
+static void PrepareFlyVisitors(void)
+{
+    static const u16 fallback[] = {SPECIES_WINGULL, SPECIES_TAILLOW, SPECIES_SWABLU, SPECIES_PELIPPER};
+    u16 species[8];
+    u8 group, num;
+    unsigned n = 0;
+    if (gWildMonHeaders != NULL)
+    {
+        n = AddMapNatives(gSaveBlock1Ptr->location.mapGroup, gSaveBlock1Ptr->location.mapNum,
+                          species, 0, ARRAY_COUNT(species));
+        if (DestinationMap(&group, &num))
+            n = AddMapNatives(group, num, species, n, ARRAY_COUNT(species));
+    }
+    for (unsigned i = 0; i < n && sSky.birdCount < ARRAY_COUNT(sSky.birds); ++i)
+        FollowerMon_FlyVisitor(species[i], &sSky);
+    for (unsigned i = 0; !sSky.birdCount && i < ARRAY_COUNT(fallback); ++i)
+        FollowerMon_FlyVisitor(fallback[(sGeneration + i) % ARRAY_COUNT(fallback)], &sSky);
+}
+
 void Port_FlyPrepare(u32 slot)
 {
     sSky.generation = 0;
     sSky.width = 0;
-    if (VoxelFieldReady())
-        FollowerMon_FlyFrames(slot, &sSky);
+    sSky.birdCount = 0;
+    if (VoxelFieldReady() && FollowerMon_FlyFrames(slot, &sSky))
+        PrepareFlyVisitors();
 }
 
 // Read the last seated pose before the warp can release the player sprite.

@@ -414,6 +414,30 @@ static u32 LoadFmn(const char *key, u8 **out)
 }
 
 // Do not borrow the active follower or any visible-wild sprite slot.
+bool8 FollowerMon_FlyVisitor(u16 species, VoxelFlySky *sky)
+{
+    char key[8];
+    u8 *file;
+    if (sky->birdCount >= ARRAY_COUNT(sky->birds))
+        return FALSE;
+    MonKey(key, species, 0);
+    if (!key[0])
+        return FALSE;
+    const u32 bytes = LoadFmn(key, &file);
+    if (!bytes)
+        return FALSE;
+    if (bytes != 512)
+    {
+        free(file);
+        return FALSE;
+    }
+    const u8 i = sky->birdCount++;
+    memcpy(sky->birdColors[i], file + FMN_HEADER, sizeof(sky->birdColors[i]));
+    memcpy(sky->birds[i], file + FMN_HEADER + FMN_PALETTES + 4 * bytes, sizeof(sky->birds[i]));
+    free(file);
+    return TRUE;
+}
+
 bool8 FollowerMon_FlyFrames(u32 slot, VoxelFlySky *sky)
 {
     char key[8];
