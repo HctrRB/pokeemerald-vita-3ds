@@ -274,3 +274,5 @@ DrawSurfaceFx samples water highlights on alternating cells using WaterGlintGain
 UpdateIdleBattleSprites runs on Core 1 while the player waits at the action menu. It uses a private xorshift sequence for cosmetic front and back animations, cries and timed replies. Input, leaving the menu, disabled animations and restricted battle modes cancel the pending response. The renderer consumes the usual captured sprites.
 
 VoxelWorld_IsVisibleReflectiveSurface also accepts visible water geometry. VoxelEntities_Emit checks the shoreline at the actor even if the 2D reflection flag is clear. The strip clipper still rejects bridge decks and grass. Hidden actors beneath bridges do not project through them.
+
+Task_AnimateAfterDelay rechecks the pending sprite callback and task capacity at dispatch on Core 1. If all slots are occupied, the idle sprite returns to its normal callback and the delayed effect is dropped. A different callback retains ownership.

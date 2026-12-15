@@ -6882,7 +6882,19 @@ static void Task_AnimateAfterDelay(u8 taskId)
 {
     if (--gTasks[taskId].sAnimDelay == 0)
     {
-        LaunchAnimationTaskForFrontSprite(READ_PTR_FROM_TASK(taskId, 0), gTasks[taskId].sAnimId);
+        struct Sprite *sprite = READ_PTR_FROM_TASK(taskId, 0);
+        // Input can change both the sprite and task capacity during the delay.
+        // CreateTask returns slot zero on exhaustion, even when it is occupied.
+        if (sprite->inUse && sprite->callback == SpriteCallbackDummy_2)
+        {
+            u8 i;
+            for (i = 0; i < NUM_TASKS && gTasks[i].isActive; ++i)
+                ;
+            if (i < NUM_TASKS)
+                LaunchAnimationTaskForFrontSprite(sprite, gTasks[taskId].sAnimId);
+            else
+                sprite->callback = SpriteCallbackDummy;
+        }
         DestroyTask(taskId);
     }
 }
