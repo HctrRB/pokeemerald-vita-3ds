@@ -74,3 +74,7 @@ The overworld sprites and messages in `assets/followers/` come from pret/pokehea
 `5d1da078d70dea5c9feaaba7575626eab4f10a08`), through the forks listed in
 `assets/followers/sources.txt`. They are Nintendo, Creatures and GAME FREAK's work and are not
 relicensed.
+
+The Eon Ticket post-League event in data/scripts/players_house.inc adapts
+Emerald 3DS v0.6.0 patch 0100 by luksgrin and Emerald 3DS contributors
+(CC BY-NC-SA 4.0).

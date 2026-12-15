@@ -242,7 +242,7 @@ foreach(SOURCE IN LISTS DATA_ASM SCRIPT_ASM SONG_ASM)
                 OUTPUT "${OUTPUT}"
                 COMMAND "${CMAKE_COMMAND}" -E make_directory "${OUTPUT_DIR}"
                 # Rewrite overridden .incbin paths to the ROM-extracted WaveData samples before assembling.
-                COMMAND /bin/sh -c "cd '${ROOT}' && { printf '.include \"special_ids.inc\"\\n'; '${PREPROC}' '${INPUT_ARG}' charmap.txt | '${VITA_CPP}' -I include -DMODERN=1 -DPORTABLE -DUBFIX | '${PREPROC}' -ie '${INPUT_ARG}' charmap.txt; } | sed -f '${VITA_ROM_AUDIO_SED}' > '${OUTPUT}.s' && '${VITA_AS}' -march=armv7-a -I . -I sound -I '${CMAKE_BINARY_DIR}/generated' -o '${OUTPUT}' '${OUTPUT}.s'"
+                COMMAND /bin/sh -c "cd '${ROOT}' && { printf '.include \"special_ids.inc\"\\n'; '${PREPROC}' '${INPUT_ARG}' charmap.txt | '${VITA_CPP}' -I include -DMODERN=1 -DPORTABLE -DUBFIX -DGAME_LANGUAGE=${LOCALE_GAME_LANGUAGE} | '${PREPROC}' -ie '${INPUT_ARG}' charmap.txt; } | sed -f '${VITA_ROM_AUDIO_SED}' > '${OUTPUT}.s' && '${VITA_AS}' -march=armv7-a -I . -I sound -I '${CMAKE_BINARY_DIR}/generated' -o '${OUTPUT}' '${OUTPUT}.s'"
                 DEPENDS "${SOURCE}" "${PREPROC}" "${ROOT}/charmap.txt" "${SPECIAL_IDS}" ${EXTRA_ASM_DEPS}
                 VERBATIM)
         else()
@@ -250,7 +250,7 @@ foreach(SOURCE IN LISTS DATA_ASM SCRIPT_ASM SONG_ASM)
                 OUTPUT "${OUTPUT}"
                 COMMAND "${CMAKE_COMMAND}" -E make_directory "${OUTPUT_DIR}"
                 # special_ids.inc and vita_maps/map_layouts.inc are found through -I.
-                COMMAND /bin/sh -c "cd '${ROOT}' && { printf '.include \"special_ids.inc\"\\n'; '${PREPROC}' '${INPUT_ARG}' charmap.txt | '${VITA_CPP}' -I include -DMODERN=1 -DPORTABLE -DUBFIX | '${PREPROC}' -ie '${INPUT_ARG}' charmap.txt; } > '${OUTPUT}.s' && '${VITA_AS}' -march=armv7-a -I . -I sound -I '${CMAKE_BINARY_DIR}/generated' -o '${OUTPUT}' '${OUTPUT}.s'"
+                COMMAND /bin/sh -c "cd '${ROOT}' && { printf '.include \"special_ids.inc\"\\n'; '${PREPROC}' '${INPUT_ARG}' charmap.txt | '${VITA_CPP}' -I include -DMODERN=1 -DPORTABLE -DUBFIX -DGAME_LANGUAGE=${LOCALE_GAME_LANGUAGE} | '${PREPROC}' -ie '${INPUT_ARG}' charmap.txt; } > '${OUTPUT}.s' && '${VITA_AS}' -march=armv7-a -I . -I sound -I '${CMAKE_BINARY_DIR}/generated' -o '${OUTPUT}' '${OUTPUT}.s'"
                 DEPENDS "${SOURCE}" "${PREPROC}" "${ROOT}/charmap.txt" "${SPECIAL_IDS}" ${EXTRA_ASM_DEPS}
                 VERBATIM)
         endif()

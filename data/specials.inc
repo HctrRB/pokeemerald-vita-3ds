@@ -537,3 +537,4 @@ gSpecials::
 	def_special TrySetBattleTowerLinkType
 	def_special ShouldOfferAnotherRepel
 	def_special SetRepelStepsFromLastRepel
+	def_special CheckSpeciesInParty

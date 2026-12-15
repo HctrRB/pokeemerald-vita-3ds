@@ -4280,3 +4280,14 @@ u8 Script_TryGainNewFanFromCounter(void)
 {
     return TryGainNewFanFromCounter(gSpecialVar_0x8004);
 }
+
+// Shared by the post-League event scripts; eggs do not qualify.
+bool8 CheckSpeciesInParty(void)
+{
+    for (u8 i = 0; i < PARTY_SIZE; ++i)
+    {
+        if (GetMonData(&gPlayerParty[i], MON_DATA_SPECIES_OR_EGG) == gSpecialVar_0x8004)
+            return TRUE;
+    }
+    return FALSE;
+}

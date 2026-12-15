@@ -61,3 +61,12 @@ A crash leaves `ux0:data/psp2core-*.psp2dmp`, written by the system
 Party EXP Share accepts OFF, legacy ON and BALANCED through Platform_NormalizeExpShare.
 The explicit expShare key in pokeemerald.cfg takes precedence at boot and is synchronized to
 settings.txt. When that key is absent, the extras selection supplies the startup value.
+
+### Post-League ferry events
+
+The Eon Ticket letter checks the televised roaming species through
+CheckSpeciesInParty. Mom preserves an existing ferry unlock and recognizes
+a ticket already in the Bag or PC. For a new award, the script sets
+FLAG_ENABLE_SHIP_SOUTHERN_ISLAND and FLAG_EON_TICKET_GIVEN only after
+giveitem succeeds. The existing harbor and Southern Island scripts own
+the ferry and encounter. Existing map and special IDs keep their order.
