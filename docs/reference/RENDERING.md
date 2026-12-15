@@ -264,3 +264,5 @@ BeginFaintPose uses the opponent front picture during its cry on Core 1. Task_Fa
 WaterGlintGain follows the continuous sun and moon paths inside DrawSurfaceFx. Water cells beside a shore remain eligible. The effect reuses the bounded surface batch and the camera-relative light path, leaving the gameplay RNG, grass movement and chunk lighting untouched.
 
 VisibleFlier keeps flying wild sprites on the walking animation while stationary, excluding the nonflying bird exceptions. VisiblePlace and the scale transitions use the same test. The sprite retains its original collision tile and shadow receiver.
+
+Pass_Atmosphere3D draws slow fog and cool dust in HD-2D caves. The underground branch bypasses surface glints, falling leaves, weather and fireflies. ShaftPasses suppresses both celestial paths. VoxelWorld_Underground honors open-air layout overrides. The game still owns Flash and its darkness mask.

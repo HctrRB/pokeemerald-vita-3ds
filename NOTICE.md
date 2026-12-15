@@ -99,3 +99,5 @@ Opponent fainting poses adapted from Emerald 3DS v0.6.0 (95b49135), 3ds_battle_t
 Directional water highlights adapted from Emerald 3DS v0.6.0 (95b49135), DrawGlitter by ZallaxDev and contributors, CC BY-NC-SA 4.0. Vita reuses its surface particle batch.
 
 Idle wingbeats adapted from Emerald 3DS v0.6.0 (95b49135), patch 0056 by ZallaxDev and contributors, CC BY-NC-SA 4.0. Vita keeps its own visible sprite slot management.
+
+Cave atmosphere adapted from Emerald 3DS v0.6.0 (95b49135) by ZallaxDev and contributors, CC BY-NC-SA 4.0, using the Vita fog and mote batches.

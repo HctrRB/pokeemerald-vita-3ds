@@ -4320,7 +4320,7 @@ static void DrawWeather(const WeatherKind *kind, float amount, float bolt, doubl
 
 
 
-static void DrawMotes(float strength, float seconds, bool fireflies, Hd2dPreset hd2d)
+static void DrawMotes(float strength, float seconds, bool fireflies, Hd2dPreset hd2d, bool cave)
 {
     if (VitaPerf_PassSkipped(VITA_PERF_PASS_MOTES))
         return;
@@ -4347,9 +4347,9 @@ static void DrawMotes(float strength, float seconds, bool fireflies, Hd2dPreset 
     const float anchoredZ = sCamera.targetZ + AtmoAnchorWrap(sAtmoAnchorZ, (int32_t)VOXEL_MOTE_SPAN_Z);
 
     uint32_t vOut = 0;
-    const uint8_t cr = fireflies ? 210u : 255u;
-    const uint8_t cg = fireflies ? 255u : 238u;
-    const uint8_t cb = fireflies ? 130u : 185u;
+    const uint8_t cr = cave ? 185u : (fireflies ? 210u : 255u);
+    const uint8_t cg = cave ? 201u : (fireflies ? 255u : 238u);
+    const uint8_t cb = cave ? 224u : (fireflies ? 130u : 185u);
 
     const uint32_t moteTotal = (hd2d != HD2D_PRESET_OFF) ? ((VOXEL_MOTE_COUNT * 3u) / 2u) : VOXEL_MOTE_COUNT;
     for (uint32_t i = 0; i < moteTotal; ++i)
@@ -4357,7 +4357,7 @@ static void DrawMotes(float strength, float seconds, bool fireflies, Hd2dPreset 
         const MoteSpec *m = &sMoteSpecs[i % VOXEL_MOTE_COUNT];
         const float jx = (float)(i / VOXEL_MOTE_COUNT) * 7.3f;
         const float jz = (float)(i / VOXEL_MOTE_COUNT) * 5.9f;
-        const bool isLeaf = (useHd2dAtlas && !fireflies && (i & 3u) == 3u);
+        const bool isLeaf = (useHd2dAtlas && !cave && !fireflies && (i & 3u) == 3u);
         float glint = 0.5f + 0.5f * sinf(seconds * m->glintSpeed + m->glintPhase + (float)i);
         glint *= glint;
         const float relX = m->x + jx + seconds * (isLeaf ? m->driftX * 2.2f : m->driftX) - anchoredX;
@@ -8500,6 +8500,14 @@ static void Pass_Atmosphere3D(const VoxelFrame *const f)
     const float seconds = f->seconds;
     if (f->crossed || f->mapChanged)
         sFogCacheValid = false;
+    // The pinned layout has already excluded authored open-air cave sections.
+    // Keep Flash and the game's own darkness mask above this world-space pass.
+    if (underground && !f->inBattle3D && f->hd2dPreset != HD2D_PRESET_OFF)
+    {
+        DrawFogBanks(sFogBanks, fmaxf(0.18f, fogDensity), 124, 144, 176, f->clock * 0.24);
+        DrawMotes(0.42f, seconds * 0.32f, false, f->hd2dPreset, true);
+        return;
+    }
     if (!indoor)
     {
         if (fogDensity > 0.005f)
@@ -8526,7 +8534,7 @@ static void Pass_Atmosphere3D(const VoxelFrame *const f)
             const float moteStr = fireflies ? nightGlow : f->light.motes;
             if (moteStr > 0.005f)
             {
-                DrawMotes(moteStr, seconds, fireflies, f->hd2dPreset);
+                DrawMotes(moteStr, seconds, fireflies, f->hd2dPreset, false);
             }
         }
 
@@ -8787,7 +8795,11 @@ static void ShaftPasses(const VoxelFrame *const f, ShaftPass out[2])
     out[1].path = dn->moonPath;
     out[1].amt = (f->weatherAmount < 0.25f) ? (dn->moonPath.strength * 0.48f * dn->moonShafts) : 0.0f;
     for (int32_t k = 0; k < 2; ++k)
+    {
+        if (f->underground)
+            out[k].amt = 0.0f;
         out[k].on = out[k].amt > 0.005f;
+    }
 }
 
 
