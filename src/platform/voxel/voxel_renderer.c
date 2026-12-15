@@ -4016,7 +4016,7 @@ static void DrawFogBanks(const FogBank banks[2], float amount, uint8_t r, uint8_
     if (!sFogTex || amount <= 0.005f)
         return;
 
-    // Expand fog bank span dynamically when the procedural camera frustum widens (e.g. pitch 25Â°).
+    // Expand fog bank span dynamically when the procedural camera frustum widens (e.g. pitch 25°).
     const float viewHalfX = fmaxf(fabsf(sViewState.maxX - sCamera.targetX),
                                   fabsf(sCamera.targetX - sViewState.minX));
     const float viewSouth = fmaxf(sViewState.maxZ - sCamera.targetZ, 0.0f);
@@ -9725,7 +9725,7 @@ static void Pass_Overlay2D(const VoxelFrame *const f)
             }
         }
 
-        // In 3D battles, draw smooth radial ovals beneath battling PokÃ©mon using sLampPoolTex
+        // In 3D battles, draw smooth radial ovals beneath battling Pokémon using sLampPoolTex
         if (inBattle3D && fadeAmount < 0.99f && sLampPoolTex != 0)
         {
             VoxelBattleShadow bShadows[4];
