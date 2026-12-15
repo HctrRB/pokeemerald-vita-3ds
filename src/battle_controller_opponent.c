@@ -542,7 +542,7 @@ static void OpponentBufferExecCompleted(void)
 
 static void OpponentHandleGetMonData(void)
 {
-    u8 monData[sizeof(struct Pokemon) * 2 + 56]; // this allows to get full data of two Pokémon, trying to get more will result in overwriting data
+    u8 monData[sizeof(struct Pokemon) * 2 + 56]; // this allows to get full data of two PokÃ©mon, trying to get more will result in overwriting data
     u32 size = 0;
     u8 monToCheck;
     s32 i;
@@ -1849,11 +1849,109 @@ static void OpponentHandlePlayFanfareOrBGM(void)
     OpponentBufferExecCompleted();
 }
 
+// The fainting cry owns no battle time. Stop as soon as the slide takes the sprite.
+static const union AnimCmd sFaintFirst[] = {ANIMCMD_FRAME(0, 0), ANIMCMD_END};
+static const union AnimCmd sFaintSecond[] = {ANIMCMD_FRAME(1, 0), ANIMCMD_END};
+static const union AnimCmd *const sFaintStills[] = {sFaintFirst, sFaintSecond};
+
+struct FaintPose
+{
+    const union AnimCmd *const *original;
+    u8 image[12];
+    u8 at[12];
+    u8 count;
+    u8 shown;
+};
+
+static struct FaintPose sFaintPose[MAX_BATTLERS_COUNT];
+
+static void Task_FaintPose(u8 taskId)
+{
+    s16 *data = gTasks[taskId].data;
+    const u8 battler = data[0];
+    struct Sprite *sprite = &gSprites[data[1]];
+    struct FaintPose *pose = &sFaintPose[battler];
+    const unsigned tick = data[3]++;
+    unsigned step = 0;
+
+    if (!sprite->inUse || sprite->anims != sFaintStills)
+    {
+        DestroyTask(taskId);
+        return;
+    }
+    while (step + 1 < pose->count && tick >= pose->at[step + 1])
+        ++step;
+    if (step + 1 == pose->count || battler >= gBattlersCount || gBattlerSpriteIds[battler] != data[1]
+        || sprite->callback != SpriteCallbackDummy || gBattleMons[battler].species != data[2])
+    {
+        sprite->anims = pose->original;
+        StartSpriteAnim(sprite, 0);
+        DestroyTask(taskId);
+        return;
+    }
+    if (pose->shown != pose->image[step])
+    {
+        pose->shown = pose->image[step];
+        StartSpriteAnim(sprite, pose->shown);
+    }
+}
+
+static void BeginFaintPose(u8 battler)
+{
+    if (battler >= gBattlersCount || gBattlerSpriteIds[battler] >= MAX_SPRITES || !gBattleSpritesDataPtr
+        || !HasTwoFramesAnimation(gBattleMons[battler].species)
+        || gBattleSpritesDataPtr->battlerData[battler].behindSubstitute
+        || gBattleSpritesDataPtr->battlerData[battler].transformSpecies != SPECIES_NONE)
+        return;
+
+    struct Sprite *sprite = &gSprites[gBattlerSpriteIds[battler]];
+    if (!sprite->inUse || sprite->callback != SpriteCallbackDummy || !sprite->images || !sprite->anims
+        || sprite->anims == gDummySpriteAnimTable || sprite->anims == sFaintStills || !sprite->anims[1])
+        return;
+
+    // CreateTask returns zero both on exhaustion and for a valid first slot.
+    unsigned slot;
+    for (slot = 0; slot < NUM_TASKS; ++slot)
+    {
+        if (gTasks[slot].isActive && gTasks[slot].func == Task_FaintPose && gTasks[slot].data[0] == battler)
+            return;
+    }
+    for (slot = 0; slot < NUM_TASKS && gTasks[slot].isActive; ++slot)
+        ;
+    if (slot == NUM_TASKS)
+        return;
+
+    struct FaintPose *pose = &sFaintPose[battler];
+    unsigned at = 0, count = 0;
+    const union AnimCmd *cmd = sprite->anims[1];
+    for (; cmd->type >= 0 && count + 1 < ARRAY_COUNT(pose->image) && at < 84; ++cmd)
+    {
+        if (!count && !cmd->frame.imageValue)
+            continue;
+        pose->at[count] = at;
+        pose->image[count++] = cmd->frame.imageValue == 1;
+        at += (cmd->frame.duration ? cmd->frame.duration : 1) * 3;
+    }
+    if (!count)
+        return;
+    pose->at[count] = at < 84 ? at : 84;
+    pose->count = count + 1;
+    pose->shown = 0xff;
+    pose->original = sprite->anims;
+    sprite->anims = sFaintStills;
+    const u8 id = CreateTask(Task_FaintPose, 1);
+    gTasks[id].data[0] = battler;
+    gTasks[id].data[1] = gBattlerSpriteIds[battler];
+    gTasks[id].data[2] = gBattleMons[battler].species;
+    Task_FaintPose(id);
+}
+
 static void OpponentHandleFaintingCry(void)
 {
     u16 species = GetMonData(&gEnemyParty[gBattlerPartyIndexes[gActiveBattler]], MON_DATA_SPECIES);
 
     PlayCry_ByMode(species, 25, CRY_MODE_FAINT);
+    BeginFaintPose(gActiveBattler);
     OpponentBufferExecCompleted();
 }
 

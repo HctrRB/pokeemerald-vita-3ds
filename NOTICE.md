@@ -86,10 +86,12 @@ adapts Emerald 3DS v0.6.0 patch 0101 by luksgrin and Emerald 3DS contributors
 The additional TIMED wild encounter slots in src/platform/vita/vita_encounters.c
 adapt Emerald 3DS v0.6.0 (Zallax and Emerald 3DS contributors, CC BY-NC-SA 4.0).
 
-Jirachi and Aurora Ticket scripts, layouts, tile changes and logic adapted from Emerald 3DS v0.6.0 (95b49135), patch 0097, by ZallaxDev and contributors, CC BY-NC-SA 4.0. Vita adaptations preserve existing IDs and native runtime interfaces.
+Jirachi and Aurora Ticket scripts, layouts, tile changes and logic adapted from Emerald 3DS v0.6.0 (95b49135), patch 0097, by @luksgrin, ZallaxDev and contributors, CC BY-NC-SA 4.0. Vita adaptations preserve existing IDs and native runtime interfaces.
 
-Celebi shrine scripts, layouts, tile changes and logic adapted from Emerald 3DS v0.6.0 (95b49135), patch 0098, by ZallaxDev and contributors, CC BY-NC-SA 4.0. Vita adaptations preserve existing IDs and native runtime interfaces.
+Celebi shrine scripts, layouts, tile changes and logic adapted from Emerald 3DS v0.6.0 (95b49135), patch 0098, by @luksgrin, ZallaxDev and contributors, CC BY-NC-SA 4.0. Vita adaptations preserve existing IDs and native runtime interfaces.
 
-Old Sea Map scripts, layouts, tile changes and logic adapted from Emerald 3DS v0.6.0 (95b49135), patch 0099, by ZallaxDev and contributors, CC BY-NC-SA 4.0. Vita adaptations preserve existing IDs and native runtime interfaces.
+Old Sea Map scripts, layouts, tile changes and logic adapted from Emerald 3DS v0.6.0 (95b49135), patch 0099, by @luksgrin, ZallaxDev and contributors, CC BY-NC-SA 4.0. Vita adaptations preserve existing IDs and native runtime interfaces.
 
 Fly sky scene adapted from Emerald 3DS v0.6.0 (95b49135), 3ds_fly_sky.c and video/overlays.inc by ZallaxDev and contributors, CC BY-NC-SA 4.0. Vita uses its pinned frame and cloud compositor.
+
+Opponent fainting poses adapted from Emerald 3DS v0.6.0 (95b49135), 3ds_battle_taunt.c and patch 0106 by @darkmattericecoffee, ZallaxDev and contributors, CC BY-NC-SA 4.0. Vita uses a bounded game task.

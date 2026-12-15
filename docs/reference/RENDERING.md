@@ -258,3 +258,5 @@ avoid `glTexSubImage2D` via direct `vglGetTexDataPointer` writes or use double-b
 ### Fly sky scene
 
 Port_FlyPrepare copies the selected party member before the Fly task reuses its slot for the bird. Port_FlyMount resolves the rider while the seated sprite is live. VoxelFlyGame_Capture publishes owned tile data and palettes through GameFrame.sky during the opaque cloud interval. DrawSkyFlight uses a separate texture on Core 0 and the game tick for movement. No follower slots, world atlas entries or gameplay RNG are consumed. Missing sprites leave the short cloud transition intact. The descent still waits for the destination warp acknowledgement and the original upper bound still cancels a stalled flight.
+
+BeginFaintPose uses the opponent front picture during its cry on Core 1. Task_FaintPose restores its original animation on slide or timeout. Transformed, substituted and single-frame opponents retain their ordinary sequence. Battle commands never wait on this effect.
