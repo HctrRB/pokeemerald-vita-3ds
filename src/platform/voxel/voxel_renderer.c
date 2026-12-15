@@ -10165,13 +10165,29 @@ static void DrawSkyFlight(const VoxelFlySky *sky)
     const float y = 0.54f + 0.020f * sinf(n * 0.11f) + 0.19f * (1 - opacity);
     const float px = 4.0f / 960.0f, py = 4.0f / 544.0f;
 
+    // Fill the complete sky independently of the field's transparent fog texture.
+    static const float strip[] = {0,0, 1,0, 0,0.61f, 1,0.61f, 0,1, 1,1};
+    const uint8_t alpha = (uint8_t)(opacity * 255.0f + 0.5f);
+    const uint8_t gradient[] = {
+        42,106,187,alpha, 42,106,187,alpha,
+        166,218,250,alpha, 166,218,250,alpha,
+        248,250,255,alpha, 248,250,255,alpha,
+    };
+    glDisable(GL_TEXTURE_2D);
+    glEnableClientState(GL_COLOR_ARRAY);
+    glVertexPointer(2, GL_FLOAT, 0, strip);
+    glColorPointer(4, GL_UNSIGNED_BYTE, 0, gradient);
+    glDrawArrays(GL_TRIANGLE_STRIP, 0, 6);
+    glDisableClientState(GL_COLOR_ARRAY);
     glEnable(GL_TEXTURE_2D);
     glEnableClientState(GL_TEXTURE_COORD_ARRAY);
     if (sFogTex)
     {
         glBindTexture(GL_TEXTURE_2D, sFogTex);
-        glColor4f(0.26f, 0.59f, 0.91f, opacity);
-        SkyQuad(0, 0, 1, 1, -n * 0.002f, 0, 1.0f, 0.45f);
+        glColor4f(1, 1, 1, opacity * 0.42f);
+        SkyQuad(0, 0, 1, 1, 1.0f - n * 0.002f, 0, 1.25f, 0.7f);
+        glColor4f(1, 1, 1, opacity * 0.64f);
+        SkyQuad(0, 0, 1, 1, 2.0f - n * 0.007f, 0.35f, 1.8f, 1.0f);
     }
     glBindTexture(GL_TEXTURE_2D, texture);
     glColor4f(1, 1, 1, opacity);
@@ -10182,7 +10198,7 @@ static void DrawSkyFlight(const VoxelFlySky *sky)
     {
         glBindTexture(GL_TEXTURE_2D, sFogTex);
         glColor4f(1, 1, 1, opacity * 0.48f);
-        SkyQuad(0, 0.69f, 1, 0.31f, -n * 0.023f, 0.18f, 2.4f, 0.53f);
+        SkyQuad(0, 0, 1, 1, 5.0f - n * 0.023f, 0.18f, 2.4f, 1.36f);
     }
     glDisableClientState(GL_TEXTURE_COORD_ARRAY);
 }
@@ -10193,6 +10209,17 @@ static void DrawCloudCover(const float amount)
     if (k <= 0.005f)
         return;
 
+    // Fly can enter from the 2D compositor, the world or a loading frame.
+    glUseProgram(0);
+    glBindBuffer(GL_ARRAY_BUFFER, 0);
+    glActiveTexture(GL_TEXTURE0);
+    glClientActiveTexture(GL_TEXTURE0);
+    glDisableClientState(GL_COLOR_ARRAY);
+    glDisableClientState(GL_TEXTURE_COORD_ARRAY);
+    glDisable(GL_SCISSOR_TEST);
+    glDisable(GL_CULL_FACE);
+    glDisable(GL_FOG);
+    glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
     static uint64_t sCloudStart = 0;
     if (sCloudStart == 0)
         sCloudStart = SDL_GetPerformanceCounter();
@@ -10272,6 +10299,7 @@ static void RenderFlyCloudFrame(const VoxelFrame *const f)
 {
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     VitaPerf_GpuScene(VITA_PERF_GPU_FINAL);
+    glDisable(GL_SCISSOR_TEST);
     glClearColor(kFlyCloudBackdropRgb[0], kFlyCloudBackdropRgb[1], kFlyCloudBackdropRgb[2], 1.0f);
     glClear(GL_COLOR_BUFFER_BIT);
     DrawCloudCover(f->fly.frame.whiteout);
