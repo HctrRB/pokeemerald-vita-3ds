@@ -18,7 +18,7 @@ extern const struct Tileset gTileset_Fallarbor;
 
 /* Where gen_voxel_trees.py packs each tree, in texels. */
 #define TEX_U(px) ((float)(px) / VOXEL_TREE_TEXTURE_DIM)
-#define TEX_V(py) (1.0f - (float)(py) / VOXEL_TREE_TEXTURE_DIM)
+#define TEX_V(py) (1.0f - (float)(py) / VOXEL_TREE_TEXTURE_HEIGHT)
 
 /* Ids from 0x200 are the secondary tileset's, the same number meaning a
  * different drawing on every map. */
@@ -297,9 +297,9 @@ void VoxelTree_SetAtlasPixels(const uint16_t *rgba5551)
 static bool AtlasTexelOpaque(int32_t tx, int32_t ty)
 {
     if (sTreeAtlasPixels == NULL || tx < 0 || ty < 0
-        || tx >= (int32_t)VOXEL_TREE_TEXTURE_DIM || ty >= (int32_t)VOXEL_TREE_TEXTURE_DIM)
+        || tx >= (int32_t)VOXEL_TREE_TEXTURE_DIM || ty >= (int32_t)VOXEL_TREE_TEXTURE_HEIGHT)
         return false;
-    int32_t glY = (int32_t)VOXEL_TREE_TEXTURE_DIM - 1 - ty;
+    int32_t glY = (int32_t)VOXEL_TREE_TEXTURE_HEIGHT - 1 - ty;
     return (sTreeAtlasPixels[glY * (int32_t)VOXEL_TREE_TEXTURE_DIM + tx] & 1u) != 0u;
 }
 
@@ -389,8 +389,8 @@ static void EmitSubQuad(VoxelBuilder *builder,
 
     const float u0 = (float)sx / (float)VOXEL_TREE_TEXTURE_DIM;
     const float u1 = (float)(sx + sw) / (float)VOXEL_TREE_TEXTURE_DIM;
-    const float v0 = 1.0f - (float)sy / (float)VOXEL_TREE_TEXTURE_DIM;
-    const float v1 = 1.0f - (float)(sy + sh) / (float)VOXEL_TREE_TEXTURE_DIM;
+    const float v0 = 1.0f - (float)sy / (float)VOXEL_TREE_TEXTURE_HEIGHT;
+    const float v1 = 1.0f - (float)(sy + sh) / (float)VOXEL_TREE_TEXTURE_HEIGHT;
 
     const float xTop0 = p0->x + (p1->x - p0->x) * s0, xTop1 = p0->x + (p1->x - p0->x) * s1;
     const float yTop0 = p0->y + (p1->y - p0->y) * s0, yTop1 = p0->y + (p1->y - p0->y) * s1;
@@ -446,7 +446,7 @@ static void EmitGround(VoxelBuilder *builder, const VoxelMapInstance *inst, int3
 {
     float lift = builder->lift, shift = builder->shift;
     int32_t tx = (int32_t)(u0 * (float)VOXEL_TREE_TEXTURE_DIM + 0.5f);
-    int32_t ty = (int32_t)((1.0f - v0) * (float)VOXEL_TREE_TEXTURE_DIM + 0.5f);
+    int32_t ty = (int32_t)((1.0f - v0) * (float)VOXEL_TREE_TEXTURE_HEIGHT + 0.5f);
     const bool prevOpaque = builder->opaqueMark;
 
     /* on a mountain's rock the ground pass lays the rock (EmitTreeStep) */
@@ -516,17 +516,17 @@ static void EmitSmallCell(VoxelBuilder *builder, const VoxelMapInstance *inst, i
     builder->rounded = false;
 }
 
-/* Standing 3D tall grass card using the original GBA sprite at (80, 32) or ash-grass at (16, 112) in sTreeTex. */
+/* Standing 3D tall grass card using the original GBA sprite at (80, 32) or ash-grass in the Vita slot in sTreeTex. */
 static void EmitTallGrass(VoxelBuilder *builder, int32_t x, int32_t y, bool isAsh)
 {
     const float rise = 1.532089f * 0.42f, run = 1.285575f * 0.42f;
     const float baseHeight = -0.10f;
     const float wx = (float)x, wz = (float)y;
     const float baseZ = wz + 0.825f;
-    const float u0 = isAsh ? TEX_U(16) : TEX_U(80);
-    const float u1 = isAsh ? TEX_U(32) : TEX_U(96);
-    const float v0 = isAsh ? TEX_V(112) : TEX_V(32);
-    const float v1 = isAsh ? TEX_V(128) : TEX_V(48);
+    const float u0 = isAsh ? TEX_U(VOXEL_ASH_X) : TEX_U(80);
+    const float u1 = isAsh ? TEX_U(VOXEL_ASH_X + 16) : TEX_U(96);
+    const float v0 = isAsh ? TEX_V(VOXEL_SWAY_Y) : TEX_V(32);
+    const float v1 = isAsh ? TEX_V(VOXEL_SWAY_Y + 16) : TEX_V(48);
 
     builder->rounded = true;
     VoxelBuilder_Quad(builder,
@@ -537,7 +537,7 @@ static void EmitTallGrass(VoxelBuilder *builder, int32_t x, int32_t y, bool isAs
     builder->rounded = false;
 }
 
-/* Standing 3D flowers using the original GBA flower sprite packed into (0, 112) of sTreeTex. */
+/* Standing 3D flowers using the original GBA flower sprite packed into the Vita slot of sTreeTex. */
 static void EmitFlowers(VoxelBuilder *builder, int32_t x, int32_t y)
 {
     const float length = 0.65f, halfWidth = 0.36f;
@@ -552,10 +552,10 @@ static void EmitFlowers(VoxelBuilder *builder, int32_t x, int32_t y)
         const float baseZ = (float)y + 0.40f + 0.45f * (float)((h >> (7 + i * 9)) & 0xFFu) / 255.0f;
 
         VoxelBuilder_Quad(builder,
-            &(VoxelVertex){cx - halfWidth, baseHeight + rise, baseZ - run, TEX_U(0),  TEX_V(112), 1.0f},
-            &(VoxelVertex){cx + halfWidth, baseHeight + rise, baseZ - run, TEX_U(16), TEX_V(112), 1.0f},
-            &(VoxelVertex){cx + halfWidth, baseHeight,        baseZ,       TEX_U(16), TEX_V(128), 1.0f},
-            &(VoxelVertex){cx - halfWidth, baseHeight,        baseZ,       TEX_U(0),  TEX_V(128), 1.0f});
+            &(VoxelVertex){cx - halfWidth, baseHeight + rise, baseZ - run, TEX_U(VOXEL_FLOWER_X),  TEX_V(VOXEL_SWAY_Y), 1.0f},
+            &(VoxelVertex){cx + halfWidth, baseHeight + rise, baseZ - run, TEX_U(VOXEL_FLOWER_X + 16), TEX_V(VOXEL_SWAY_Y), 1.0f},
+            &(VoxelVertex){cx + halfWidth, baseHeight,        baseZ,       TEX_U(VOXEL_FLOWER_X + 16), TEX_V(VOXEL_SWAY_Y + 16), 1.0f},
+            &(VoxelVertex){cx - halfWidth, baseHeight,        baseZ,       TEX_U(VOXEL_FLOWER_X),  TEX_V(VOXEL_SWAY_Y + 16), 1.0f});
     }
     builder->rounded = false;
 }
@@ -613,8 +613,8 @@ static void EmitCrownCard(VoxelBuilder *builder, const LargeArt *art, int32_t x,
     float wx = (float)x, wz = (float)y;
     float u0 = (art->crownX + col * 16.0f) / VOXEL_TREE_TEXTURE_DIM;
     float u1 = u0 + 16.0f / VOXEL_TREE_TEXTURE_DIM;
-    float v0 = 1.0f - (art->crownY + row * (float)art->rowPx) / VOXEL_TREE_TEXTURE_DIM;
-    float v1 = v0 - (float)art->rowPx / VOXEL_TREE_TEXTURE_DIM;
+    float v0 = 1.0f - (art->crownY + row * (float)art->rowPx) / VOXEL_TREE_TEXTURE_HEIGHT;
+    float v1 = v0 - (float)art->rowPx / VOXEL_TREE_TEXTURE_HEIGHT;
     /* The crown keeps its aspect ratio: width 2, length 2.25 tiles for the
      * large tree's 32:36, 2 for the secret base's 32:32. sin/cos(50
      * degrees), fixed in the world rather than camera billboarding.
@@ -650,8 +650,8 @@ static void EmitCell(VoxelBuilder *builder, const VoxelMapInstance *inst, const 
     int32_t col = part & 1, row = part >> 1;
     float u0 = (art->groundX + col * 16.0f) / VOXEL_TREE_TEXTURE_DIM;
     float u1 = u0 + 16.0f / VOXEL_TREE_TEXTURE_DIM;
-    float v0 = 1.0f - (art->groundY + row * 16.0f) / VOXEL_TREE_TEXTURE_DIM;
-    float v1 = v0 - 16.0f / VOXEL_TREE_TEXTURE_DIM;
+    float v0 = 1.0f - (art->groundY + row * 16.0f) / VOXEL_TREE_TEXTURE_HEIGHT;
+    float v1 = v0 - 16.0f / VOXEL_TREE_TEXTURE_HEIGHT;
 
     if (part == VOXEL_TREE_SMALL || part == VOXEL_TREE_GRASS)
     {

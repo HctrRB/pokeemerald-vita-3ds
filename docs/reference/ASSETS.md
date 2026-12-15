@@ -76,3 +76,7 @@ through `tools/locales/<code>/manifest.json.gz`), into the build folder's stagin
 both `export_assets.py` and `build_atlas.py` on every build, because `ui_sprite_ids.h` is
 committed and the atlas must always match it. `gen_intro_margins.py` reads
 `graphics/intro/scene_1`; run the asset step first.
+
+### Tree atlas
+
+Use Emerald 3DS v0.6.0 gen_voxel_trees.py and its tree artwork (ZallaxDev and contributors, CC BY-NC-SA 4.0, see NOTICE.md). VOXEL_TREE_TEXTURE_DIM is the width and VOXEL_TREE_TEXTURE_HEIGHT the height. The last row of tiles reserves VOXEL_FLOWER_X and VOXEL_ASH_X for Vita. InitFlowerFrames and InitAshGrassTexel populate those slots after conversion to GL row order. Keep the Birth Island ground intact. TagAndPartitionTreeSway uses the same coordinates as the emitters. The existing player and wind uniforms still drive the animated cards.

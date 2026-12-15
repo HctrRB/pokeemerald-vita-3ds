@@ -292,8 +292,8 @@ typedef struct
 } AtlasExtensionAttempt;
 static AtlasExtensionAttempt sAtlasAttempts[VOXEL_ATLAS_SLOTS];
 
-static uint16_t sTreeMorton[VOXEL_TREE_TEXTURE_DIM * VOXEL_TREE_TEXTURE_DIM];
-static uint16_t sTreeLinear[VOXEL_TREE_TEXTURE_DIM * VOXEL_TREE_TEXTURE_DIM];
+static uint16_t sTreeMorton[VOXEL_TREE_TEXTURE_DIM * VOXEL_TREE_TEXTURE_HEIGHT];
+static uint16_t sTreeLinear[VOXEL_TREE_TEXTURE_DIM * VOXEL_TREE_TEXTURE_HEIGHT];
 
 static uint16_t sSpriteAtlasMorton[VOXEL_SPRITE_PIXELS];
 
@@ -2797,11 +2797,11 @@ static VoxelGlVertex sTreeSwayTmp[CHUNK_TREE_CAP];
 static uint32_t TagAndPartitionTreeSway(VoxelGlVertex *const verts, const uint32_t count,
                                         uint8_t *const triOpaque, uint32_t *const outOpaqueCount)
 {
-    const float grassTopV = 1.0f - 32.0f / (float)VOXEL_TREE_TEXTURE_DIM;
+    const float grassTopV = 1.0f - 32.0f / (float)VOXEL_TREE_TEXTURE_HEIGHT;
     const float grassMinU = 79.5f / (float)VOXEL_TREE_TEXTURE_DIM;
     const float grassMaxU = 96.5f / (float)VOXEL_TREE_TEXTURE_DIM;
-    const float flowerTopV = 1.0f - 112.0f / (float)VOXEL_TREE_TEXTURE_DIM;
-    const float flowerMaxU = 32.5f / (float)VOXEL_TREE_TEXTURE_DIM;
+    const float flowerTopV = 1.0f - VOXEL_SWAY_Y / (float)VOXEL_TREE_TEXTURE_HEIGHT;
+    const float flowerMinU = (VOXEL_FLOWER_X - 0.5f) / (float)VOXEL_TREE_TEXTURE_DIM;
 
     for (uint32_t t = 0; t + 2u < count; t += 3u)
     {
@@ -2818,7 +2818,7 @@ static uint32_t TagAndPartitionTreeSway(VoxelGlVertex *const verts, const uint32
             VoxelGlVertex *const gv = &verts[t + k];
             const bool isTopVert = isStanding && (gv->y - minY) > 0.15f;
             const bool isGrassTop = isTopVert && (fabsf(gv->v - grassTopV) < 0.002f && gv->u >= grassMinU && gv->u <= grassMaxU);
-            const bool isFlowerOrAshTop = isTopVert && (fabsf(gv->v - flowerTopV) < 0.002f && gv->u <= flowerMaxU);
+            const bool isFlowerOrAshTop = isTopVert && (fabsf(gv->v - flowerTopV) < 0.002f && gv->u >= flowerMinU);
             gv->a = (isGrassTop || isFlowerOrAshTop) ? 65u : 255u;
         }
     }
@@ -4473,7 +4473,7 @@ void VoxelRenderer_HandleMouseMotion(int32_t dx, int32_t dy)
     (void)dx; (void)dy;
 }
 
-// Pre-decode all 3 original GBA flower frames (0, 1, 2) and pack Frame0 into free slot (0, 112) of sTreeTex.
+// Pre-decode all 3 original GBA flower frames (0, 1, 2) and pack Frame0 into the Vita flower slot of sTreeTex.
 static void InitFlowerFrames(uint16_t *const treeLinear)
 {
     extern const u16 gTilesetAnims_General_Flower_Frame0[];
@@ -4530,12 +4530,12 @@ static void InitFlowerFrames(uint16_t *const treeLinear)
     sFlowerFramesReady = true;
     for (int32_t localGlY = 0; localGlY < 16; ++localGlY)
     {
-        const int32_t glY = (int32_t)VOXEL_TREE_TEXTURE_DIM - 1 - (112 + (15 - localGlY));
-        memcpy(&treeLinear[glY * VOXEL_TREE_TEXTURE_DIM], &sFlowerFrames[0][localGlY * 16], 16u * sizeof(uint16_t));
+        const int32_t glY = (int32_t)VOXEL_TREE_TEXTURE_HEIGHT - 1 - (VOXEL_SWAY_Y + (15 - localGlY));
+        memcpy(&treeLinear[glY * VOXEL_TREE_TEXTURE_DIM + VOXEL_FLOWER_X], &sFlowerFrames[0][localGlY * 16], 16u * sizeof(uint16_t));
     }
 }
 
-// Pack original GBA ash-covered tall grass sprite (gTileset_Fallarbor MB_ASHGRASS) into free slot (16, 112).
+// Pack original GBA ash-covered tall grass sprite (gTileset_Fallarbor MB_ASHGRASS) into the Vita ash slot.
 static void InitAshGrassTexel(uint16_t *const treeLinear)
 {
     extern const struct Tileset gTileset_Fallarbor;
@@ -4581,8 +4581,8 @@ static void InitAshGrassTexel(uint16_t *const treeLinear)
                     for (int32_t py = 0; py < 8; ++py)
                     {
                         const int32_t sy = ty * 8 + py;
-                        const int32_t dstGlY = (int32_t)VOXEL_TREE_TEXTURE_DIM - 1 - (112 + sy);
-                        const int32_t srcGlY = (int32_t)VOXEL_TREE_TEXTURE_DIM - 1 - (32 + sy);
+                        const int32_t dstGlY = (int32_t)VOXEL_TREE_TEXTURE_HEIGHT - 1 - (VOXEL_SWAY_Y + sy);
+                        const int32_t srcGlY = (int32_t)VOXEL_TREE_TEXTURE_HEIGHT - 1 - (32 + sy);
                         const int32_t fy = vFlip ? (7 - py) : py;
                         for (int32_t px = 0; px < 8; ++px)
                         {
@@ -4600,7 +4600,7 @@ static void InitAshGrassTexel(uint16_t *const treeLinear)
                                     packedAsh = true;
                                 }
                             }
-                            treeLinear[dstGlY * VOXEL_TREE_TEXTURE_DIM + (16 + sx)] = col;
+                            treeLinear[dstGlY * VOXEL_TREE_TEXTURE_DIM + (VOXEL_ASH_X + sx)] = col;
                         }
                     }
                 }
@@ -4612,8 +4612,8 @@ static void InitAshGrassTexel(uint16_t *const treeLinear)
     {
         for (int32_t sy = 0; sy < 16; ++sy)
         {
-            const int32_t dstGlY = (int32_t)VOXEL_TREE_TEXTURE_DIM - 1 - (112 + sy);
-            const int32_t srcGlY = (int32_t)VOXEL_TREE_TEXTURE_DIM - 1 - (32 + sy);
+            const int32_t dstGlY = (int32_t)VOXEL_TREE_TEXTURE_HEIGHT - 1 - (VOXEL_SWAY_Y + sy);
+            const int32_t srcGlY = (int32_t)VOXEL_TREE_TEXTURE_HEIGHT - 1 - (32 + sy);
             for (int32_t sx = 0; sx < 16; ++sx)
             {
                 const uint16_t t = treeLinear[srcGlY * VOXEL_TREE_TEXTURE_DIM + (80 + sx)];
@@ -4631,7 +4631,7 @@ static void InitAshGrassTexel(uint16_t *const treeLinear)
                                       | ((ag > 31u ? 31u : ag) << 6)
                                       | ((ab > 31u ? 31u : ab) << 1) | 1u);
                 }
-                treeLinear[dstGlY * VOXEL_TREE_TEXTURE_DIM + (16 + sx)] = outCol;
+                treeLinear[dstGlY * VOXEL_TREE_TEXTURE_DIM + (VOXEL_ASH_X + sx)] = outCol;
             }
         }
     }
@@ -4885,14 +4885,15 @@ bool VoxelRenderer_Init(void)
     FILE *treeFile = VoxelFile_Open(VOXEL_TREE_TEXTURE_PATH);
     if (treeFile)
     {
-        size_t readCount = fread(sTreeMorton, 2, VOXEL_TREE_TEXTURE_DIM * VOXEL_TREE_TEXTURE_DIM, treeFile);
+        _Static_assert(VOXEL_SWAY_Y + 16 == VOXEL_TREE_TEXTURE_HEIGHT, "Flower frames use bottom GL rows");
+        size_t readCount = fread(sTreeMorton, 2, VOXEL_TREE_TEXTURE_DIM * VOXEL_TREE_TEXTURE_HEIGHT, treeFile);
         fclose(treeFile);
-        if (readCount == VOXEL_TREE_TEXTURE_DIM * VOXEL_TREE_TEXTURE_DIM)
+        if (readCount == VOXEL_TREE_TEXTURE_DIM * VOXEL_TREE_TEXTURE_HEIGHT)
         {
-            VoxelGrade_Texels(sTreeMorton, VOXEL_TREE_TEXTURE_DIM * VOXEL_TREE_TEXTURE_DIM);
+            VoxelGrade_Texels(sTreeMorton, VOXEL_TREE_TEXTURE_DIM * VOXEL_TREE_TEXTURE_HEIGHT);
             BrightenCrowns(sTreeMorton);
             Voxel_UnswizzleMortonToLinear(sTreeMorton, sTreeLinear,
-                                          VOXEL_TREE_TEXTURE_DIM, VOXEL_TREE_TEXTURE_DIM);
+                                          VOXEL_TREE_TEXTURE_DIM, VOXEL_TREE_TEXTURE_HEIGHT);
             InitFlowerFrames(sTreeLinear);
             InitAshGrassTexel(sTreeLinear);
             VoxelTree_SetAtlasPixels(sTreeLinear);
@@ -4904,20 +4905,20 @@ bool VoxelRenderer_Init(void)
                 if (sFlowerFramesReady)
                 {
                     for (uint32_t y = 0; y < 16u; ++y)
-                        memcpy(&sTreeLinear[y * VOXEL_TREE_TEXTURE_DIM], &sFlowerFrames[ff][y * 16u], 16u * sizeof(uint16_t));
+                        memcpy(&sTreeLinear[y * VOXEL_TREE_TEXTURE_DIM + VOXEL_FLOWER_X], &sFlowerFrames[ff][y * 16u], 16u * sizeof(uint16_t));
                 }
                 glBindTexture(GL_TEXTURE_2D, sTreeTex[ff]);
                 glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
                 glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
                 glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
                 glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-                glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, VOXEL_TREE_TEXTURE_DIM, VOXEL_TREE_TEXTURE_DIM,
+                glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, VOXEL_TREE_TEXTURE_DIM, VOXEL_TREE_TEXTURE_HEIGHT,
                              0, GL_RGBA, GL_UNSIGNED_SHORT_5_5_5_1, sTreeLinear);
             }
             if (sFlowerFramesReady)
             {
                 for (uint32_t y = 0; y < 16u; ++y)
-                    memcpy(&sTreeLinear[y * VOXEL_TREE_TEXTURE_DIM], &sFlowerFrames[0][y * 16u], 16u * sizeof(uint16_t));
+                    memcpy(&sTreeLinear[y * VOXEL_TREE_TEXTURE_DIM + VOXEL_FLOWER_X], &sFlowerFrames[0][y * 16u], 16u * sizeof(uint16_t));
             }
             VITA_LOG("[VOXEL] Loaded trees.rgba5551 successfully (3 flower frames pre-baked).\n");
 

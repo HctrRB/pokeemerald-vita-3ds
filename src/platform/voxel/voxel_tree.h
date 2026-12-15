@@ -6,6 +6,11 @@
 #include "voxel_mesh_builder.h"
 
 #define VOXEL_TREE_TEXTURE_DIM 128u
+#define VOXEL_TREE_TEXTURE_HEIGHT 256u
+/* Vita animation slots in the last row, outside the Birth Island artwork. */
+#define VOXEL_FLOWER_X 96
+#define VOXEL_ASH_X 112
+#define VOXEL_SWAY_Y 240
 #define VOXEL_TREE_TEXTURE_PATH "voxel/trees.rgba5551"
 
 /* A small tree is one cell: its trunk, with the whole crown standing on it. */
