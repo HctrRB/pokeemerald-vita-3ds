@@ -4016,7 +4016,7 @@ static void DrawFogBanks(const FogBank banks[2], float amount, uint8_t r, uint8_
     if (!sFogTex || amount <= 0.005f)
         return;
 
-    // Expand fog bank span dynamically when the procedural camera frustum widens (e.g. pitch 25°).
+    // Expand fog bank span dynamically when the procedural camera frustum widens (e.g. pitch 25Â°).
     const float viewHalfX = fmaxf(fabsf(sViewState.maxX - sCamera.targetX),
                                   fabsf(sCamera.targetX - sViewState.minX));
     const float viewSouth = fmaxf(sViewState.maxZ - sCamera.targetZ, 0.0f);
@@ -7876,6 +7876,14 @@ static void SurfaceFx_ShiftCoordinates(const int32_t shiftX, const int32_t shift
     }
 }
 
+// Track the sun or moon on the water without relighting a chunk or touching game RNG.
+static float WaterGlintGain(const VitaDayNightPath *path, float x, float z)
+{
+    const float axis = path->dx * (4.0f - 0.28f * z);
+    const float distance = (x - axis) / (2.0f + 2.0f * path->altitude);
+    return path->strength / (1.0f + distance * distance);
+}
+
 static void DrawSurfaceFx(const VoxelFrame *const f)
 {
     if (VitaPerf_PassSkipped(VITA_PERF_PASS_SURFACEFX))
@@ -7943,6 +7951,9 @@ static void DrawSurfaceFx(const VoxelFrame *const f)
     sSurfaceFxPrevMs = f->startMs;
 
     const VitaDayNightLight *const dn = VitaDayNight_Get();
+    const VitaDayNightState *const cycle = VitaDayNight_State();
+    const bool lunar = cycle->moonPath.strength * cycle->moonShafts > cycle->sunPath.strength;
+    const VitaDayNightPath *const path = lunar ? &cycle->moonPath : &cycle->sunPath;
     const float daylight = (dn != NULL) ? dn->daylight : 1.0f;
     const float glow     = (dn != NULL) ? dn->glow     : 0.0f;
     const bool isRain    = (f->weather == VOXEL_WEATHER_RAIN && f->weatherAmount > 0.10f);
@@ -8010,11 +8021,8 @@ static void DrawSurfaceFx(const VoxelFrame *const f)
                 s->driftZ = (SurfaceFx_Rand01() - 0.5f) * 0.07f;
                 spawned++;
             }
-            else if (SurfaceFx_Rand01() < 0.08f
-                     && VoxelWorld_ClassifyTile(tx - 1, tz) == VOXEL_SHAPE_WATER
-                     && VoxelWorld_ClassifyTile(tx + 1, tz) == VOXEL_SHAPE_WATER
-                     && VoxelWorld_ClassifyTile(tx, tz - 1) == VOXEL_SHAPE_WATER
-                     && VoxelWorld_ClassifyTile(tx, tz + 1) == VOXEL_SHAPE_WATER)
+            // Keep the sparkle inside the sampled water cell even on the shore.
+            else if (SurfaceFx_Rand01() < 0.26f * WaterGlintGain(path, wx - sCamera.targetX, wz - sCamera.targetZ))
             {
                 int32_t activeGlints = 0;
                 for (int32_t g = 0; g < SURFACE_FX_CAP; ++g)
@@ -8150,11 +8158,14 @@ static void DrawSurfaceFx(const VoxelFrame *const f)
         {
             const float env = sinf(t * 3.14159265f);
             const float rad = (s->kind == SFX_ASH_SETTLE) ? 0.11f : (0.07f + 0.04f * env);
-            const uint8_t str = (uint8_t)(env * ((s->kind == SFX_ASH_SETTLE) ? 145.0f : (daylight > 0.45f ? 95.0f : 70.0f)));
+            const bool ash = s->kind == SFX_ASH_SETTLE;
+            const float gain = ash ? 1.0f : WaterGlintGain(path, s->wx - sCamera.targetX, s->wz - sCamera.targetZ);
+            const float strength = ash ? 145.0f : (lunar ? 94.0f * cycle->moonShafts : 132.0f);
+            const uint8_t str = (uint8_t)(env * strength * gain);
             if (str < 2u) continue;
-            const uint8_t cr = (s->kind == SFX_ASH_SETTLE) ? str : (daylight > 0.45f ? str : (uint8_t)(str * 0.78f));
-            const uint8_t cg = (s->kind == SFX_ASH_SETTLE) ? (uint8_t)(str * 0.55f) : (uint8_t)(str * 0.94f);
-            const uint8_t cb = (s->kind == SFX_ASH_SETTLE) ? (uint8_t)(str * 0.25f) : (daylight > 0.45f ? (uint8_t)(str * 0.75f) : str);
+            const uint8_t cr = (ash || !lunar) ? str : (uint8_t)(str * 0.62f);
+            const uint8_t cg = (uint8_t)(str * (ash ? 0.55f : (lunar ? 0.78f : 0.99f)));
+            const uint8_t cb = (uint8_t)(str * (ash ? 0.25f : (lunar ? 1.0f : 0.95f)));
             for (int32_t k = 0; k < 6; ++k)
             {
                 VoxelGlVertex *const v = &sBatchGlVerts[offGlint + nGlint++];
@@ -9714,7 +9725,7 @@ static void Pass_Overlay2D(const VoxelFrame *const f)
             }
         }
 
-        // In 3D battles, draw smooth radial ovals beneath battling Pokémon using sLampPoolTex
+        // In 3D battles, draw smooth radial ovals beneath battling PokÃ©mon using sLampPoolTex
         if (inBattle3D && fadeAmount < 0.99f && sLampPoolTex != 0)
         {
             VoxelBattleShadow bShadows[4];
