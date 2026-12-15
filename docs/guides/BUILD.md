@@ -50,6 +50,10 @@ From the repository root:
    ```sh
    make -f make_tools.mk -j8 CC="gcc -static" CXX="g++ -static"
    ```
+   For this integration branch, before generating assets, run
+   `python tools/fixtures/restore_event_inputs.py <path-to-emerald-3ds>` from the repository root.
+   Use a local checkout containing the v0.6.0 commit. This restores only ignored event map and
+   tileset inputs from patches 0097 through 0099. Existing matching inputs are skipped.
 2. **Game assets** (once, and after editing graphics, maps, sound or JSON):
    ```sh
    make -f vita/assets.mk -j8
