@@ -109,3 +109,7 @@ colour grade and haze, fog, weather, motes and the depth-of-field bands. Capacit
 buffers (chunk vertex caps, slot counts, FBO sizes) stay next to their structures in
 `voxel_renderer.c`, and structured data (weather kinds, fog banks, light tables) stays with the
 code that reads it.
+
+### VXB9 bridge spans
+
+Emerald 3DS v0.6.0 adds model spans after the placement conditions. A switch may sit immediately below its model (Elite Four doors). VoxelBuildings_Init validates the model index and distinct endpoints before reading vertices. VoxelBuildings_EmitSome interpolates the two ground samples on dynamic bridge vertices only. Vita applies its existing depth stretch once and leaves ground patches unchanged.

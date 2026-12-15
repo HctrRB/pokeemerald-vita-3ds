@@ -4,7 +4,7 @@
  *
  * Layout (little endian):
  *   "VXB9", u16 pages, models, pageModels, placements, heightBytes, masks,
- *   u32 vertices, u16 variants, u16 decks, u16 conditions, u16 0 ("VXB8":
+ *   u32 vertices, u16 variants, u16 decks, u16 conditions, u16 spans ("VXB8":
  *   no conditions, and neither field)
  *   pages       x 8:  u16 w, h; u32 file offset of its RGBA5551 texels (h
  *                     the rows it holds, whole tiles of 8: see TakePage;
@@ -82,7 +82,9 @@ typedef struct
     uint8_t w, h;
     uint16_t ground;
     uint32_t firstVertex, vertexCount, heights;
-    bool isStatic;
+    bool isStatic, span;
+    int8_t ax, ay, bx, by;
+    float x0, x1;
     float top;      /* its tallest cell, tiles */
 } BuildingModel;
 
@@ -305,6 +307,7 @@ static bool TakeModel(BuildingData *data, uint32_t i, const uint8_t *r)
     m->vertexCount = U32(r + 8) & 0x7FFFFFFFu;
     m->isStatic = (U32(r + 8) & 0x80000000u) != 0;
     m->heights = U32(r + 12);
+    m->span = false;
     m->top = 0.0f;
     /* Subtractive bounds: a sum of two u32s from the file can wrap. */
     return m->vertexCount <= data->vertexCount && m->firstVertex <= data->vertexCount - m->vertexCount
@@ -467,7 +470,7 @@ static bool CheckPageExtents(const BuildingData *data, uint64_t firstPageByte, u
 bool VoxelBuildings_Init(void)
 {
     uint8_t header[28], row[16];
-    uint32_t conditions = 0;
+    uint32_t conditions = 0, spans = 0;
     bool conditioned;
     long offset, anim, end;
     uint64_t tableEnd;
@@ -495,6 +498,7 @@ bool VoxelBuildings_Init(void)
         if (fread(header + 24, 1, 4, file) != 4)
             goto done;
         conditions = U16(header + 24);
+        spans = U16(header + 26);
     }
     data->pageCount = U16(header + 4);
     data->modelCount = U16(header + 6);
@@ -509,7 +513,7 @@ bool VoxelBuildings_Init(void)
     tableEnd = (conditioned ? 28u : 24u) + 8u * data->pageCount + 16u * data->modelCount
              + 8u * data->pageModelCount + 16u * data->placementCount + 4u * data->heightBytes
              + 2u * (data->heightBytes & 1u) + 32u * data->maskCount + 6u * data->variantCount
-             + 8u * data->deckCount + 6u * conditions;
+             + 8u * data->deckCount + 6u * conditions + 12u * spans;
     tableEnd = ((tableEnd + 3u) & ~3ull) + (uint64_t)data->vertexCount * sizeof(VoxelVertex);
     if (tableEnd > (uint64_t)anim)
         goto done;
@@ -553,11 +557,29 @@ bool VoxelBuildings_Init(void)
             goto done;
         p = &data->placements[U16(row)];
         const BuildingModel *model = &data->models[data->pageModels[p->pageModel].model];
-        if (p->when != NO_CONDITION || U16(row + 2) >= 1024u || row[4] >= model->w || row[5] >= model->h)
+        /* The Elite Four doors read a map switch one row below their footprint. */
+        if (p->when != NO_CONDITION || U16(row + 2) >= 1024u || row[4] >= model->w || row[5] > model->h)
             goto done;
         p->when = (uint16_t)U16(row + 2);
         p->whenX = row[4];
         p->whenY = row[5];
+    }
+    /* Emerald 3DS v0.6.0 bridge anchors, in model-local cells and sixteenths. */
+    for (uint32_t i = 0; i < spans; ++i)
+    {
+        if (fread(row, 1, 12, file) != 12 || U16(row) >= data->modelCount || U16(row + 10))
+            goto done;
+        BuildingModel *m = &data->models[U16(row)];
+        if (m->span || U16(row + 6) == U16(row + 8))
+            goto done;
+        m->ax = (int8_t)row[2];
+        m->ay = (int8_t)row[3];
+        m->bx = (int8_t)row[4];
+        m->by = (int8_t)row[5];
+        m->x0 = (int16_t)U16(row + 6) / 16.0f;
+        m->x1 = (int16_t)U16(row + 8) / 16.0f;
+        m->span = true;
+        m->isStatic = false;
     }
     for (uint32_t i = 0; i < data->heightBytes; ++i)
         if (data->footprints[i] != 0xFFFF && data->footprints[i] >= data->maskCount)
@@ -1613,6 +1635,16 @@ bool VoxelBuildings_EmitSome(VoxelBuilder *builder, const VoxelMapInstance *inst
                                              inst->originY + p[i].y + m->h - 1);
         builder->shift = VoxelRelief_CellShift(inst, inst->originX + p[i].x,
                                              inst->originY + p[i].y + m->h - 1);
+        float spanLift = 0.0f, spanShift = 0.0f;
+        if (m->span)
+        {
+            int32_t x = inst->originX + p[i].x, y = inst->originY + p[i].y;
+
+            builder->lift = VoxelRelief_CellLift(inst, x + m->ax, y + m->ay);
+            builder->shift = VoxelRelief_CellShift(inst, x + m->ax, y + m->ay);
+            spanLift = VoxelRelief_CellLift(inst, x + m->bx, y + m->by) - builder->lift;
+            spanShift = VoxelRelief_CellShift(inst, x + m->bx, y + m->by) - builder->shift;
+        }
         /* A static model is drawn from its own mesh: the chunk only notes
          * where (in its own frame, as VoxelBuilder_Tri would have put it). */
         /* (not one on a map's eased rows: only its vertices are drawn
@@ -1668,6 +1700,14 @@ bool VoxelBuildings_EmitSome(VoxelBuilder *builder, const VoxelMapInstance *inst
                 for (uint32_t j = 0; j < step; ++j)
                 {
                     t[j] = v[k + j];
+                    if (r == 0 && m->span)
+                    {
+                        float f = (t[j].x - m->x0) / (m->x1 - m->x0);
+
+                        f = f < 0.0f ? 0.0f : f > 1.0f ? 1.0f : f;
+                        t[j].y += spanLift * f;
+                        t[j].z += spanShift * f;
+                    }
                     t[j].x += wx;
                     t[j].z += wz;
                     t[j].u = (ox[r] + t[j].u) * su;
