@@ -70,3 +70,9 @@ a ticket already in the Bag or PC. For a new award, the script sets
 FLAG_ENABLE_SHIP_SOUTHERN_ISLAND and FLAG_EON_TICKET_GIVEN only after
 giveitem succeeds. The existing harbor and Southern Island scripts own
 the ferry and encounter. Existing map and special IDs keep their order.
+
+The Weather Institute unlocks the Mystic Ticket only after the League and
+after both abnormal-weather encounters are resolved. It recognizes an existing
+ticket in the Bag or PC and keeps an unlocked ferry intact. Otherwise,
+CheckSpeciesInParty requires Groudon, Kyogre and Rayquaza. A full Bag leaves
+FLAG_ENABLE_SHIP_NAVEL_ROCK and FLAG_MYSTIC_TICKET_GIVEN unset for a retry.
