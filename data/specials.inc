@@ -538,3 +538,4 @@ gSpecials::
 	def_special ShouldOfferAnotherRepel
 	def_special SetRepelStepsFromLastRepel
 	def_special CheckSpeciesInParty
+	def_special CheckJirachiCosmicAlignment

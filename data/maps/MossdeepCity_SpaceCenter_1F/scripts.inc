@@ -90,7 +90,45 @@ MossdeepCity_SpaceCenter_1F_EventScript_Scientist::
 	lock
 	faceplayer
 	goto_if_eq VAR_MOSSDEEP_CITY_STATE, 2, MossdeepCity_SpaceCenter_1F_EventScript_ScientistMagma
+	goto_if_set FLAG_SYS_GAME_CLEAR, MossdeepCity_SpaceCenter_1F_EventScript_ScientistPostgame
 	msgbox MossdeepCity_SpaceCenter_1F_Text_RocketLaunchDemandsPerfection, MSGBOX_DEFAULT
+	release
+	end
+
+MossdeepCity_SpaceCenter_1F_EventScript_ScientistPostgame::
+	goto_if_set FLAG_CAUGHT_JIRACHI, MossdeepCity_SpaceCenter_1F_EventScript_ScientistDeoxysSignal
+	setvar VAR_0x8004, SPECIES_JIRACHI
+	specialvar VAR_RESULT, CheckSpeciesInParty
+	goto_if_eq VAR_RESULT, TRUE, MossdeepCity_SpaceCenter_1F_EventScript_ScientistDeoxysSignal
+	msgbox MossdeepCity_SpaceCenter_1F_Text_UnusualSignalBriefing, MSGBOX_DEFAULT
+	setflag FLAG_JIRACHI_QUEST_STARTED
+	release
+	end
+
+MossdeepCity_SpaceCenter_1F_EventScript_ScientistDeoxysSignal::
+	goto_if_set FLAG_AURORA_TICKET_GIVEN, MossdeepCity_SpaceCenter_1F_EventScript_ScientistDeoxysReminder
+	setvar VAR_0x8004, SPECIES_JIRACHI
+	specialvar VAR_RESULT, CheckSpeciesInParty
+	call_if_eq VAR_RESULT, TRUE, MossdeepCity_SpaceCenter_1F_EventScript_JirachiResonance
+	bufferitemname STR_VAR_1, ITEM_AURORA_TICKET
+	msgbox MossdeepCity_SpaceCenter_1F_Text_SecondSignal, MSGBOX_DEFAULT
+	checkitem ITEM_AURORA_TICKET
+	goto_if_eq VAR_RESULT, TRUE, MossdeepCity_SpaceCenter_1F_EventScript_UnlockBirthIsland
+	giveitem ITEM_AURORA_TICKET
+	goto_if_eq VAR_RESULT, FALSE, Common_EventScript_ShowBagIsFull
+MossdeepCity_SpaceCenter_1F_EventScript_UnlockBirthIsland:
+	setflag FLAG_ENABLE_SHIP_BIRTH_ISLAND
+	setflag FLAG_AURORA_TICKET_GIVEN
+	release
+	end
+
+MossdeepCity_SpaceCenter_1F_EventScript_JirachiResonance::
+	msgbox MossdeepCity_SpaceCenter_1F_Text_JirachiResonance, MSGBOX_DEFAULT
+	return
+
+MossdeepCity_SpaceCenter_1F_EventScript_ScientistDeoxysReminder::
+	bufferitemname STR_VAR_1, ITEM_AURORA_TICKET
+	msgbox MossdeepCity_SpaceCenter_1F_Text_SecondSignalReminder, MSGBOX_DEFAULT
 	release
 	end
 
@@ -326,6 +364,285 @@ MossdeepCity_SpaceCenter_1F_Text_MagmaCantStealFuelTakeThis:
 MossdeepCity_SpaceCenter_1F_Text_CantStrollOnBeachWithMagma:
 	.string "With TEAM MAGMA around, I guess\n"
 	.string "strolls on the beach aren't safe.$"
+
+#if GAME_LANGUAGE == LANGUAGE_SPANISH
+MossdeepCity_SpaceCenter_1F_Text_UnusualSignalBriefing:
+	.string "Aquí perseguimos el espacio con\n"
+	.string "cohetes. Pero últimamente son las\l"
+	.string "rocas las que hablan.\p"
+	.string "Nuestros instrumentos captan una\n"
+	.string "débil señal de origen geológico.\l"
+	.string "Viene del fondo de la CASCADA METEORO.\p"
+	.string "Rocas del espacio, enterradas en\n"
+	.string "las rocas de nuestro mundo…\p"
+	.string "Se nos escapa. Somos científicos\n"
+	.string "de cohetes, no expertos en rocas.\p"
+	.string "¡Ojalá conociéramos a alguno!\n"
+	.string "¿MÁXIMO, tal vez? Iba a la cascada\l"
+	.string "a estudiar los estratos.$"
+#elif GAME_LANGUAGE == LANGUAGE_FRENCH
+MossdeepCity_SpaceCenter_1F_Text_UnusualSignalBriefing:
+	.string "Ici, on explore l'espace avec des\n"
+	.string "fusées. Mais ces temps-ci, ce sont\l"
+	.string "les roches qui parlent.\p"
+	.string "Nos instruments captent un faible\n"
+	.string "signal d'origine géologique.\l"
+	.string "Il vient du fond de la CASCADE MÉTÉORE.\p"
+	.string "Des roches venues de l'espace,\n"
+	.string "enfouies dans celles de notre monde…\p"
+	.string "Ça nous dépasse. On est experts en\n"
+	.string "fusées, pas en roches.\p"
+	.string "Si seulement on connaissait un expert!\n"
+	.string "PIERRE, peut-être? Il allait étudier\l"
+	.string "les strates de la cascade.$"
+#elif GAME_LANGUAGE == LANGUAGE_ITALIAN
+MossdeepCity_SpaceCenter_1F_Text_UnusualSignalBriefing:
+	.string "Qui inseguiamo lo spazio con i\n"
+	.string "razzi. Ma ultimamente sono le rocce\l"
+	.string "a parlare.\p"
+	.string "I nostri strumenti rilevano un\n"
+	.string "debole segnale di origine geologica.\l"
+	.string "Viene dal fondo delle CASCATE METEORA.\p"
+	.string "Rocce dallo spazio, sepolte nelle\n"
+	.string "rocce del nostro mondo…\p"
+	.string "È al di là di noi. Siamo esperti di\n"
+	.string "razzi, non di rocce.\p"
+	.string "Se solo conoscessimo un esperto!\n"
+	.string "ROCCO, forse? Era diretto alle\l"
+	.string "cascate per studiarne gli strati.$"
+#elif GAME_LANGUAGE == LANGUAGE_GERMAN
+MossdeepCity_SpaceCenter_1F_Text_UnusualSignalBriefing:
+	.string "Hier erforschen wir das All mit\n"
+	.string "Raketen. Doch neuerdings sind es\l"
+	.string "die Steine, die sprechen.\p"
+	.string "Unsere Instrumente empfangen ein\n"
+	.string "schwaches Signal aus dem Gestein.\l"
+	.string "Es kommt tief aus den METEORFÄLLEN.\p"
+	.string "Steine aus dem All, begraben in den\n"
+	.string "Steinen unserer eigenen Welt…\p"
+	.string "Das übersteigt uns. Wir sind\n"
+	.string "Raketenforscher, keine Steinkenner.\p"
+	.string "Wenn wir nur einen fragen könnten!\n"
+	.string "Vielleicht TROY? Er wollte in den\l"
+	.string "Fällen die Gesteinsschichten prüfen.$"
+#elif GAME_LANGUAGE == LANGUAGE_JAPANESE
+MossdeepCity_SpaceCenter_1F_Text_UnusualSignalBriefing:
+	.string "ここでは　ロケットで　うちゅうを\n"
+	.string "おいかけて　いるんだが\l"
+	.string "さいきんは　いしが　しゃべるんだ\p"
+	.string "けいきが　かすかな　しんごうを\n"
+	.string "とらえた　じめんの　なかからだ\l"
+	.string "りゅうせいのたきの　おくから　だよ\p"
+	.string "うちゅうから　きた　いしが\n"
+	.string "この　せかいの　いしに　うまってる……\p"
+	.string "ボクらには　わからない\n"
+	.string "ロケットの　せんもんか　だからね\p"
+	.string "いしに　くわしい　ひとが　いれば！\n"
+	.string "ダイゴさん　なら　どうだろう？\l"
+	.string "たきの　ちそうを　しらべに　いったよ$"
+#else
+MossdeepCity_SpaceCenter_1F_Text_UnusualSignalBriefing:
+	.string "We chase space here with rockets.\n"
+	.string "But lately, the rocks are the ones\l"
+	.string "talking.\p"
+	.string "Our instruments register a faint\n"
+	.string "signal, geological in origin.\l"
+	.string "It comes from deep in METEOR FALLS.\p"
+	.string "Rocks from space, buried in rocks\n"
+	.string "of our own world…\p"
+	.string "It's beyond us. We're rocket\n"
+	.string "scientists, not rock experts.\p"
+	.string "If only we knew one we could ask!\n"
+	.string "STEVEN, perhaps? He was headed\l"
+	.string "for the falls to study the strata.$"
+#endif
+
+#if GAME_LANGUAGE == LANGUAGE_SPANISH
+MossdeepCity_SpaceCenter_1F_Text_JirachiResonance:
+	.string "¡Tú… lo has atrapado!\n"
+	.string "¡El POKéMON de la cascada!\p"
+	.string "¡Mira los instrumentos! En cuanto\n"
+	.string "JIRACHI entró, la señal se\l"
+	.string "disparó.\p"
+	.string "JIRACHI es un deseo hecho de\n"
+	.string "espacio. Claro que oiría otra voz\l"
+	.string "que llega del vacío.$"
+#elif GAME_LANGUAGE == LANGUAGE_FRENCH
+MossdeepCity_SpaceCenter_1F_Text_JirachiResonance:
+	.string "Vous… vous l'avez capturé!\n"
+	.string "Le POKéMON de la cascade!\p"
+	.string "Regardez les instruments! Dès que\n"
+	.string "JIRACHI est entré, le signal a\l"
+	.string "bondi.\p"
+	.string "JIRACHI est un vœu fait d'espace.\n"
+	.string "Bien sûr qu'il entendrait une autre\l"
+	.string "voix venue du vide.$"
+#elif GAME_LANGUAGE == LANGUAGE_ITALIAN
+MossdeepCity_SpaceCenter_1F_Text_JirachiResonance:
+	.string "Tu… l'hai catturato!\n"
+	.string "Il POKéMON delle cascate!\p"
+	.string "Guarda gli strumenti! Appena\n"
+	.string "JIRACHI è entrato, il segnale è\l"
+	.string "schizzato in alto.\p"
+	.string "JIRACHI è un desiderio fatto di\n"
+	.string "spazio. Certo che sentirebbe un'altra\l"
+	.string "voce dal vuoto.$"
+#elif GAME_LANGUAGE == LANGUAGE_GERMAN
+MossdeepCity_SpaceCenter_1F_Text_JirachiResonance:
+	.string "Du… du hast es gefangen!\n"
+	.string "Das POKéMON aus den Fällen!\p"
+	.string "Sieh nur, die Instrumente! Kaum war\n"
+	.string "JIRACHI im Raum, schoss das Signal\l"
+	.string "in die Höhe.\p"
+	.string "JIRACHI ist ein Wunsch aus dem All.\n"
+	.string "Natürlich hört es eine andere\l"
+	.string "Stimme aus der Leere.$"
+#elif GAME_LANGUAGE == LANGUAGE_JAPANESE
+MossdeepCity_SpaceCenter_1F_Text_JirachiResonance:
+	.string "きみ……　つかまえたのか！\n"
+	.string "たきの　ポケモンを！\p"
+	.string "みてくれ　けいきを！\n"
+	.string "ジラーチが　へやに　はいった　とたん\l"
+	.string "しんごうが　はねあがった！\p"
+	.string "ジラーチは　うちゅうから　うまれた\n"
+	.string "ねがい　そのもの\l"
+	.string "べつの　こえが　きこえて　とうぜんだ$"
+#else
+MossdeepCity_SpaceCenter_1F_Text_JirachiResonance:
+	.string "You… you've caught it!\n"
+	.string "The POKéMON from the falls!\p"
+	.string "Look -- the instruments! The moment\n"
+	.string "JIRACHI entered the room, the signal\l"
+	.string "spiked.\p"
+	.string "JIRACHI is a wish made of space.\n"
+	.string "Of course it would hear another\l"
+	.string "voice from the void.$"
+#endif
+
+#if GAME_LANGUAGE == LANGUAGE_SPANISH
+MossdeepCity_SpaceCenter_1F_Text_SecondSignal:
+	.string "Hay una segunda señal. Mucho más\n"
+	.string "fuerte que la primera.\p"
+	.string "No viene de la CASCADA METEORO.\n"
+	.string "Viene del mar… de una isla que no\l"
+	.string "aparece en ninguna de nuestras\l"
+	.string "cartas.\p"
+	.string "Toma este {STR_VAR_1}. El ferry\n"
+	.string "del puerto de CALAGUA lo acepta.\p"
+	.string "Lo que sea que envió esa señal…\n"
+	.string "está esperando a que lo encuentren.$"
+#elif GAME_LANGUAGE == LANGUAGE_FRENCH
+MossdeepCity_SpaceCenter_1F_Text_SecondSignal:
+	.string "Il y a un second signal. Bien plus\n"
+	.string "fort que le premier.\p"
+	.string "Il ne vient pas de la CASCADE\n"
+	.string "MÉTÉORE. Il vient de la mer…\l"
+	.string "d'une île qui ne figure sur\l"
+	.string "aucune de nos cartes.\p"
+	.string "Prenez ce {STR_VAR_1}. Le ferry\n"
+	.string "du port de NÉNUCRIQUE l'accepte.\p"
+	.string "Ce qui a envoyé ce signal…\n"
+	.string "attend d'être découvert.$"
+#elif GAME_LANGUAGE == LANGUAGE_ITALIAN
+MossdeepCity_SpaceCenter_1F_Text_SecondSignal:
+	.string "C'è un secondo segnale. Molto più\n"
+	.string "forte del primo.\p"
+	.string "Non viene dalle CASCATE METEORA.\n"
+	.string "Viene dal mare… da un'isola che\l"
+	.string "non compare su nessuna delle\l"
+	.string "nostre carte.\p"
+	.string "Prendi questo {STR_VAR_1}. Il\n"
+	.string "traghetto di PORTO ALGHEPOLI lo\l"
+	.string "accetta.\p"
+	.string "Ciò che ha inviato quel segnale…\n"
+	.string "aspetta di essere trovato.$"
+#elif GAME_LANGUAGE == LANGUAGE_GERMAN
+MossdeepCity_SpaceCenter_1F_Text_SecondSignal:
+	.string "Es gibt ein zweites Signal. Viel\n"
+	.string "stärker als das erste.\p"
+	.string "Es kommt nicht aus den\n"
+	.string "METEORFÄLLEN. Es kommt vom Meer…\l"
+	.string "von einer Insel, die auf keiner\l"
+	.string "unserer Karten steht.\p"
+	.string "Nimm dieses {STR_VAR_1}. Die Fähre\n"
+	.string "im Hafen von SEEGRASULB CITY nimmt es.\p"
+	.string "Was auch immer dieses Signal\n"
+	.string "sendet… es wartet darauf, gefunden\l"
+	.string "zu werden.$"
+#elif GAME_LANGUAGE == LANGUAGE_JAPANESE
+MossdeepCity_SpaceCenter_1F_Text_SecondSignal:
+	.string "2つめの　しんごうが　ある\n"
+	.string "1つめより　ずっと　つよい\p"
+	.string "りゅうせいのたき　からじゃない\n"
+	.string "うみから……　ボクらの　ちずに\l"
+	.string "ない　しまから　とどいて　いるんだ\p"
+	.string "この　{STR_VAR_1}を　もっていって\n"
+	.string "ミナモの　みなとの　ふねに　のれる\p"
+	.string "しんごうを　おくった　なにかが……\n"
+	.string "みつけられるのを　まっている$"
+#else
+MossdeepCity_SpaceCenter_1F_Text_SecondSignal:
+	.string "There is a second signal. Far\n"
+	.string "stronger than the first.\p"
+	.string "It does not come from METEOR\n"
+	.string "FALLS. It comes from the sea --\l"
+	.string "from an island that appears on no\l"
+	.string "chart we hold.\p"
+	.string "Take this {STR_VAR_1}. The ferry\n"
+	.string "at LILYCOVE HARBOR honors it.\p"
+	.string "Whatever sent that signal… it is\n"
+	.string "waiting to be found.$"
+#endif
+
+#if GAME_LANGUAGE == LANGUAGE_SPANISH
+MossdeepCity_SpaceCenter_1F_Text_SecondSignalReminder:
+	.string "La segunda señal aún late, allá\n"
+	.string "en el mar.\p"
+	.string "El ferry del puerto de CALAGUA\n"
+	.string "acepta tu {STR_VAR_1}.\p"
+	.string "Una isla que no sale en ninguna\n"
+	.string "carta… y una voz del vacío.$"
+#elif GAME_LANGUAGE == LANGUAGE_FRENCH
+MossdeepCity_SpaceCenter_1F_Text_SecondSignalReminder:
+	.string "Le second signal bat toujours,\n"
+	.string "au large.\p"
+	.string "Le ferry du port de NÉNUCRIQUE\n"
+	.string "accepte votre {STR_VAR_1}.\p"
+	.string "Une île absente de nos cartes…\n"
+	.string "et une voix venue du vide.$"
+#elif GAME_LANGUAGE == LANGUAGE_ITALIAN
+MossdeepCity_SpaceCenter_1F_Text_SecondSignalReminder:
+	.string "Il secondo segnale pulsa ancora,\n"
+	.string "al largo.\p"
+	.string "Il traghetto di PORTO ALGHEPOLI\n"
+	.string "accetta il tuo {STR_VAR_1}.\p"
+	.string "Un'isola che non è su nessuna\n"
+	.string "carta… e una voce dal vuoto.$"
+#elif GAME_LANGUAGE == LANGUAGE_GERMAN
+MossdeepCity_SpaceCenter_1F_Text_SecondSignalReminder:
+	.string "Das zweite Signal pulsiert noch\n"
+	.string "immer, draußen auf dem Meer.\p"
+	.string "Die Fähre in SEEGRASULB CITY\n"
+	.string "nimmt dein {STR_VAR_1}.\p"
+	.string "Eine Insel, die auf keiner Karte\n"
+	.string "steht… und eine Stimme aus der Leere.$"
+#elif GAME_LANGUAGE == LANGUAGE_JAPANESE
+MossdeepCity_SpaceCenter_1F_Text_SecondSignalReminder:
+	.string "2つめの　しんごうは　いまも\n"
+	.string "うみの　むこうで　ないている\p"
+	.string "ミナモの　みなとの　ふねに\n"
+	.string "{STR_VAR_1}で　のれるよ\p"
+	.string "ちずに　ない　しま……\n"
+	.string "そして　うちゅうからの　こえ$"
+#else
+MossdeepCity_SpaceCenter_1F_Text_SecondSignalReminder:
+	.string "The second signal still pulses, out\n"
+	.string "at sea.\p"
+	.string "The ferry at LILYCOVE HARBOR\n"
+	.string "honors your {STR_VAR_1}.\p"
+	.string "An island that appears on no chart…\n"
+	.string "and a voice from the void.$"
+#endif
 
 MossdeepCity_SpaceCenter_1F_Text_DidPokemonComeFromSpace:
 	.string "Some people claim that POKéMON came\n"

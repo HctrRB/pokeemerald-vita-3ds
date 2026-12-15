@@ -76,3 +76,7 @@ after both abnormal-weather encounters are resolved. It recognizes an existing
 ticket in the Bag or PC and keeps an unlocked ferry intact. Otherwise,
 CheckSpeciesInParty requires Groudon, Kyogre and Rayquaza. A full Bag leaves
 FLAG_ENABLE_SHIP_NAVEL_ROCK and FLAG_MYSTIC_TICKET_GIVEN unset for a retry.
+
+### Jirachi and Aurora Ticket
+
+Meteor Falls uses the existing Vita timed encounter option and night phase for Lunatone in the field and the navigator. Enable timed encounters to obtain it locally. CheckJirachiCosmicAlignment tests both party endpoints and Cosmic Power. An owned Aurora Ticket unlocks the ferry without a duplicate. The delivery flag follows successful acquisition.
