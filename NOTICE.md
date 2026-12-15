@@ -103,3 +103,5 @@ Idle wingbeats adapted from Emerald 3DS v0.6.0 (95b49135), patch 0056 by ZallaxD
 Cave atmosphere adapted from Emerald 3DS v0.6.0 (95b49135) by ZallaxDev and contributors, CC BY-NC-SA 4.0, using the Vita fog and mote batches.
 
 The idle action menu animations in `src/battle_controller_player.c` adapt `3ds_port/src/3ds_battle_taunt.c` from [Emerald 3DS v0.6.0](https://github.com/ZallaxDev/emerald-3ds/tree/v0.6.0), by ZallaxDev, darkmattericecoffee and contributors, under CC BY-NC-SA 4.0. Vita uses the game frame counter, checks task capacity and keeps its native controls.
+
+The STEP profile and side clipping in voxel_mesh_builder.c adapt Emerald 3DS v0.6.0 voxel_mesh_builder.c, by ZallaxDev and contributors (CC BY-NC-SA 4.0). Vita uses tile coordinates before depth stretch and an immutable lookup.

@@ -173,6 +173,8 @@ static int16_t *sUnderHeights;
 static uint32_t sUnderCount;
 static const uint8_t *sOpenAir;
 static uint32_t sOpenCount;
+static const uint8_t *sSteps;
+static uint32_t sStepCount;
 #define EDGE_BYTES 18
 #define CUT_VARIANT_BYTES 36
 #define CUT_CELL_BYTES 14
@@ -230,6 +232,8 @@ bool VoxelRelief_Init(void)
     uint32_t underCount = 0;
     const uint8_t *openAir = NULL;
     uint32_t openCount = 0;
+    const uint8_t *steps = NULL;
+    uint32_t stepCount = 0;
     size_t footer, cutAt, tableEnd, variantsAt, cellsAt, edgesAt;
 
     file = VoxelFile_Open(VOXEL_RELIEF_PATH);
@@ -322,6 +326,17 @@ bool VoxelRelief_Init(void)
                 if (U16(openAir + 2 * i) == 0
                  || (i && U16(openAir + 2 * i) <= U16(openAir + 2 * (i - 1))))
                     goto fail;
+        }
+        else if (t == 4 && count)
+        {
+            steps = blob + edgesAt;
+            stepCount = count;
+            for (uint32_t i = 0; i < count; ++i)
+            {
+                const uint8_t *row = steps + 6u * i;
+                if (!U16(row) || (i && UnderKey(row - 6) >= UnderKey(row)))
+                    goto fail;
+            }
         }
         edgesAt += count * strides[t];
     }
@@ -454,6 +469,8 @@ bool VoxelRelief_Init(void)
     sUnderHeights = underHeights;
     sOpenAir = openAir;
     sOpenCount = openCount;
+    sSteps = steps;
+    sStepCount = stepCount;
     PORT_LOG("[VIDEO] VOXEL relief: %u layouts\n", sLayoutCount);
     return true;
 
@@ -490,6 +507,32 @@ void VoxelRelief_Shutdown(void)
     sUnderCount = 0;
     sOpenAir = NULL;
     sOpenCount = 0;
+    sSteps = NULL;
+    sStepCount = 0;
+}
+
+bool VoxelRelief_Steps(const VoxelMapInstance *inst, int32_t x, int32_t y, unsigned *mask)
+{
+    if (!inst || !sStepCount)
+        return false;
+    x -= inst->originX;
+    y -= inst->originY;
+    if ((unsigned)x > 255 || (unsigned)y > 255)
+        return false;
+    const uint32_t key = ((uint32_t)inst->layoutId << 16) | ((uint32_t)y << 8) | (unsigned)x;
+    uint32_t lo = 0, hi = sStepCount;
+    while (lo < hi)
+    {
+        const uint32_t mid = lo + (hi - lo) / 2;
+        if (UnderKey(sSteps + mid * 6u) < key)
+            lo = mid + 1;
+        else
+            hi = mid;
+    }
+    if (lo == sStepCount || UnderKey(sSteps + lo * 6u) != key)
+        return false;
+    *mask = U16(sSteps + lo * 6u + 4);
+    return true;
 }
 
 bool VoxelRelief_OpenAir(uint32_t layoutId)

@@ -127,3 +127,5 @@ VoxelTree_Part resolves secondary tileset IDs before the grass fallback. EmitSma
 Large trees use Emerald 3DS v0.6.0 artwork and terrain rules. SecondaryLarge samples the trunk row for the crown while retaining the cell's own floor. HugeSlice clips half-cell edges on Birth Island. EmitHugeCell uses Vita's split cards and CellOccludes handles their separate shadow shape. No extra traversal or render pass is added.
 
 VoxelWorld_UsesTreeSprites also recognizes Faraway Island and the Birth Island exterior when the game marks them indoor. This exception is local to vegetation. FortreeWood keeps the same trunk under both bridge positions. The VXB9 placement switch selects the visible plank.
+
+VoxelRelief_Steps searches sorted STEP records in the validated relief blob. VoxelMesh_EmitGroundRow uses EmitSteps for eligible descending faces, preserving both lattice edges before depth stretch. Actor movement follows the mean slope. Special art and unsupported profiles retain the regular relief path.

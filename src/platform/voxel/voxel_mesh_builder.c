@@ -2027,6 +2027,302 @@ static bool EmitUnderDeck(VoxelBuilder *builder, const VoxelMapInstance *inst, i
     return true;
 }
 
+/* Stair profiles and side clipping adapted from Emerald 3DS v0.6.0 (see NOTICE.md). */
+typedef struct
+{
+    float p, h;     /* profile depth, height in tiles */
+    float z;        /* tile depth before stretch */
+    float v;        /* the tile's row, 0 to 1 */
+    float side;     /* which side of the slope's line: > 0 outside it */
+} StepPoint;
+
+/* Is cell (x, y) drawn by EmitSteps - everything but its own drawing, which
+ * the ground pass reads for it, being the ramp's case too? */
+static bool StepCell(const VoxelMapInstance *inst, int x, int y, unsigned *risers)
+{
+    float foot;
+    int ground, wall, art, cut;
+    unsigned sides;
+
+    if (VoxelWorld_GetInstanceAt(x, y) != inst
+     || !VoxelRelief_Steps(inst, x, y, risers) || VoxelRelief_Cell(inst, x, y) == NULL
+     || VoxelMesh_Classify(x, y) == VOXEL_SHAPE_VOID)
+        return false;
+    if (VoxelSign_IsCell(inst, x, y) || VoxelSign_HeadGround(inst, x, y, &art)
+     || VoxelBuildings_CellAt(inst, x, y, NULL, NULL))
+        return false;
+    /* A cut record with a variant draws its own art on the relief; one
+     * without (the ground a terrace's rim runs on over) leaves the relief
+     * as it is, and the flight's middle cells carry one - but a tree's rock
+     * (FACE_TOP) is drawn with its wall. */
+    cut = VoxelRelief_Cut(inst, x, y, &foot, &ground, &wall, &sides);
+    if (cut != -1 && (cut != VOXEL_RELIEF_NO_VARIANT || (sides & VOXEL_RELIEF_FACE_TOP)))
+        return false;
+    return !(VoxelWorld_UsesTreeSprites(inst)
+          && VoxelTree_Part(inst->secondaryTileset, VoxelWorld_GetMetatileId(x, y)) >= 0);
+}
+
+/* A triangle, lit as the face it is (the quad's path, minus the second half). */
+static void EmitLitTri(VoxelBuilder *b, const VoxelVertex *p0, const VoxelVertex *p1, const VoxelVertex *p2)
+{
+#if CTR_VOXEL_LIGHTING
+    if (b->lighting)
+    {
+        VoxelLighting_Tri(b, p0, p1, p2);
+        return;
+    }
+#endif
+    VoxelBuilder_Tri(b, p0, p1, p2);
+}
+
+/* The triangle of three points of a side in the plane x = xe (ue the tile's
+ * edge column, v0..v1 its rows), wound to face `facing` (-1 west, +1 east). */
+static void EmitStepSideTri(VoxelBuilder *b, float xe, float ue, float v0, float v1, float facing,
+                            const StepPoint *a, const StepPoint *c, const StepPoint *d)
+{
+    VoxelVertex p[3] = { { xe, a->h, a->z, ue, v0 + (v1 - v0) * a->v, SHADE_TOP },
+                         { xe, c->h, c->z, ue, v0 + (v1 - v0) * c->v, SHADE_TOP },
+                         { xe, d->h, d->z, ue, v0 + (v1 - v0) * d->v, SHADE_TOP } };
+    const float uy = p[1].y - p[0].y, uz = p[1].z - p[0].z, vy = p[2].y - p[0].y, vz = p[2].z - p[0].z;
+    const float nx = uy * vz - uz * vy;
+
+    if (fabsf(nx) < 1e-9f)
+        return;
+    if (nx * facing < 0.0f)
+    {
+        const VoxelVertex t = p[1];
+
+        p[1] = p[2];
+        p[2] = t;
+    }
+    EmitLitTri(b, &p[0], &p[1], &p[2]);
+}
+
+/* The polygon q[0..n) (its last point back to its first along the slope's
+ * line), in the plane x = xe, as triangles: ears clipped in (p, h). */
+static void EmitStepSide(VoxelBuilder *b, float xe, float ue, float v0, float v1, float facing,
+                         const StepPoint *q, int count)
+{
+    int idx[48], n = count;
+    float area = 0.0f;
+
+    for (int i = 0; i < n; ++i)
+    {
+        const StepPoint *a = &q[i], *c = &q[(i + 1) % n];
+
+        idx[i] = i;
+        area += a->p * c->h - c->p * a->h;
+    }
+    if (fabsf(area) < 1e-9f)
+        return;
+    if (area < 0.0f)    /* counter-clockwise in (p, h) */
+        for (int i = 0; i < n / 2; ++i)
+        {
+            const int t = idx[i];
+
+            idx[i] = idx[n - 1 - i];
+            idx[n - 1 - i] = t;
+        }
+    while (n > 3)
+    {
+        int ear = -1;
+
+        for (int i = 0; i < n && ear < 0; ++i)
+        {
+            const StepPoint *a = &q[idx[(i + n - 1) % n]], *c = &q[idx[i]], *d = &q[idx[(i + 1) % n]];
+            const float turn = (c->p - a->p) * (d->h - c->h) - (c->h - a->h) * (d->p - c->p);
+            bool clear = turn > 1e-9f;
+
+            for (int k = 0; k < n && clear; ++k)
+            {
+                const StepPoint *o = &q[idx[k]];
+                float s0, s1, s2;
+
+                if (o == a || o == c || o == d)
+                    continue;
+                s0 = (c->p - a->p) * (o->h - a->h) - (c->h - a->h) * (o->p - a->p);
+                s1 = (d->p - c->p) * (o->h - c->h) - (d->h - c->h) * (o->p - c->p);
+                s2 = (a->p - d->p) * (o->h - d->h) - (a->h - d->h) * (o->p - d->p);
+                clear = !(s0 > 1e-9f && s1 > 1e-9f && s2 > 1e-9f);
+            }
+            if (clear)
+                ear = i;
+        }
+        if (ear < 0)
+        {
+            /* no ear (collinear points): drop one that adds no area */
+            ear = 0;
+            for (int i = 0; i < n; ++i)
+            {
+                const StepPoint *a = &q[idx[(i + n - 1) % n]], *c = &q[idx[i]], *d = &q[idx[(i + 1) % n]];
+
+                if (fabsf((c->p - a->p) * (d->h - c->h) - (c->h - a->h) * (d->p - c->p)) <= 1e-9f)
+                {
+                    ear = i;
+                    break;
+                }
+            }
+        }
+        else
+            EmitStepSideTri(b, xe, ue, v0, v1, facing, &q[idx[(ear + n - 1) % n]], &q[idx[ear]],
+                            &q[idx[(ear + 1) % n]]);
+        for (int i = ear; i + 1 < n; ++i)
+            idx[i] = idx[i + 1];
+        --n;
+    }
+    if (n == 3)
+        EmitStepSideTri(b, xe, ue, v0, v1, facing, &q[idx[0]], &q[idx[1]], &q[idx[2]]);
+}
+
+/* The cell (x, y) as steps. False, nothing drawn, when its lattice is not
+ * the plain staircase's (see the cases below): the caller draws the ramp. */
+static bool EmitSteps(VoxelBuilder *b, const VoxelMapInstance *inst, int x, int y,
+                      const int16_t *g, const int16_t *s, unsigned risers)
+{
+    enum { MAX_POINTS = 20, MAX_SIDE = 48 };
+    const int n = VOXEL_RELIEF_SIDE - 1, R = VOXEL_RELIEF_SIDE;
+    StepPoint pt[MAX_POINTS];
+    bool isRiser[MAX_POINTS];
+    int count = 0, runs = 0, nR = 0, nT;
+    float u0, v0, u1, v1, hN, hS, pN, pS, zN, zS, fall, depth;
+
+    risers &= 0xFFFFu;
+    for (int r = 0; r < 16; ++r)
+        nR += (int)((risers >> r) & 1u);
+    nT = 16 - nR;
+    if (s == NULL || nR == 0 || nT == 0 || b->lift != 0.0f || b->shift != 0.0f)
+        return false;
+    /* a face whose rows are level across and spaced evenly, in depth too */
+    for (int j = 0; j <= n; ++j)
+        for (int i = 0; i <= n; ++i)
+            if (s[j * R + i] != s[j * R] || g[j * R + i] != g[j * R]
+             || n * s[j * R] != s[0] * (n - j) + s[n * R] * j)
+                return false;
+    if (!VoxelMesh_TileUV(b, x, y, &u0, &v0, &u1, &v1))
+        return false;
+
+    hN = g[0] / 16.0f;
+    hS = g[n * R] / 16.0f;
+    // Vita stretches depth after emission. Keep the profile in tile space.
+    pN = zN = y + s[0] / 16.0f;
+    pS = zS = y + 1.0f + s[n * R] / 16.0f;
+    fall = hN - hS;
+    depth = pS - pN;
+    if (fall <= 1e-4f || depth <= 1e-4f)
+        return false;
+
+    /* The profile's corners, north to south. */
+    pt[0] = (StepPoint){ pN, hN, zN, 0.0f, 0.0f };
+    count = 1;
+    {
+        int tc = 0, rc = 0;
+
+        for (int r = 0, e; r < 16; r = e)
+        {
+            const bool ri = ((risers >> r) & 1u) != 0;
+
+            for (e = r; e < 16 && (((risers >> e) & 1u) != 0) == ri; ++e)
+                ;
+            if (ri)
+                rc += e - r;
+            else
+                tc += e - r;
+            isRiser[runs] = ri;
+            ++runs;
+            if (count >= MAX_POINTS)
+                return false;
+            pt[count].h = rc == nR ? hS : hN - fall * rc / nR;
+            pt[count].p = tc == nT ? pS : pN + depth * tc / nT;
+            pt[count].z = pt[count].p;
+            pt[count].v = e / 16.0f;
+            ++count;
+        }
+    }
+    /* its two ends are the lattice's own vertices, to the bit */
+    pt[count - 1].z = zS;
+
+    b->artShaded = true;
+    for (int k = 0; k < runs; ++k)
+    {
+        const StepPoint *a = &pt[k], *c = &pt[k + 1];
+        const float va = v0 + (v1 - v0) * a->v, vc = v0 + (v1 - v0) * c->v;
+
+        if (!isRiser[k])
+        {
+            /* level ground, wound as the ground is */
+            VoxelBuilder_Quad(b, &(VoxelVertex){ (float)x, a->h, a->z, u0, va, SHADE_TOP },
+                              &(VoxelVertex){ x + 1.0f, a->h, a->z, u1, va, SHADE_TOP },
+                              &(VoxelVertex){ x + 1.0f, c->h, c->z, u1, vc, SHADE_TOP },
+                              &(VoxelVertex){ (float)x, c->h, c->z, u0, vc, SHADE_TOP });
+        }
+        else
+        {
+            const float zr = a->z;
+            const float shade = b->lighting ? SHADE_TOP : SHADE_SOUTH;
+            VoxelBuilder_Quad(b, &(VoxelVertex){ (float)x, c->h, zr, u0, vc, shade },
+                              &(VoxelVertex){ x + 1.0f, c->h, zr, u1, vc, shade },
+                              &(VoxelVertex){ x + 1.0f, a->h, zr, u1, va, shade },
+                              &(VoxelVertex){ (float)x, a->h, zr, u0, va, shade });
+        }
+    }
+
+    /* the sides, where the cell beside it is not drawn alike */
+    for (int d = 0; d < 2; ++d)
+    {
+        const int nx = x + (d == 0 ? -1 : 1), edge = d == 0 ? 0 : n, other = d == 0 ? n : 0;
+        const int16_t *ng = VoxelWorld_GetInstanceAt(nx, y) == inst ? VoxelRelief_Cell(inst, nx, y) : NULL;
+        const int16_t *ns = ng != NULL ? VoxelRelief_Depth(inst, nx, y) : NULL;
+        const float xe = (float)(d == 0 ? x : x + 1);
+        const float ue = d == 0 ? u0 + (u1 - u0) / 32.0f : u1 - (u1 - u0) / 32.0f;
+        unsigned nm = 0;
+        bool alike = ng != NULL && ns != NULL && StepCell(inst, nx, y, &nm) && nm == risers;
+        StepPoint ext[MAX_SIDE];
+        int total = 0, from = 0;
+
+        for (int j = 0; j <= n && alike; ++j)
+            alike = ng[j * R + other] == g[j * R + edge] && ns[j * R + other] == s[j * R + edge];
+        if (alike)
+            continue;
+        /* the path with the points where it crosses the slope's line, which
+         * the line's side of each tells */
+        for (int k = 0; k < count && total + 2 <= MAX_SIDE; ++k)
+        {
+            StepPoint q = pt[k];
+
+            q.side = depth * (q.h - hN) + fall * (q.p - pN);
+            if (fabsf(q.side) < 1e-6f)
+                q.side = 0.0f;
+            if (k > 0 && ((ext[total - 1].side > 0.0f && q.side < 0.0f)
+                       || (ext[total - 1].side < 0.0f && q.side > 0.0f)))
+            {
+                const StepPoint *a = &ext[total - 1];
+                const float t = a->side / (a->side - q.side);
+                StepPoint m = { a->p + (q.p - a->p) * t, a->h + (q.h - a->h) * t, 0.0f,
+                                a->v + (q.v - a->v) * t, 0.0f };
+
+                m.z = m.p;
+                ext[total++] = m;
+            }
+            ext[total++] = q;
+        }
+        /* each stretch between two points on the line is a polygon with it */
+        for (int k = 1; k < total; ++k)
+            if (ext[k].side == 0.0f)
+            {
+                float outside = 0.0f;
+
+                for (int m = from; m <= k; ++m)
+                    outside += ext[m].side;
+                if (k - from >= 2 && outside != 0.0f)
+                    EmitStepSide(b, xe, ue, v0, v1, (d == 0 ? -1.0f : 1.0f) * (outside > 0.0f ? 1.0f : -1.0f),
+                                 &ext[from], k - from + 1);
+                from = k;
+            }
+    }
+    b->artShaded = false;
+    return true;
+}
+
 void VoxelMesh_EmitGroundRow(VoxelBuilder *builder, const VoxelMapInstance *inst,
                              int32_t x0, int32_t x1, int32_t y)
 {
@@ -2305,8 +2601,11 @@ void VoxelMesh_EmitGroundRow(VoxelBuilder *builder, const VoxelMapInstance *inst
                     }
                     art = canopy;
                 }
-                EmitRelief(builder, x, y, relief, VoxelRelief_Depth(inst, x, y),
-                           sign ? y + 1 : y, art, cut >= 0, (int32_t)lroundf(foot * 16.0f), cutRows);
+                unsigned risers;
+                if (art >= 0 || !StepCell(inst, x, y, &risers)
+                 || !EmitSteps(builder, inst, x, y, relief, VoxelRelief_Depth(inst, x, y), risers))
+                    EmitRelief(builder, x, y, relief, VoxelRelief_Depth(inst, x, y),
+                               sign ? y + 1 : y, art, cut >= 0, (int32_t)lroundf(foot * 16.0f), cutRows);
                 if (wall >= 0)
                     EmitCliffWalls(builder, inst, x, y, relief, VoxelRelief_Depth(inst, x, y), wall,
                                    art, sign ? y + 1 : y, sides, back >= 0 && backStands);
