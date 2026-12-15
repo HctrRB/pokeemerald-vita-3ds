@@ -29,7 +29,7 @@ extern const struct Tileset gTileset_Fallarbor;
  * lifts them over the crowns): the cells they are drawn on are cells of the
  * wood, every one a small tree under them, as 22A is round them. The roof's
  * fronds (224-226), the hut and the deck (22B-22F, 233-237, 23B-23F), the
- * deck's front (243, 245-247) and a bridge over the wood (256).
+ * deck's front (243, 245-247) and a bridge over the wood (256 raised, 257 depressed).
  */
 static bool FortreeWood(int32_t metatileId)
 {
@@ -39,7 +39,7 @@ static bool FortreeWood(int32_t metatileId)
         || (metatileId >= 0x23B && metatileId <= 0x23F)
         || metatileId == 0x243
         || (metatileId >= 0x245 && metatileId <= 0x247)
-        || metatileId == 0x256;
+        || metatileId == 0x256 || metatileId == 0x257;
 }
 
 /* Where a small trunk's ground is packed: the General one's at 48,32,

@@ -958,7 +958,12 @@ bool VoxelWorld_UnderGroundMask(int32_t worldX, int32_t worldY, uint16_t rows[16
 
 bool VoxelWorld_UsesTreeSprites(const VoxelMapInstance *inst)
 {
-    return inst != NULL && !inst->indoor && inst->primaryTileset == &gTileset_General;
+    /* These outdoor island layouts are flagged as indoor by the game.
+     * Keep all other indoor classifications and gameplay rules intact. */
+    return inst != NULL && inst->primaryTileset == &gTileset_General
+        && (!inst->indoor || inst->layoutId == LAYOUT_FARAWAY_ISLAND_ENTRANCE
+            || inst->layoutId == LAYOUT_FARAWAY_ISLAND_INTERIOR
+            || inst->layoutId == LAYOUT_BIRTH_ISLAND_EXTERIOR);
 }
 
 /* ── Classification ─────────────────────────────────────────────────────── */
