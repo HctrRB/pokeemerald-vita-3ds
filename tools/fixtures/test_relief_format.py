@@ -57,11 +57,13 @@ int main(int argc, char **argv)
     install(argv[2]);
     assert(VoxelRelief_Init());
     assert(VoxelRelief_EdgeFill(1, 1, 0, 0, &fill));
+    assert(VoxelRelief_OpenAir(1) && !VoxelRelief_OpenAir(2));
     old = VoxelRelief_Cell(&layout, 0, 0);
     for (int i = 3; i < argc - 2; i++)
     {
         install(argv[i]);
         assert(!VoxelRelief_Init());
+        assert(VoxelRelief_OpenAir(1));
         assert(VoxelRelief_Cell(&layout, 0, 0) == old && old[0] == 4);
         assert(VoxelRelief_CutCount() == 1);
     }
@@ -87,6 +89,8 @@ def main():
     invalid_offset = bytearray(wide)
     struct.pack_into("<I", invalid_offset, 16, 0xffffffff)
     truncated_edge = wide[:-9] + wide[-8:]
+    duplicate = wide[:-8] + struct.pack("<4s4H", b"OPEN", 2, 0, 1, 1) + wide[-8:]
+    wide = wide[:-8] + struct.pack("<4s3H", b"OPEN", 1, 0, 1) + wide[-8:]
     with tempfile.TemporaryDirectory() as work:
         work = Path(work)
         source = work / "fixture.c"
@@ -94,7 +98,7 @@ def main():
         source.write_text(HARNESS, encoding="utf-8")
         (work / "voxel").mkdir()
         inputs = []
-        for i, data in enumerate((narrow, wide, invalid_variant, invalid_offset, truncated_edge)):
+        for i, data in enumerate((narrow, wide, invalid_variant, invalid_offset, truncated_edge, duplicate)):
             file = work / f"{i}.vxl"
             file.write_bytes(data)
             inputs.append(file)

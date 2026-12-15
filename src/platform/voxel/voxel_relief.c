@@ -166,6 +166,8 @@ static const uint8_t *sCutVariants, *sCutCells;
 static uint32_t sCutVariantCount, sCutCellCount;
 static const uint8_t *sEdges;
 static uint32_t sEdgeCount;
+static const uint8_t *sOpenAir;
+static uint32_t sOpenCount;
 #define EDGE_BYTES 18
 #define CUT_VARIANT_BYTES 36
 #define CUT_CELL_BYTES 14
@@ -213,6 +215,8 @@ bool VoxelRelief_Init(void)
     uint16_t *layoutIndex = NULL;
     const uint8_t *cutVariants, *cutCells, *edges = NULL;
     uint32_t layoutCount = 0, indexSize = 0, cutVariantCount, cutCellCount, edgeCount = 0;
+    const uint8_t *openAir = NULL;
+    uint32_t openCount = 0;
     size_t footer, cutAt, tableEnd, variantsAt, cellsAt, edgesAt;
 
     file = VoxelFile_Open(VOXEL_RELIEF_PATH);
@@ -278,6 +282,15 @@ bool VoxelRelief_Init(void)
         {
             edgeCount = count;
             edges = blob + edgesAt;
+        }
+        else if (t == 2) /* OPEN, sorted layout IDs */
+        {
+            openAir = blob + edgesAt;
+            openCount = count;
+            for (uint32_t i = 0; i < count; ++i)
+                if (U16(openAir + 2 * i) == 0
+                 || (i && U16(openAir + 2 * i) <= U16(openAir + 2 * (i - 1))))
+                    goto fail;
         }
         edgesAt += count * strides[t];
     }
@@ -405,6 +418,8 @@ bool VoxelRelief_Init(void)
     sCutCellCount = cutCellCount;
     sEdges = edges;
     sEdgeCount = edgeCount;
+    sOpenAir = openAir;
+    sOpenCount = openCount;
     PORT_LOG("[VIDEO] VOXEL relief: %u layouts\n", sLayoutCount);
     return true;
 
@@ -434,6 +449,16 @@ void VoxelRelief_Shutdown(void)
     sCutVariantCount = sCutCellCount = 0;
     sEdges = NULL;
     sEdgeCount = 0;
+    sOpenAir = NULL;
+    sOpenCount = 0;
+}
+
+bool VoxelRelief_OpenAir(uint32_t layoutId)
+{
+    for (uint32_t i = 0; i < sOpenCount; ++i)
+        if (U16(sOpenAir + i * 2) == layoutId)
+            return true;
+    return false;
 }
 
 bool VoxelRelief_EdgeFill(uint32_t layoutId, uint32_t edge, int32_t along, uint32_t index, VoxelEdgeFill *fill)

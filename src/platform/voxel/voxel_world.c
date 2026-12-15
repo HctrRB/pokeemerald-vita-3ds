@@ -1235,7 +1235,9 @@ float VoxelWorld_FogDensity(void)
 
 bool VoxelWorld_Underground(void)
 {
-    return gMapHeader.mapType == MAP_TYPE_UNDERGROUND;
+    /* The pinned live layout can differ from the map header after a script. */
+    return gMapHeader.mapType == MAP_TYPE_UNDERGROUND
+        && !VoxelRelief_OpenAir(GameFrame_Get()->field.mapLayoutId);
 }
 
 bool VoxelWorld_MapIsConnected(void)
