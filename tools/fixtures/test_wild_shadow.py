@@ -38,6 +38,23 @@ static VoxelMapInstance *VoxelWorld_GetInstanceAt(int32_t x, int32_t z)
 { (void)z; return x < 5 ? &upper : &lower; }
 static bool VoxelBuildings_HasDeckAt(const VoxelMapInstance *inst, float x, float z)
 { (void)inst; (void)z; return floorf(x) == deckTile; }
+static uint32_t level;
+static uint32_t VoxelWorld_GetElevation(int x, int z) { (void)x; (void)z; return level; }
+static bool VoxelBuildings_DeckAt(const VoxelMapInstance *inst, float x, float z, uint32_t e, float *lift)
+{
+    (void)inst; (void)z;
+    if (e != 5 || floorf(x) != 8) return false;
+    *lift = 1.5f;
+    return true;
+}
+static const int16_t *VoxelRelief_Under(const VoxelMapInstance *inst, int x, int z, int *t, int *w)
+{
+    (void)inst; (void)z; (void)t; (void)w;
+    static const int16_t below[25];
+    return x == 9 ? below : NULL;
+}
+static float VoxelRelief_DeckOffset(const VoxelMapInstance *inst, float x, float z, uint32_t e)
+{ (void)inst; (void)z; return floorf(x) == 9 && e == 3 ? -2.0f : 0.0f; }
 static bool MetatileBehavior_IsSurfableWaterOrUnderwater(int behavior) { return behavior == 1; }
 static int VoxelWorld_GetMetatileBehavior(int32_t x, int32_t z) { (void)z; return x == waterTile; }
 static bool VoxelWorld_IsVisibleReflectiveSurface(int32_t x, int32_t z) { (void)x; (void)z; return false; }
@@ -99,6 +116,13 @@ CASES = r"""
 int main(void)
 {
     TestActorClock();
+    level = 5;
+    assert(WildDeck(8.5f, 4.5f, 3) == 1.5f);
+    assert(WildDeck(7.5f, 4.5f, 5) == 0.0f);
+    level = 15;
+    assert(WildDeck(9.5f, 4.5f, 3) == -2.0f);
+    assert(WildDeck(9.5f, 4.5f, 5) == 0.0f);
+    assert(!IsActorShadowGround(&lower, 9, 4));
     ActorShadowReceiver receiver;
     VoxelBuilder shadows = {0};
     const VoxelSpriteSlot sprite = {.width = 16, .atlasWidth = 16, .rows = 12};

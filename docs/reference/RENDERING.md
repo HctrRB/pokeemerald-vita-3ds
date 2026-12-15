@@ -121,7 +121,10 @@ generation. Allocation pressure defers an extension until a later frame with poo
 The capture records the wild actor's position and swimming bit together. On Core 0 a wild
 shadow uses that actor's foot, rise, billboard scale and local light. The projector checks for the
 same outdoor ground under the entire shadow footprint. When that footprint meets water, a deck,
-or another layout, the actor remains visible and the added shadow is omitted.
+an authored underpass or another layout, the actor remains visible and the added shadow is omitted.
+WildDeck uses the wild actor's own cell, including its local deck and underpass. Only ambiguous
+elevation codes use the previous elevation in the pinned player snapshot. The billboard and the
+shadow share one local lighting sample. No light value persists across warps.
 
 For active outdoor day and night, Frame_EmitEntities selects a single actor shadow
 light from the latched VitaDayNight_State. The solar projection fades at the horizon.

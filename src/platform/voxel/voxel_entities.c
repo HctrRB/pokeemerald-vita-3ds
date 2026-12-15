@@ -1217,10 +1217,28 @@ typedef struct
     float deck;
 } ActorShadowReceiver;
 
+/* Emerald 3DS CreatureDeck adapted to the pinned Vita snapshot. Only the
+ * elevation hint is shared on ambiguous paths, never the player's height. */
+static float WildDeck(float x, float z, uint32_t previousElevation)
+{
+    int32_t tx = (int32_t)floorf(x), tz = (int32_t)floorf(z);
+    const VoxelMapInstance *inst = VoxelWorld_GetInstanceAt(tx, tz);
+    if (!inst)
+        return 0.0f;
+    uint32_t elevation = VoxelWorld_GetElevation(tx, tz);
+    if (elevation == 0 || elevation == 15)
+        elevation = previousElevation;
+    float lift;
+    if (VoxelBuildings_DeckAt(inst, x, z, elevation, &lift))
+        return lift;
+    return VoxelRelief_DeckOffset(inst, x, z, elevation);
+}
+
 static bool IsActorShadowGround(const VoxelMapInstance *ground, int32_t x, int32_t z)
 {
     return ground != NULL && !ground->indoor && VoxelWorld_GetInstanceAt(x, z) == ground
         && !VoxelBuildings_HasDeckAt(ground, x + 0.5f, z + 0.5f)
+        && !VoxelRelief_Under(ground, x, z, NULL, NULL)
         && !MetatileBehavior_IsSurfableWaterOrUnderwater(VoxelWorld_GetMetatileBehavior(x, z))
         && !VoxelWorld_IsVisibleReflectiveSurface(x, z);
 }
@@ -2176,14 +2194,6 @@ uint32_t VoxelEntities_Emit(VoxelBuilder *builder, uint16_t *atlas, const VoxelC
         }
         if (effect->wild)
         {
-            /* The player's light and deck, as when it was placed from the player;
-             * with the player off the map (Fly, a warp), the last ones seen. */
-            static float sWildShade = 1.0f;
-
-            reference = snap->playerObjectEventId < OBJECT_EVENTS_COUNT
-                      ? &objects[snap->playerObjectEventId] : NULL;
-            if (reference != NULL && reference->drawn)
-                sWildShade = reference->shade;
             if (fabsf(effect->wildX - camera->targetX) > 24.0f || fabsf(effect->wildZ - camera->targetZ) > 24.0f)
                 continue;
             const float cx = effect->wildX + sprite->x2 / VOXEL_PIXELS_PER_TILE;
@@ -2193,18 +2203,22 @@ uint32_t VoxelEntities_Emit(VoxelBuilder *builder, uint16_t *atlas, const VoxelC
             const bool water = (snap->wildWater >> SnapSpriteId(snap, sprite)) & 1u;
             ActorShadowReceiver receiver;
             const bool ground = ResolveWildShadowReceiver(water, cx, cz, &receiver);
+            const uint32_t hint = snap->playerObjectEventId < OBJECT_EVENTS_COUNT
+                                ? snap->objectEvents[snap->playerObjectEventId].previousElevation : 0;
+            const float deck = ground ? 0.0f : WildDeck(cx, cz, hint);
+            float light = 1.0f;
 #if CTR_VOXEL_LIGHTING
+            if (sLightingAllowed)
+                light = VoxelLighting_SampleAlone(cx, VoxelRelief_LiftAt(cx, cz) + deck + 0.75f,
+                                                 cz + VoxelRelief_ShiftAt(cx, cz) + deck);
             if (ground && shadows != NULL && sLightingAllowed && shadowLight->strength > 0.0f)
             {
-                const float light = VoxelLighting_SampleAlone(cx, VoxelRelief_LiftAt(cx, cz) + 0.75f,
-                                                            cz + VoxelRelief_ShiftAt(cx, cz));
                 EmitCastShadow(shadows, shadowLight, &sSlots[effect->slot], effect->slot, cx - 0.5f, cz - 0.5f,
                                rightX, rightZ, stretch, light, rise, scale, &receiver);
             }
 #endif
-            const float deck = !ground && reference != NULL && reference->drawn ? reference->deck : 0.0f;
             EmitBillboard(builder, &sSlots[effect->slot], effect->slot, cx, cz, 0.0f, 0.0f,
-                          rise, deck, rightX, rightZ, stretch, sWildShade, scale, false);
+                          rise, deck, rightX, rightZ, stretch, light, scale, false);
             continue;
         }
         if (effect->owner >= 0)
