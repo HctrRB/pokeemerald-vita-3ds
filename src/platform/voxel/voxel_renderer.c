@@ -7830,7 +7830,6 @@ static void Pass_NightLamps(const VoxelFrame *const f)
 enum
 {
     SFX_WATER_RIPPLE = 0,
-    SFX_WATER_GLINT  = 1,
     SFX_WATER_MIST   = 2,
     SFX_ASH_SETTLE   = 3,
     SFX_GRASS_LEAF   = 4,
@@ -8021,30 +8020,6 @@ static void DrawSurfaceFx(const VoxelFrame *const f)
                 s->driftZ = (SurfaceFx_Rand01() - 0.5f) * 0.07f;
                 spawned++;
             }
-            // Keep the sparkle inside the sampled water cell even on the shore.
-            else if (SurfaceFx_Rand01() < 0.26f * WaterGlintGain(path, wx - sCamera.targetX, wz - sCamera.targetZ))
-            {
-                int32_t activeGlints = 0;
-                for (int32_t g = 0; g < SURFACE_FX_CAP; ++g)
-                {
-                    if (sSurfaceFx[g].age < sSurfaceFx[g].life && sSurfaceFx[g].kind == SFX_WATER_GLINT)
-                        activeGlints++;
-                }
-                if (activeGlints < 6)
-                {
-                    const float cx = (float)tx + 0.25f + SurfaceFx_Rand01() * 0.50f;
-                    const float cz = (float)tz + 0.25f + SurfaceFx_Rand01() * 0.50f;
-                    s->kind = SFX_WATER_GLINT;
-                    s->wx = cx;
-                    s->wy = SurfaceWorldY(cx, cz) + 0.045f;
-                    s->wz = cz;
-                    s->age = 0.0f;
-                    s->life = 1.10f + SurfaceFx_Rand01() * 0.70f;
-                    s->driftX = 0.0f;
-                    s->driftZ = 0.0f;
-                    spawned++;
-                }
-            }
         }
         else if (shape == VOXEL_SHAPE_FLAT && VoxelWorld_GetCollision(tx, tz) == 0u)
         {
@@ -8154,18 +8129,12 @@ static void DrawSurfaceFx(const VoxelFrame *const f)
                 v->r = mr; v->g = mg; v->b = mb; v->a = a;
             }
         }
-        else if ((s->kind == SFX_WATER_GLINT || s->kind == SFX_ASH_SETTLE) && sLampPoolTex != 0)
+        else if (s->kind == SFX_ASH_SETTLE && sLampPoolTex != 0)
         {
-            const float env = sinf(t * 3.14159265f);
-            const float rad = (s->kind == SFX_ASH_SETTLE) ? 0.11f : (0.07f + 0.04f * env);
-            const bool ash = s->kind == SFX_ASH_SETTLE;
-            const float gain = ash ? 1.0f : WaterGlintGain(path, s->wx - sCamera.targetX, s->wz - sCamera.targetZ);
-            const float strength = ash ? 145.0f : (lunar ? 94.0f * cycle->moonShafts : 132.0f);
-            const uint8_t str = (uint8_t)(env * strength * gain);
-            if (str < 2u) continue;
-            const uint8_t cr = (ash || !lunar) ? str : (uint8_t)(str * 0.62f);
-            const uint8_t cg = (uint8_t)(str * (ash ? 0.55f : (lunar ? 0.78f : 0.99f)));
-            const uint8_t cb = (uint8_t)(str * (ash ? 0.25f : (lunar ? 1.0f : 0.95f)));
+            const float rad = 0.11f;
+            const uint8_t cr = (uint8_t)(145.0f * sinf(t * 3.14159265f));
+            const uint8_t cg = (uint8_t)(cr * 0.55f);
+            const uint8_t cb = (uint8_t)(cr * 0.25f);
             for (int32_t k = 0; k < 6; ++k)
             {
                 VoxelGlVertex *const v = &sBatchGlVerts[offGlint + nGlint++];
@@ -8192,6 +8161,44 @@ static void DrawSurfaceFx(const VoxelFrame *const f)
                 v->z = s->wz + qz[k] * (rad * 0.5f);
                 v->u = qu[k]; v->v = qv[k];
                 v->r = lr; v->g = lg; v->b = lb; v->a = a;
+            }
+        }
+    }
+
+    // Reserve no particle slots. Sample alternating cells in the visible water band.
+    if (sLampPoolTex && !isRain)
+    {
+        const int32_t x0 = (int32_t)floorf(sCamera.targetX);
+        const int32_t z0 = (int32_t)floorf(sCamera.targetZ);
+        for (int dz = -8; dz <= 3; ++dz)
+        for (int dx = -8 + ((x0 ^ z0 ^ dz) & 1); dx < 8; dx += 2)
+        {
+            const int tx = x0 + dx, tz = z0 + dz;
+            if (nGlint + 6u > SURFACE_FX_CAP * 6u || VoxelWorld_ClassifyTile(tx, tz) != VOXEL_SHAPE_WATER)
+                continue;
+            const uint32_t seed = (uint32_t)tx * 2654435761u ^ (uint32_t)tz * 2246822519u;
+            const float x = tx + 0.36f + (seed >> 24) * 0.001f;
+            const float z = tz + 0.22f + ((seed >> 12) & 255u) * 0.002f;
+            const float gain = WaterGlintGain(path, x - sCamera.targetX, z - sCamera.targetZ);
+            const float pulse = 0.5f + 0.5f * sinf(f->seconds * 4.1f + (seed & 255u) * 0.025f);
+            const float light = lunar ? cycle->moonShafts : 1.0f;
+            const float strength = (36.0f + 210.0f * gain * light) * pulse * pulse;
+            if (strength < 12.0f)
+                continue;
+            const uint8_t c = (uint8_t)fminf(strength, 255.0f);
+            const float y = SurfaceWorldY(x, z) + 0.045f;
+            const float shiftedZ = z + VoxelRelief_ShiftAt(x, z);
+            for (int k = 0; k < 6; ++k)
+            {
+                VoxelGlVertex *v = &sBatchGlVerts[offGlint + nGlint++];
+                v->x = x + qx[k] * (0.12f + 0.21f * pulse);
+                v->y = y;
+                v->z = shiftedZ + qz[k] * 0.095f;
+                v->u = qu[k]; v->v = qv[k];
+                v->r = lunar ? (uint8_t)(c * 0.65f) : c;
+                v->g = lunar ? (uint8_t)(c * 0.84f) : c;
+                v->b = lunar ? c : (uint8_t)(c * 0.94f);
+                v->a = 255;
             }
         }
     }

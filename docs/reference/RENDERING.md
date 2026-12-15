@@ -268,3 +268,5 @@ VisibleFlier keeps flying wild sprites on the walking animation while stationary
 Pass_Atmosphere3D draws slow fog and cool dust in HD-2D caves. The underground branch bypasses surface glints, falling leaves, weather and fireflies. ShaftPasses suppresses both celestial paths. VoxelWorld_Underground honors open-air layout overrides. The game still owns Flash and its darkness mask.
 
 DrawCloudCover establishes the fixed-function state before drawing from CPU arrays. DrawSkyFlight covers the whole viewport with a horizon gradient even without a fog texture. Cloud sheets span the viewport to avoid hard rectangular edges.
+
+DrawSurfaceFx samples water highlights on alternating cells using WaterGlintGain and the current relief shift. The glint batch shares vertex space with settling ash. Mist cannot evict highlights. Rain uses ripples. Actor reflections remain clipped separately in EmitReflection.
