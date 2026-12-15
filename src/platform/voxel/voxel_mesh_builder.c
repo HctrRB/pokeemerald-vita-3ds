@@ -2208,6 +2208,12 @@ static bool EmitSteps(VoxelBuilder *b, const VoxelMapInstance *inst, int x, int 
     pS = zS = y + 1.0f + s[n * R] / 16.0f;
     fall = hN - hS;
     depth = pS - pN;
+    // A one-tile fall cancels a row of depth in the Vita projection.
+    // Profile such faces in a sheared plane, then undo the shear locally.
+    // The treads stay level and both endpoints stay on the original wall.
+    const float shear = depth == 0.0f ? 0.25f : 0.0f;
+    pS += shear * fall;
+    depth = pS - pN;
     if (fall <= 1e-4f || depth <= 1e-4f)
         return false;
 
@@ -2233,7 +2239,7 @@ static bool EmitSteps(VoxelBuilder *b, const VoxelMapInstance *inst, int x, int 
                 return false;
             pt[count].h = rc == nR ? hS : hN - fall * rc / nR;
             pt[count].p = tc == nT ? pS : pN + depth * tc / nT;
-            pt[count].z = pt[count].p;
+            pt[count].z = pt[count].p + shear * (pt[count].h - hN);
             pt[count].v = e / 16.0f;
             ++count;
         }
@@ -2257,12 +2263,11 @@ static bool EmitSteps(VoxelBuilder *b, const VoxelMapInstance *inst, int x, int 
         }
         else
         {
-            const float zr = a->z;
             const float shade = b->lighting ? SHADE_TOP : SHADE_SOUTH;
-            VoxelBuilder_Quad(b, &(VoxelVertex){ (float)x, c->h, zr, u0, vc, shade },
-                              &(VoxelVertex){ x + 1.0f, c->h, zr, u1, vc, shade },
-                              &(VoxelVertex){ x + 1.0f, a->h, zr, u1, va, shade },
-                              &(VoxelVertex){ (float)x, a->h, zr, u0, va, shade });
+            VoxelBuilder_Quad(b, &(VoxelVertex){ (float)x, c->h, c->z, u0, vc, shade },
+                              &(VoxelVertex){ x + 1.0f, c->h, c->z, u1, vc, shade },
+                              &(VoxelVertex){ x + 1.0f, a->h, a->z, u1, va, shade },
+                              &(VoxelVertex){ (float)x, a->h, a->z, u0, va, shade });
         }
     }
 
@@ -2300,7 +2305,7 @@ static bool EmitSteps(VoxelBuilder *b, const VoxelMapInstance *inst, int x, int 
                 StepPoint m = { a->p + (q.p - a->p) * t, a->h + (q.h - a->h) * t, 0.0f,
                                 a->v + (q.v - a->v) * t, 0.0f };
 
-                m.z = m.p;
+                m.z = m.p + shear * (m.h - hN);
                 ext[total++] = m;
             }
             ext[total++] = q;
