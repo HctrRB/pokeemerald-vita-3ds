@@ -294,7 +294,8 @@ static bool TakePage(BuildingData *data, uint32_t i, const uint8_t *r)
     data->pages[i].texHeight = (uint16_t)th;
     data->pages[i].glow = (U16(r + 2) & 0x8000u) != 0;
     data->pages[i].offset = U32(r + 4);
-    return w >= 8 && w <= 1024 && (w & (w - 1)) == 0 && h > 0 && h % 8 == 0 && th <= 1024;
+    return w >= 8 && w <= 1024 && (w & (w - 1)) == 0 && h > 0 && h % 8 == 0 && th <= 1024
+        && w * th <= 512u * 512u;
 }
 
 static bool TakeModel(BuildingData *data, uint32_t i, const uint8_t *r)
@@ -501,6 +502,8 @@ bool VoxelBuildings_Init(void)
         spans = U16(header + 26);
     }
     data->pageCount = U16(header + 4);
+    if (data->pageCount > VOXEL_MAX_BUILDING_PAGES)
+        goto done;
     data->modelCount = U16(header + 6);
     data->pageModelCount = U16(header + 8);
     data->placementCount = U16(header + 10);

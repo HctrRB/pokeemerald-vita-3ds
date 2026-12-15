@@ -22,7 +22,10 @@
 #include "voxel_mesh_builder.h"
 #include "voxel_world.h"
 
-/* Reads the file. False, with everything left empty, if it is absent. */
+/* Addressable pages, independent of the renderer's resident LRU slots. */
+#define VOXEL_MAX_BUILDING_PAGES 320
+
+/* A failed replacement leaves the current pack installed. */
 bool VoxelBuildings_Init(void);
 void VoxelBuildings_Shutdown(void);
 

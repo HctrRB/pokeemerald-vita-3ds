@@ -114,7 +114,6 @@ static GLint sTreeShaderUWind = -1;
 static GLint sTreeShaderUPlayerXZ = -1;
 static GLint sTreeShaderUTex = -1;
 static bool sTreeShaderReady = false;
-#define VOXEL_MAX_BUILDING_PAGES 272
 #define VOXEL_BUILDING_CACHE_SLOTS 56
 #define VOXEL_BUILDING_REQ_CAP 32
 static GLuint sSpriteTex = 0;
