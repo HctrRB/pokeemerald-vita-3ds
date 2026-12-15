@@ -278,3 +278,5 @@ VoxelWorld_IsVisibleReflectiveSurface also accepts visible water geometry. Voxel
 Task_AnimateAfterDelay rechecks the pending sprite callback and task capacity at dispatch on Core 1. If all slots are occupied, the idle sprite returns to its normal callback and the delayed effect is dropped. A different callback retains ownership.
 
 WeatherAmountLive follows sprite intensity during transitions and uses the selected field effect once settled. Route 119 and Route 123 retain their original cycles. DrawWeather projects streaks and flakes onto camera right and up, preserving area at any pitch. Active precipitation takes precedence over cave dust. World particles work independently of the HD-2D preset.
+
+DrawSurfaceFx requires both water geometry and VoxelWorld_IsVisibleReflectiveSurface before spawning water mist or ripples or emitting highlights. This excludes bridge decks, ice and the Fortree grass tiles that use puddle behavior.

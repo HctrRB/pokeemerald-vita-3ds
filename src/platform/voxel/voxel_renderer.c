@@ -8004,6 +8004,8 @@ static void DrawSurfaceFx(const VoxelFrame *const f)
 
         if (shape == VOXEL_SHAPE_WATER)
         {
+            if (!VoxelWorld_IsVisibleReflectiveSurface(tx, tz))
+                continue;
             const float surfY = SurfaceWorldY(wx, wz);
             VoxelSurfaceFx *const s = &sSurfaceFx[freeIdx];
             if (isRain)
@@ -8184,7 +8186,9 @@ static void DrawSurfaceFx(const VoxelFrame *const f)
         for (int dx = -8 + ((x0 ^ z0 ^ dz) & 1); dx < 8; dx += 2)
         {
             const int tx = x0 + dx, tz = z0 + dz;
-            if (nGlint + 6u > SURFACE_FX_CAP * 6u || VoxelWorld_ClassifyTile(tx, tz) != VOXEL_SHAPE_WATER)
+            if (nGlint + 6u > SURFACE_FX_CAP * 6u
+             || VoxelWorld_ClassifyTile(tx, tz) != VOXEL_SHAPE_WATER
+             || !VoxelWorld_IsVisibleReflectiveSurface(tx, tz))
                 continue;
             const uint32_t seed = (uint32_t)tx * 2654435761u ^ (uint32_t)tz * 2246822519u;
             const float x = tx + 0.36f + (seed >> 24) * 0.001f;
