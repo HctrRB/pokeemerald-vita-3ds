@@ -270,3 +270,5 @@ Pass_Atmosphere3D draws slow fog and cool dust in HD-2D caves. The underground b
 DrawCloudCover establishes the fixed-function state before drawing from CPU arrays. DrawSkyFlight covers the whole viewport with a horizon gradient even without a fog texture. Cloud sheets span the viewport to avoid hard rectangular edges.
 
 DrawSurfaceFx samples water highlights on alternating cells using WaterGlintGain and the current relief shift. The glint batch shares vertex space with settling ash. Mist cannot evict highlights. Rain uses ripples. Actor reflections remain clipped separately in EmitReflection.
+
+UpdateIdleBattleSprites runs on Core 1 while the player waits at the action menu. It uses a private xorshift sequence for cosmetic front and back animations, cries and timed replies. Input, leaving the menu, disabled animations and restricted battle modes cancel the pending response. The renderer consumes the usual captured sprites.

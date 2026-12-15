@@ -101,3 +101,5 @@ Directional water highlights adapted from Emerald 3DS v0.6.0 (95b49135), DrawGli
 Idle wingbeats adapted from Emerald 3DS v0.6.0 (95b49135), patch 0056 by ZallaxDev and contributors, CC BY-NC-SA 4.0. Vita keeps its own visible sprite slot management.
 
 Cave atmosphere adapted from Emerald 3DS v0.6.0 (95b49135) by ZallaxDev and contributors, CC BY-NC-SA 4.0, using the Vita fog and mote batches.
+
+The idle action menu animations in `src/battle_controller_player.c` adapt `3ds_port/src/3ds_battle_taunt.c` from [Emerald 3DS v0.6.0](https://github.com/ZallaxDev/emerald-3ds/tree/v0.6.0), by ZallaxDev, darkmattericecoffee and contributors, under CC BY-NC-SA 4.0. Vita uses the game frame counter, checks task capacity and keeps its native controls.

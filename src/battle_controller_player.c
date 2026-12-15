@@ -33,6 +33,7 @@
 #include "constants/moves.h"
 #include "constants/party_menu.h"
 #include "constants/songs.h"
+#include "constants/species.h"
 #include "constants/trainers.h"
 #include "constants/rgb.h"
 #include "platform/ui.h"
@@ -244,8 +245,228 @@ u8 BattlePlayer_UiState(u8 battler)
     return 0;
 }
 
+// Adapted from Emerald 3DS 3ds_battle_taunt.c (CC BY-NC-SA 4.0, see NOTICE.md).
+enum { TAUNT_OFF, TAUNT_FOE, TAUNT_YOURS, TAUNT_BOTH };
+enum { ACT_FRAME, ACT_MOVE, ACT_TAUNT };
+
+#define IDLE_MIN_MS 2500u
+#define IDLE_SPREAD_MS 1001u
+
+static u32 sSeed = 0x3d5u;
+
+/* xorshift32, stirred with the frame count: an LCG's low bits, which the
+ * rolls below take by a small modulus, repeat too soon. */
+static u32 Next(void)
+{
+    sSeed ^= (u32)gMain.vblankCounter1;
+    if (sSeed == 0) sSeed = 0x3d5u;
+    sSeed ^= sSeed << 13;
+    sSeed ^= sSeed >> 17;
+    sSeed ^= sSeed << 5;
+    return sSeed;
+}
+
+/* Whether a battler stands there as itself, doing nothing. */
+static bool8 CanTaunt(u8 battler)
+{
+    const struct Sprite *sprite;
+    u16 species = gBattleMons[battler].species;
+
+
+    if (gAbsentBattlerFlags & gBitTable[battler]) return FALSE;
+    if (gBattleMons[battler].hp == 0 || species == SPECIES_NONE || species >= NUM_SPECIES) return FALSE;
+    if (gStatuses3[battler] & STATUS3_SEMI_INVULNERABLE) return FALSE;
+    if (gBattleSpritesDataPtr == NULL) return FALSE;
+    /* A Substitute's doll or another species' picture is not its own. */
+    if (gBattleSpritesDataPtr->battlerData[battler].behindSubstitute
+     || gBattleSpritesDataPtr->battlerData[battler].transformSpecies != SPECIES_NONE)
+        return FALSE;
+    if (gBattlerSpriteIds[battler] >= MAX_SPRITES) return FALSE;
+    sprite = &gSprites[gBattlerSpriteIds[battler]];
+    return sprite->inUse && !sprite->invisible && sprite->callback == SpriteCallbackDummy;
+}
+
+/* CanTaunt, and for the player's side the party slot the back animations
+ * read through sprite->data[0]. */
+static bool8 CanAct(u8 b)
+{
+    if (b >= gBattlersCount || !CanTaunt(b)) return FALSE;
+    if (GetBattlerSide(b) == B_SIDE_PLAYER && (gSprites[gBattlerSpriteIds[b]].data[0] != b
+        || gBattlerPartyIndexes[b] >= PARTY_SIZE)) return FALSE;
+    return TRUE;
+}
+
+/* One eligible battler per side, including in doubles. */
+static u8 PickIdle(u8 side)
+{
+    u8 first = Next() % MAX_BATTLERS_COUNT;
+    for (u8 i = 0; i < MAX_BATTLERS_COUNT; ++i)
+    {
+        u8 b = (first + i) % MAX_BATTLERS_COUNT;
+        if (b < gBattlersCount && GetBattlerSide(b) == side && CanAct(b)) return b;
+    }
+    return MAX_BATTLERS_COUNT;
+}
+
+/* A front picture with a second frame to show (Castform's, Deoxys', Spinda's
+ * and Unown's other pictures are forms, not frames). Its sprite's animation 1
+ * is its species' own (gMonFrontAnimsPtrTable): a few changes between the two
+ * frames, ending on the first. */
+static bool8 HasFrame(u8 b)
+{
+    return GetBattlerSide(b) == B_SIDE_OPPONENT && HasTwoFramesAnimation(gBattleMons[b].species);
+}
+
+static void Act(u8 b, u8 act)
+{
+    struct Sprite *sprite = &gSprites[gBattlerSpriteIds[b]];
+    u16 species = gBattleMons[b].species;
+    bool8 cry = act == ACT_TAUNT;
+
+    if (act == ACT_FRAME)
+    {
+        if (HasFrame(b)) StartSpriteAnim(sprite, 1);
+        return;
+    }
+    if (GetBattlerSide(b) == B_SIDE_PLAYER)
+    {
+        BattleAnimateBackSprite(sprite, species);
+        if (cry) PlayCry_Normal(species, -25);
+        return;
+    }
+    /* With its cry the game starts the frames itself. */
+    if (!cry && HasFrame(b)) StartSpriteAnim(sprite, 1);
+    DoMonFrontSpriteAnimation(sprite, species, !cry, 1);
+}
+
+/* How much each defending type lets an attacking type through, x10. */
+static u32 Effect(u8 attack, u8 def1, u8 def2)
+{
+    u32 effect = 10;
+    for (u32 i = 0; TYPE_EFFECT_ATK_TYPE(i) != TYPE_ENDTABLE; i += 3)
+    {
+        if (TYPE_EFFECT_ATK_TYPE(i) == TYPE_FORESIGHT) continue;
+        if (TYPE_EFFECT_ATK_TYPE(i) != attack) continue;
+        if (TYPE_EFFECT_DEF_TYPE(i) == def1)
+            effect = effect * TYPE_EFFECT_MULTIPLIER(i) / 10;
+        if (def2 != def1 && TYPE_EFFECT_DEF_TYPE(i) == def2)
+            effect = effect * TYPE_EFFECT_MULTIPLIER(i) / 10;
+    }
+    return effect;
+}
+
+/* a's best type against d: 0 (no effect) to 40 (four times). */
+static u32 BestEffect(u8 a, u8 d)
+{
+    u32 one = Effect(gBattleMons[a].types[0], gBattleMons[d].types[0], gBattleMons[d].types[1]);
+    u32 two = Effect(gBattleMons[a].types[1], gBattleMons[d].types[0], gBattleMons[d].types[1]);
+    return one > two ? one : two;
+}
+
+static s32 Clamp(s32 v, s32 lo, s32 hi)
+{
+    return v < lo ? lo : v > hi ? hi : v;
+}
+
+/* How far a is ahead of d, in points added to a coin toss's 50 (-35 to 35,
+ * so either side may still start): the HP each has left, the levels, the
+ * typing and a status condition. */
+static s32 Ahead(u8 a, u8 d)
+{
+    s32 hpA = gBattleMons[a].maxHP ? gBattleMons[a].hp * 100 / gBattleMons[a].maxHP : 0;
+    s32 hpD = gBattleMons[d].maxHP ? gBattleMons[d].hp * 100 / gBattleMons[d].maxHP : 0;
+    s32 effA = (s32)BestEffect(a, d), effD = (s32)BestEffect(d, a);
+    s32 score = (hpA - hpD) / 4                                              /* +-25 */
+              + Clamp(((s32)gBattleMons[a].level - gBattleMons[d].level) * 2, -15, 15)
+              + Clamp(effA - effD, -15, 15)                                   /* 2x vs 1x: 10 */
+              + (gBattleMons[d].status1 ? 8 : 0) - (gBattleMons[a].status1 ? 8 : 0);
+    return Clamp(score, -35, 35);
+}
+
+static void UpdateIdleBattleSprites(void)
+{
+    static u64 last, due, answer, expires;
+    static int previous = -1;
+    static u8 reply = MAX_BATTLERS_COUNT;
+    static u16 species;
+    u64 frame = gMain.vblankCounter1, now = frame * 1000u / 60u;
+    int mode = TAUNT_BOTH;
+    bool8 reset = previous != mode || frame - last > 1 || gMain.heldKeys || gMain.newKeys;
+    u8 act, side, lead;
+
+    if (frame == last && !reset)
+        return;
+    if (gBattleTypeFlags & (BATTLE_TYPE_LINK | BATTLE_TYPE_RECORDED | BATTLE_TYPE_SAFARI | BATTLE_TYPE_WALLY_TUTORIAL))
+        reset = TRUE;
+    previous = mode;
+    last = frame;
+    if (reset || mode < TAUNT_FOE || mode > TAUNT_BOTH || (gHitMarker & HITMARKER_NO_ANIMATIONS))
+    {
+        reply = MAX_BATTLERS_COUNT;
+        due = 0;
+        return;
+    }
+    if (!due) due = now + IDLE_MIN_MS + Next() % IDLE_SPREAD_MS;
+    if (now < (reply == MAX_BATTLERS_COUNT ? due : answer)) return;
+    // Animation tasks must never alias slot zero on exhaustion.
+    u8 freeTasks = 0;
+    for (u8 i = 0; i < NUM_TASKS; ++i)
+        if (!gTasks[i].isActive) ++freeTasks;
+    if (freeTasks < 2)
+    {
+        reply = MAX_BATTLERS_COUNT;
+        due = 0;
+        return;
+    }
+    if (reply != MAX_BATTLERS_COUNT)
+    {
+        /* A long cry may delay the answer briefly. Never queue another answer. */
+        u8 b = reply;
+        if (now <= expires && IsCryPlaying()) return;
+        reply = MAX_BATTLERS_COUNT;
+        if (now <= expires && gBattleMons[b].species == species && CanAct(b))
+            Act(b, ACT_TAUNT);
+        return;
+    }
+    due = now + IDLE_MIN_MS + Next() % IDLE_SPREAD_MS;
+    if (IsCryPlaying()) return;
+    {
+        u32 roll = Next() % 4;
+        act = roll < 2 ? ACT_FRAME : roll == 2 ? ACT_MOVE : ACT_TAUNT;
+    }
+    if (mode != TAUNT_BOTH)
+        side = mode == TAUNT_YOURS ? B_SIDE_PLAYER : B_SIDE_OPPONENT;
+    else if (act != ACT_TAUNT)
+        side = (Next() & 1) ? B_SIDE_PLAYER : B_SIDE_OPPONENT;
+    else
+    {
+        /* The side that is ahead is the likelier to start. */
+        u8 mine = PickIdle(B_SIDE_PLAYER), theirs = PickIdle(B_SIDE_OPPONENT);
+        if (mine == MAX_BATTLERS_COUNT || theirs == MAX_BATTLERS_COUNT) return;
+        side = (s32)(Next() % 100) < 50 + Ahead(mine, theirs) ? B_SIDE_PLAYER : B_SIDE_OPPONENT;
+    }
+    lead = PickIdle(side);
+    /* The player's back picture has no second frame: with BOTH the foe takes
+     * the turn, with YOURS it passes. */
+    if (act == ACT_FRAME && mode == TAUNT_BOTH && (lead == MAX_BATTLERS_COUNT || !HasFrame(lead)))
+        lead = PickIdle(B_SIDE_OPPONENT);
+    if (lead == MAX_BATTLERS_COUNT || (act == ACT_FRAME && !HasFrame(lead))) return;
+    if (act == ACT_TAUNT && mode == TAUNT_BOTH)
+    {
+        reply = PickIdle(side == B_SIDE_PLAYER ? B_SIDE_OPPONENT : B_SIDE_PLAYER);
+        if (reply != MAX_BATTLERS_COUNT)
+        {
+            species = gBattleMons[reply].species;
+            answer = now + 900 + Next() % 601; /* 0.9 to 1.5 seconds */
+            expires = now + 2500;
+        }
+    }
+    Act(lead, act);
+}
+
 static void HandleInputChooseAction(void)
 {
+    UpdateIdleBattleSprites();
     u16 itemId = gBattleBufferA[gActiveBattler][2] | (gBattleBufferA[gActiveBattler][3] << 8);
 
     DoBounceEffect(gActiveBattler, BOUNCE_HEALTHBOX, 7, 1);
