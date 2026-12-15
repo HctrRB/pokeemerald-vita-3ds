@@ -1,0 +1,277 @@
+{
+  "schemaVersion": 1,
+  "baseline": {
+    "version": "v0.7",
+    "commit": "31650eaa",
+    "gameCommit": "073b46a3"
+  },
+  "sources": [
+    "docs/reference/VITA_UI.md",
+    "src/platform/vita/vita_extras.c",
+    "src/platform/vita/vita_encounters.c",
+    "include/platform/vita_daynight.h",
+    "src/wild_encounter.c",
+    "src/battle_script_commands.c",
+    "src/main.c",
+    "src/platform/ui/ui_scr_pc.c",
+    "src/platform/ui/ui_scr_nav.c",
+    "src/platform/ui/ui_game_nav.c"
+  ],
+  "sections": [
+    {
+      "id": "timed-encounters",
+      "optionPath": {
+        "en": "Options > World > Timed Encounters",
+        "es": "Opciones > Mundo > Encuentros por hora"
+      },
+      "defaultValue": {
+        "en": "ON",
+        "es": "SÍ"
+      },
+      "title": {
+        "en": "Timed Encounters & Day/Night Clock",
+        "es": "Encuentros por hora y ciclo día/noche"
+      },
+      "summary": {
+        "en": "Certain tall-grass and cave-floor encounter slots swap species by world clock phase while keeping original levels and weights.",
+        "es": "Algunas ranuras de hierba alta y cuevas cambian de especie según la fase horaria manteniendo niveles y probabilidades originales."
+      },
+      "phases": [
+        {
+          "id": "morning",
+          "range": "07:00 – 11:59",
+          "label": { "en": "Morning", "es": "Mañana" }
+        },
+        {
+          "id": "day",
+          "range": "12:00 – 20:59",
+          "label": { "en": "Day", "es": "Día" }
+        },
+        {
+          "id": "night",
+          "range": "21:00 – 06:59",
+          "label": { "en": "Night", "es": "Noche" }
+        }
+      ],
+      "highlights": [
+        {
+          "species": "Surskit",
+          "speciesId": 283,
+          "when": { "en": "Morning (07:00–11:59)", "es": "Mañana (07:00–11:59)" },
+          "areas": { "en": "Routes 102, 114, 117, and 120", "es": "Rutas 102, 114, 117 y 120" },
+          "areaSlugs": ["route102", "route114", "route117", "route120"]
+        },
+        {
+          "species": "Zangoose",
+          "speciesId": 335,
+          "when": { "en": "Morning & Day (07:00–20:59)", "es": "Mañana y Día (07:00–20:59)" },
+          "areas": { "en": "Route 114 (replaces Seviper slots)", "es": "Ruta 114 (sustituye ranuras de Seviper)" },
+          "areaSlugs": ["route114"]
+        },
+        {
+          "species": "Meditite",
+          "speciesId": 307,
+          "when": { "en": "Morning & Day (Mt. Pyre Ext. / Victory Road B1F)", "es": "Mañana y Día (Ext. Monte Pírico / Calle Victoria S1)" },
+          "areas": { "en": "Mt. Pyre Exterior (morning/day) and Victory Road B1F (morning/day)", "es": "Exterior de Monte Pírico y Calle Victoria S1 (mañana/día)" },
+          "areaSlugs": ["mt-pyre", "victory-road"]
+        },
+        {
+          "species": "Medicham",
+          "speciesId": 308,
+          "when": { "en": "Morning (B1F) · Morning & Day (B2F)", "es": "Mañana (S1) · Mañana y Día (S2)" },
+          "areas": { "en": "Victory Road B1F (mornings) and Victory Road B2F (mornings/days)", "es": "Calle Victoria S1 (mañanas) y Calle Victoria S2 (mañanas/días)" },
+          "areaSlugs": ["victory-road"]
+        },
+        {
+          "species": "Dusclops",
+          "speciesId": 356,
+          "when": { "en": "Night (21:00–06:59)", "es": "Noche (21:00–06:59)" },
+          "areas": { "en": "Sky Pillar 1F, 3F, and 5F", "es": "Pilar Celeste P1, P3 y P5" },
+          "areaSlugs": ["sky-pillar"]
+        },
+        {
+          "species": "Solrock & Lunatone",
+          "speciesId": 338,
+          "when": { "en": "Solrock: Morning & Day · Lunatone: Night", "es": "Solrock: Mañana y Día · Lunatone: Noche" },
+          "areas": { "en": "Meteor Falls (1F 1R/2R, B1F 1R/2R, Steven's Cave)", "es": "Cascada Meteoro (todas las salas con tabla terrestre)" },
+          "areaSlugs": ["meteor-falls"]
+        }
+      ],
+      "rules": {
+        "en": [
+          "Only eligible land encounter slots change; Surf, Fishing (all rods), and Rock Smash keep their vanilla tables.",
+          "Timed replacements keep the original slot level ranges and encounter weights.",
+          "Inside PokéNav > Hoenn Map > Encounters, switching Morning / Day / Night previews that phase without changing the game clock."
+        ],
+        "es": [
+          "Solo cambian las ranuras terrestres elegibles; Surf, Pesca (todas las cañas) y Golpe Roca conservan sus tablas originales.",
+          "Las sustituciones horarias mantienen los niveles y porcentajes de la ranura original.",
+          "En PokéNav > Mapa de Hoenn > Encuentros, cambiar entre Mañana / Día / Noche previsualiza esa fase sin alterar el reloj del juego."
+        ]
+      }
+    },
+    {
+      "id": "wild-chase",
+      "optionPath": {
+        "en": "Options > World > Wild Chase",
+        "es": "Opciones > Mundo > Persecución"
+      },
+      "defaultValue": {
+        "en": "OFF (OFF / SOME / ALL)",
+        "es": "NO (NO / ALGUNOS / TODO)"
+      },
+      "title": {
+        "en": "Visible Wilds & Wild Chase",
+        "es": "Salvajes visibles y persecución"
+      },
+      "summary": {
+        "en": "Eligible visible wild Pokémon can notice you within range, hop with an alert sound, and pursue you across matching terrain.",
+        "es": "Los Pokémon salvajes visibles elegibles pueden detectarte, dar un salto con sonido de aviso y perseguirte por su terreno."
+      },
+      "rules": {
+        "en": [
+          "OFF disables pursuit. SOME marks roughly one-third of spawns (personality % 3 == 0). ALL lets every eligible visible wild pursue.",
+          "Pursuit triggers within 4 tiles with a 12-frame alert hop and sound effect.",
+          "Pursuit stops after 600 frames (~10 seconds at 60 Hz), beyond an 8-tile leash, or when controls lock / maps rebase.",
+          "Terrain rules (land vs water) and Repel level checks still apply.",
+          "Every visible wild retains its rolled personality (PID) and IVs when the battle begins."
+        ],
+        "es": [
+          "NO desactiva la persecución. ALGUNOS selecciona aproximadamente un tercio según su personalidad (PID % 3 == 0). TODO permite perseguir a cualquier salvaje visible elegible.",
+          "La persecución se inicia a 4 casillas o menos con un salto de aviso de 12 fotogramas y sonido.",
+          "Termina por tiempo límite (600 fotogramas, ~10 s a 60 Hz), al alejarse más de 8 casillas, o al bloquearse controles / cambiar de mapa.",
+          "Las reglas de terreno (tierra o agua) y el filtro de nivel de Repelente siguen aplicándose.",
+          "Cada salvaje visible conserva su personalidad (PID) e IVs al iniciar el combate."
+        ]
+      }
+    },
+    {
+      "id": "remote-pc",
+      "optionPath": {
+        "en": "Options > World > Remote PC",
+        "es": "Opciones > Mundo > PC Remoto"
+      },
+      "defaultValue": {
+        "en": "OFF",
+        "es": "NO"
+      },
+      "title": {
+        "en": "Remote PC Storage",
+        "es": "PC Remoto desde el menú"
+      },
+      "summary": {
+        "en": "Access Pokémon Storage directly from the START field hub outside restricted challenge areas.",
+        "es": "Accede a las cajas del PC directamente desde el menú START fuera de zonas restringidas."
+      },
+      "rules": {
+        "en": [
+          "When enabled, the field START Hub adds a PC entry using Move Pokémon mode.",
+          "Move party and boxed Pokémon, rename boxes, and back out cleanly to the Hub.",
+          "Unavailable inside the Safari Game, Battle Pike, and Battle Pyramid."
+        ],
+        "es": [
+          "Al activarlo, el menú START de campo añade una entrada de PC en modo Mover Pokémon.",
+          "Permite mover Pokémon entre equipo y cajas, renombrar cajas y volver directamente al menú START.",
+          "No está disponible dentro del Safari, la Senda Batalla ni la Pirámide Batalla."
+        ]
+      }
+    },
+    {
+      "id": "balanced-exp",
+      "optionPath": {
+        "en": "Options > Battle > Party EXP Share",
+        "es": "Opciones > Combate > Repartir EXP"
+      },
+      "defaultValue": {
+        "en": "OFF (OFF / ON / BALANCED)",
+        "es": "NO (NO / SÍ / EQUILIBRADO)"
+      },
+      "title": {
+        "en": "Balanced Party EXP Share",
+        "es": "Repartir EXP Equilibrado"
+      },
+      "summary": {
+        "en": "Splits base EXP evenly among active participants while awarding half that pool to eligible benched party members.",
+        "es": "Divide la EXP base entre quienes participaron en combate y reparte la mitad de esa cantidad entre el resto del equipo apto."
+      },
+      "example": {
+        "en": "Example: on a 1,000 base EXP defeat with 1 participant and 5 eligible reserves, the participant receives 1,000 and each reserve receives 100 (1,000 ÷ 2 ÷ 5) before standard modifiers.",
+        "es": "Ejemplo: con 1.000 de EXP base, 1 participante y 5 reservas aptos, el participante recibe 1.000 y cada reserva recibe 100 (1.000 ÷ 2 ÷ 5) antes de los modificadores habituales."
+      },
+      "rules": {
+        "en": [
+          "OFF uses vanilla EXP behavior. ON gives full shares under legacy rules. BALANCED splits base EXP across participants and half across reserves (minimum 1 EXP if eligible).",
+          "Eggs, fainted Pokémon (0 HP), and Level 100 Pokémon are ineligible.",
+          "A held Exp. Share item does not grant a duplicate award in Balanced mode."
+        ],
+        "es": [
+          "NO usa el comportamiento original. SÍ otorga EXP completa según el modo clásico. EQUILIBRADO divide la EXP base entre participantes y la mitad entre reservas (mínimo 1 EXP si son aptos).",
+          "Los Huevos, los Pokémon debilitados (0 PS) y los de nivel 100 no son aptos.",
+          "Llevar equipado el objeto Repartir Exp no otorga una bonificación duplicada en modo Equilibrado."
+        ]
+      }
+    },
+    {
+      "id": "pokenav-filter",
+      "optionPath": {
+        "en": "PokéNav > Hoenn Map > Encounters",
+        "es": "PokéNav > Mapa de Hoenn > Encuentros"
+      },
+      "defaultValue": {
+        "en": "Resets to All on reopen",
+        "es": "Se reinicia a Todos al abrir"
+      },
+      "title": {
+        "en": "PokéNav Encounters & Uncaught Filter",
+        "es": "Encuentros en PokéNav y filtro sin capturar"
+      },
+      "summary": {
+        "en": "Inspect wild tables by area, method, phase, and rod—or toggle Uncaught Only to spotlight missing National Dex entries.",
+        "es": "Consulta las tablas salvajes por zona, método, fase horaria y caña, o filtra solo las especies aún no capturadas."
+      },
+      "rules": {
+        "en": [
+          "Press Square (or tap the Uncaught only chip) inside the Encounters popup to filter by National Pokédex caught flags.",
+          "The uncaught filter is applied before the 24-entry list cap across Grass, Surf, Fishing (All / Old / Good / Super rods), and Rock Smash.",
+          "Reopening the PokéNav resets the filter back to showing all encounters."
+        ],
+        "es": [
+          "Pulsa Cuadrado (o toca la casilla Solo sin capturar) dentro de Encuentros para filtrar según la Pokédex Nacional.",
+          "El filtro se aplica antes del límite de 24 resultados en Hierba, Surf, Pesca (Todas / Vieja / Buena / Súper) y Golpe Roca.",
+          "Al volver a abrir el PokéNav, el filtro se restablece para mostrar todos los encuentros."
+        ]
+      }
+    },
+    {
+      "id": "fixed-seed",
+      "optionPath": {
+        "en": "Options > Modes > Fixed Seed",
+        "es": "Opciones > Modos > Semilla fija"
+      },
+      "defaultValue": {
+        "en": "OFF",
+        "es": "NO"
+      },
+      "title": {
+        "en": "Fixed Startup Seed",
+        "es": "Semilla fija al iniciar"
+      },
+      "summary": {
+        "en": "Seeds the main random number generator to 0 on boot and soft reset for deterministic frame timing.",
+        "es": "Inicializa el generador aleatorio principal a 0 en el arranque y tras soft reset."
+      },
+      "rules": {
+        "en": [
+          "Starts the main RNG sequence at 0 on boot and soft reset; every frame and action still advances the sequence normally.",
+          "New-game Trainer ID generation remains independent (uses hardware timer seeding).",
+          "Does not guarantee shiny encounters."
+        ],
+        "es": [
+          "Inicia la secuencia RNG principal en 0 al arrancar y tras un reinicio suave; los fotogramas y acciones siguen haciéndola avanzar con normalidad.",
+          "La generación del ID de Entrenador en nueva partida sigue siendo independiente.",
+          "No garantiza encuentros variocolor."
+        ]
+      }
+    }
+  ]
+}

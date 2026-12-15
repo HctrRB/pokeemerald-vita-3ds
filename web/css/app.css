@@ -33,9 +33,9 @@ body {
 
 .nav-inner {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 20px;
+  gap: 16px;
   min-height: 76px;
 }
 
@@ -137,11 +137,11 @@ body {
   display: inline-flex;
   align-items: center;
   min-height: 32px;
-  padding: 5px 14px;
+  padding: 5px 11px;
   border-radius: 999px;
   color: var(--text-secondary);
   text-decoration: none;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   font-weight: 600;
   letter-spacing: 0.01em;
   white-space: nowrap;
@@ -1536,23 +1536,23 @@ body {
 }
 
 /* Responsive Breakpoints */
-@media (max-width: 1220px) {
+@media (max-width: 1280px) {
   .brand-logo-compact {
-    height: 46px;
+    height: 48px;
   }
   .nav-inner {
-    gap: 14px;
+    gap: 12px;
   }
   .nav-links a {
     padding: 5px 10px;
-    font-size: 0.84rem;
+    font-size: 0.83rem;
   }
   .btn-nav-cta {
     padding: 0 13px;
   }
 }
 
-@media (max-width: 1140px) {
+@media (max-width: 1180px) {
   .nav-inner {
     display: flex;
     justify-content: space-between;

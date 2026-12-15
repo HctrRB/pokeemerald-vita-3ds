@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Emerald Vita Wiki — Player Guide &amp; Reference</title>
+  <meta name="description" content="Static bilingual player guide for Pokémon Emerald Vita v0.7: postgame legendary events, timed encounters, mechanics, and PS Vita reference.">
+  <meta name="theme-color" content="#07100D">
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/web/media/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="../assets/web/media/favicon-512.png">
+  <link rel="apple-touch-icon" href="../assets/web/media/favicon-512.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/design-system.css">
+  <link rel="stylesheet" href="./wiki.css">
+</head>
+<body class="wiki-body">
+  <button type="button" id="wiki-skip-btn" class="wiki-skip-link">Skip to content</button>
+
+  <header class="site-nav wiki-header">
+    <div class="wiki-container wiki-nav-inner">
+      <div class="wiki-brand-group">
+        <a class="wiki-brand-link" href="#/" id="wiki-brand-link" aria-label="Emerald Vita Wiki Home">
+          <picture>
+            <source data-wiki-logo-source="webp" srcset="../assets/web/logos/logo-compact-en.webp" type="image/webp">
+            <img class="brand-logo-compact" data-wiki-logo-img src="../assets/web/logos/logo-compact-en.png" width="634" height="458" alt="EMERALD VITA logo">
+          </picture>
+        </a>
+        <span class="wiki-badge-pill" id="wiki-header-badge">WIKI · v0.7</span>
+      </div>
+
+      <nav class="wiki-primary-nav" id="wiki-primary-nav" aria-label="Wiki sections">
+        <ul class="wiki-nav-links" id="wiki-nav-list"></ul>
+      </nav>
+
+      <div class="wiki-nav-actions">
+        <div class="wiki-lang-switch" role="group" aria-label="Language / Idioma">
+          <button type="button" class="wiki-lang-btn" data-lang-btn="en" aria-pressed="true">EN</button>
+          <button type="button" class="wiki-lang-btn" data-lang-btn="es" aria-pressed="false">ES</button>
+        </div>
+
+        <a class="btn wiki-builder-cta" id="wiki-builder-cta" href="../#builder">Web Builder</a>
+
+        <button type="button" id="wiki-nav-toggle" class="wiki-nav-toggle" aria-expanded="false" aria-controls="wiki-mobile-drawer" aria-label="Open navigation menu">
+          <svg class="icon-menu" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <line x1="4" y1="7" x2="20" y2="7"></line>
+            <line x1="4" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="17" x2="20" y2="17"></line>
+          </svg>
+          <svg class="icon-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="wiki-mobile-drawer" class="wiki-mobile-drawer" hidden>
+      <div class="wiki-container wiki-mobile-drawer-inner" id="wiki-mobile-nav-list"></div>
+    </div>
+  </header>
+
+  <main id="wiki-main" class="wiki-main" tabindex="-1">
+    <div class="wiki-container wiki-shell">
+      <div class="wiki-content-wrap">
+        <details id="wiki-mobile-toc" class="wiki-mobile-toc" hidden>
+          <summary id="wiki-mobile-toc-summary">On this page</summary>
+          <nav id="wiki-mobile-toc-nav" class="wiki-toc-list" aria-label="Table of contents"></nav>
+        </details>
+
+        <article id="wiki-article" class="wiki-article" aria-live="polite"></article>
+      </div>
+
+      <aside id="wiki-rail" class="wiki-rail" aria-label="On this page">
+        <div class="wiki-rail-card">
+          <h2 class="wiki-rail-title" id="wiki-rail-title">On this page</h2>
+          <nav id="wiki-rail-nav" class="wiki-toc-list" aria-label="Contents"></nav>
+          <div id="wiki-rail-extra" class="wiki-rail-extra"></div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="wiki-footer">
+    <div class="wiki-container wiki-footer-inner">
+      <div class="wiki-footer-top">
+        <picture>
+          <source data-wiki-logo-source="webp" srcset="../assets/web/logos/logo-compact-en.webp" type="image/webp">
+          <img class="brand-logo-compact" data-wiki-logo-img src="../assets/web/logos/logo-compact-en.png" width="634" height="458" alt="EMERALD VITA logo">
+        </picture>
+
+        <div class="wiki-footer-links" id="wiki-footer-links"></div>
+      </div>
+
+      <p class="wiki-footer-legal" id="wiki-footer-legal"></p>
+    </div>
+  </footer>
+
+  <script type="module" src="./wiki.js"></script>
+</body>
+</html>

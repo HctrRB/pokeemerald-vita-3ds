@@ -1,0 +1,563 @@
+{
+  "schemaVersion": 1,
+  "baseline": {
+    "version": "v0.7",
+    "commit": "31650eaa",
+    "gameCommit": "073b46a3"
+  },
+  "shared": {
+    "totalGuides": 6,
+    "additionalCatches": 7,
+    "ferryHarbor": {
+      "mapId": "MAP_LILYCOVE_CITY_HARBOR",
+      "en": "Lilycove City Harbor",
+      "es": "Puerto de Ciudad Calagua"
+    },
+    "postgameRequirement": {
+      "en": "All six postgame guides begin after entering the Hall of Fame. Save before every battle.",
+      "es": "Las seis guías postliga comienzan tras entrar en el Hall de la Fama. Guarda la partida antes de cada combate."
+    },
+    "retrySummary": {
+      "en": "Fleeing or teleporting lets you retry once you re-enter the area (or re-bloom the meadow for Celebi). Knocking out an event Pokémon flags it defeated until you beat the Hall of Fame again.",
+      "es": "Huir o teletransportarte permite reintentarlo al volver a entrar en la zona (o hacer florecer el prado de nuevo para Celebi). Debilitar a un Pokémon de evento lo bloquea hasta que vuelvas a superar el Hall de la Fama."
+    }
+  },
+  "events": [
+    {
+      "id": "jirachi",
+      "order": 1,
+      "speciesIds": [385],
+      "partySpeciesIds": [338, 337],
+      "levels": [40],
+      "catchCount": 1,
+      "mapIds": [
+        "MAP_MOSSDEEP_CITY_SPACE_CENTER_1F",
+        "MAP_METEOR_FALLS_STEVENS_CAVE",
+        "MAP_METEOR_FALLS_B1F_2R",
+        "MAP_METEOR_FALLS_JIRACHI_CHAMBER"
+      ],
+      "unlocks": ["deoxys", "celebi"],
+      "unlockedBy": [],
+      "sources": [
+        "MossdeepCity_SpaceCenter_1F",
+        "MeteorFalls_StevensCave",
+        "MeteorFalls_B1F_2R",
+        "MeteorFalls_JirachiChamber",
+        "CheckJirachiCosmicAlignment in src/field_specials.c",
+        "data/scripts/hall_of_fame.inc"
+      ],
+      "title": {
+        "en": "Jirachi — The Cosmic Alignment",
+        "es": "Jirachi — La alineación cósmica"
+      },
+      "subtitle": {
+        "en": "Level 40 · Meteor Falls",
+        "es": "Nivel 40 · Cascada Meteoro"
+      },
+      "summary": {
+        "en": "Follow a geological signal from Mossdeep Space Center to deep Meteor Falls and align sun and moon.",
+        "es": "Sigue la señal geológica del Centro Espacial de Algaria hasta lo más hondo de Cascada Meteoro y alinea el sol y la luna."
+      },
+      "location": {
+        "en": "Mossdeep Space Center (1F) → Meteor Falls (Steven's Cave & B1F 2R)",
+        "es": "Centro Espacial de Algaria (PB) → Cascada Meteoro (Cueva de Máximo y S1 2R)"
+      },
+      "prerequisites": {
+        "en": [
+          "Enter the Hall of Fame.",
+          "Speak to the scientist on the ground floor of Mossdeep Space Center.",
+          "Defeat Steven in his chamber at Meteor Falls (both conditions must be met before the marks appear).",
+          "Carry a full party of 6 Pokémon with Solrock in slot 1 and Lunatone in slot 6 (Eggs do not qualify).",
+          "Either Solrock or Lunatone must know the move Cosmic Power."
+        ],
+        "es": [
+          "Entra en el Hall de la Fama.",
+          "Habla con el científico de la planta baja del Centro Espacial de Algaria.",
+          "Derrota a Máximo en su cámara de Cascada Meteoro (ambas condiciones son obligatorias para que aparezcan las marcas).",
+          "Lleva un equipo completo de 6 Pokémon con Solrock en el primer puesto y Lunatone en el sexto (los Huevos no cuentan).",
+          "Al menos uno de los dos (Solrock o Lunatone) debe conocer el movimiento Masa Cósmica."
+        ]
+      },
+      "optionalClues": {
+        "en": [
+          "Speaking to Steven again after receiving the Space Center briefing adds dialogue hinting at Bagon's room, Cosmic Power, and day/night sightings."
+        ],
+        "es": [
+          "Volver a hablar con Máximo tras escuchar al científico del Centro Espacial añade una pista sobre la sala de los Bagon, Masa Cósmica y la aparición diurna/nocturna."
+        ]
+      },
+      "hint": {
+        "en": "The sun leads and the moon follows. Listen to the rocket scientist in Mossdeep and settle things with Hoenn's former Champion in the falls, then look closely at the north wall where Bagon live.",
+        "es": "El sol va primero y la luna camina la última. Escucha al científico de Algaria, resuelve tu combate pendiente en las cascadas y examina la pared norte donde viven los Bagon."
+      },
+      "steps": {
+        "en": [
+          "After becoming Champion, talk to the scientist on the ground floor (1F) of Mossdeep Space Center to start tracking the Meteor Falls signal.",
+          "Defeat Steven in Meteor Falls (Steven's Cave). Once both steps are done, re-enter Meteor Falls B1F 2R (the room with Dragon Claw) so the wall marks spawn.",
+          "Catch Solrock and Lunatone in Meteor Falls. With Timed Encounters enabled, hunt Solrock in the morning (07:00–11:59) or day (12:00–20:59) and Lunatone at night (21:00–06:59). The alignment itself has no time-of-day restriction.",
+          "Arrange a full 6-Pokémon party with Solrock in slot 1, Lunatone in slot 6, and Cosmic Power known by either Solrock or Lunatone.",
+          "Inspect the carved marks on the north wall at (5, 2) in Meteor Falls B1F 2R to split open the secret chamber.",
+          "Save your game, step inside the Jirachi Chamber, and examine the white rock to battle Level 40 Jirachi."
+        ],
+        "es": [
+          "Tras entrar en el Hall de la Fama, habla con el científico de la planta baja del Centro Espacial de Algaria para iniciar el rastreo de la señal.",
+          "Derrota a Máximo en su cueva de Cascada Meteoro. Cumplidas ambas condiciones, vuelve a entrar en Cascada Meteoro S1 2R (la sala de Garra Dragón) para que aparezcan las marcas.",
+          "Captura a Solrock y Lunatone en Cascada Meteoro. Con Encuentros por hora activos, busca a Solrock por la mañana (07:00–11:59) o de día (12:00–20:59) y a Lunatone de noche (21:00–06:59). La alineación en la pared no tiene restricción horaria.",
+          "Prepara un equipo completo de 6 Pokémon con Solrock en la posición 1, Lunatone en la posición 6 y Masa Cósmica aprendido por uno de los dos.",
+          "Examina las marcas talladas en la pared norte (5, 2) de Cascada Meteoro S1 2R para abrir la cámara secreta.",
+          "Guarda la partida, entra en la Cámara de Jirachi y examina la roca blanca para combatir contra Jirachi al nivel 40."
+        ]
+      },
+      "retry": {
+        "en": "If you flee or teleport, leave the chamber and re-enter to encounter Jirachi again. If you knock Jirachi out, enter the Hall of Fame again to reset its encounter.",
+        "es": "Si huyes o te teletransportas, sal de la cámara y vuelve a entrar para enfrentarte de nuevo a Jirachi. Si lo debilitas, vuelve a superar el Hall de la Fama para restablecer el encuentro."
+      },
+      "troubleshooting": {
+        "en": [
+          "Nothing on the north wall at (5, 2): verify you spoke to the Space Center 1F scientist AND defeated Steven, then exit and re-enter Meteor Falls B1F 2R.",
+          "The marks read out the clue but the rock will not open: verify Solrock is in slot 1, Lunatone is in slot 6 (not an Egg), and one of them currently knows Cosmic Power."
+        ],
+        "es": [
+          "No hay nada en la pared norte (5, 2): comprueba que hablaste con el científico de la planta baja del Centro Espacial Y derrotaste a Máximo; después sal y vuelve a entrar en Cascada Meteoro S1 2R.",
+          "Las marcas muestran la pista pero no abren la roca: asegúrate de que Solrock ocupa el primer puesto, Lunatone el sexto (sin ser Huevo) y uno de los dos conoce Masa Cósmica."
+        ]
+      }
+    },
+    {
+      "id": "celebi",
+      "order": 2,
+      "speciesIds": [251],
+      "partySpeciesIds": [385],
+      "levels": [40],
+      "catchCount": 1,
+      "mapIds": [
+        "MAP_VICTORY_ROAD_B1F",
+        "MAP_VICTORY_ROAD_HIDDEN_PASSAGE",
+        "MAP_VICTORY_ROAD_HIDDEN_CHAMBER",
+        "MAP_EVER_GRANDE_CITY"
+      ],
+      "unlocks": [],
+      "unlockedBy": ["jirachi"],
+      "sources": [
+        "VictoryRoad_B1F",
+        "VictoryRoad_HiddenPassage",
+        "VictoryRoad_HiddenChamber",
+        "EverGrandeCity",
+        "ShouldBloomCelebiMeadow in src/fldeff_sweetscent.c",
+        "data/scripts/hall_of_fame.inc"
+      ],
+      "title": {
+        "en": "Celebi — The Hidden Meadow",
+        "es": "Celebi — El prado oculto"
+      },
+      "subtitle": {
+        "en": "Level 40 · Ever Grande City",
+        "es": "Nivel 40 · Ciudad Colosalia"
+      },
+      "summary": {
+        "en": "Slip through a hidden northern passage in Victory Road to awaken the forest shrine in Ever Grande.",
+        "es": "Cruza un pasadizo oculto al norte de la Calle Victoria para despertar el santuario del prado en Ciudad Colosalia."
+      },
+      "location": {
+        "en": "Victory Road B1F (33, 2) → Hidden Passage → Ever Grande Meadow",
+        "es": "Calle Victoria S1 (33, 2) → Pasadizo Oculto → Prado de Ciudad Colosalia"
+      },
+      "prerequisites": {
+        "en": [
+          "Enter the Hall of Fame.",
+          "Catch Jirachi in this save OR carry a Jirachi in your party (Eggs do not qualify).",
+          "Bring a Pokémon that knows Sweet Scent."
+        ],
+        "es": [
+          "Entra en el Hall de la Fama.",
+          "Captura a Jirachi en esta partida o llévalo en tu equipo (los Huevos no cuentan).",
+          "Lleva un Pokémon que conozca Dulce Aroma."
+        ]
+      },
+      "optionalClues": {
+        "en": [
+          "The grandmother in northern Ever Grande City (near the League entrance) tells a story about a wishing star and a sweet scent turning the meadow flowers blue. Her conversation is optional."
+        ],
+        "es": [
+          "La anciana del norte de Ciudad Colosalia (cerca de la entrada a la Liga) cuenta la historia de la estrella de los deseos y el aroma dulce que vuelve azules las flores. Su diálogo es opcional."
+        ]
+      },
+      "hint": {
+        "en": "A wishing star and a sweet scent wake the forest guardian beside Ever Grande. Look for a way behind Victory Road's northern rock walls.",
+        "es": "Una estrella de los deseos y un dulce aroma despiertan al guardián del bosque junto a Ciudad Colosalia. Busca una salida detrás del muro norte de la Calle Victoria."
+      },
+      "steps": {
+        "en": [
+          "Make sure Jirachi has been caught in this save or is currently in your party.",
+          "Enter Victory Road B1F and go to the north doorway at (33, 2). Follow Victory Road Hidden Passage and Hidden Chamber out into the fenced meadow on the western edge of Ever Grande City.",
+          "Stand inside the orange flower meadow west of the fence and use Sweet Scent from your party menu.",
+          "When the flowers bloom bright blue, save your game and examine the small shrine to battle Level 40 Celebi."
+        ],
+        "es": [
+          "Asegúrate de haber capturado a Jirachi en esta partida o de llevarlo en tu equipo.",
+          "Entra en Calle Victoria S1 y cruza la puerta norte en (33, 2). Atraviesa el Pasadizo Oculto y la Cámara Oculta hasta salir al prado vallado del oeste de Ciudad Colosalia.",
+          "Sitúate dentro del prado de flores naranjas al oeste de la valla y usa Dulce Aroma desde el menú de equipo.",
+          "Cuando las flores se tiñan de azul intenso, guarda la partida y examina el pequeño santuario para luchar contra Celebi al nivel 40."
+        ]
+      },
+      "retry": {
+        "en": "After the battle ends, the meadow returns to normal. If you flee, use Sweet Scent in the meadow again. If you knock Celebi out, return to the Hall of Fame before using Sweet Scent again.",
+        "es": "Tras terminar el combate, el prado vuelve a su estado normal. Si huyes, vuelve a usar Dulce Aroma en el prado. Si debilitas a Celebi, supera el Hall de la Fama antes de intentarlo de nuevo."
+      },
+      "troubleshooting": {
+        "en": [
+          "Sweet Scent does nothing in the meadow: confirm you are west of the fence inside the Ever Grande meadow, have cleared the League, and either caught Jirachi or carry one in your party."
+        ],
+        "es": [
+          "Dulce Aroma no surte efecto en el prado: comprueba que estás al oeste de la valla dentro del prado de Ciudad Colosalia, que has completado la Liga y que capturaste a Jirachi o lo llevas en el equipo."
+        ]
+      }
+    },
+    {
+      "id": "deoxys",
+      "order": 3,
+      "speciesIds": [386],
+      "partySpeciesIds": [385],
+      "levels": [30],
+      "catchCount": 1,
+      "mapIds": [
+        "MAP_MOSSDEEP_CITY_SPACE_CENTER_1F",
+        "MAP_LILYCOVE_CITY_HARBOR",
+        "MAP_BIRTH_ISLAND_EXTERIOR"
+      ],
+      "unlocks": [],
+      "unlockedBy": ["jirachi"],
+      "sources": [
+        "MossdeepCity_SpaceCenter_1F",
+        "LilycoveCity_Harbor",
+        "BirthIsland_Exterior",
+        "CheckSpeciesInParty in src/field_specials.c",
+        "data/scripts/hall_of_fame.inc"
+      ],
+      "title": {
+        "en": "Deoxys — The Second Signal",
+        "es": "Deoxys — La segunda señal"
+      },
+      "subtitle": {
+        "en": "Level 30 · Birth Island",
+        "es": "Nivel 30 · Isla Origen"
+      },
+      "summary": {
+        "en": "Report back to Mossdeep Space Center after Jirachi to unlock the Aurora Ticket and Birth Island.",
+        "es": "Vuelve al Centro Espacial de Algaria tras Jirachi para recibir el Ori-Ticket y viajar a Isla Origen."
+      },
+      "location": {
+        "en": "Mossdeep Space Center (1F) → Lilycove Harbor Ferry → Birth Island",
+        "es": "Centro Espacial de Algaria (PB) → Ferry de Ciudad Calagua → Isla Origen"
+      },
+      "prerequisites": {
+        "en": [
+          "Enter the Hall of Fame.",
+          "Catch Jirachi in this save OR carry a Jirachi in your party (Eggs do not qualify). Celebi is independent and not required."
+        ],
+        "es": [
+          "Entra en el Hall de la Fama.",
+          "Captura a Jirachi en esta partida o llévalo en tu equipo (los Huevos no cuentan). Celebi es independiente y no es necesario."
+        ]
+      },
+      "optionalClues": {
+        "en": [
+          "Bringing Jirachi in your party when talking to the Space Center scientist triggers extra resonance dialogue."
+        ],
+        "es": [
+          "Llevar a Jirachi en tu equipo al hablar con el científico del Centro Espacial activa un diálogo adicional de resonancia."
+        ]
+      },
+      "hint": {
+        "en": "Once the Meteor Falls mystery is solved, check back with the scientist who first detected the signal from space.",
+        "es": "Cuando hayas resuelto el misterio de Cascada Meteoro, vuelve a hablar con el científico que detectó la primera señal del espacio."
+      },
+      "steps": {
+        "en": [
+          "Return to the scientist on the ground floor (1F) of Mossdeep Space Center after catching Jirachi (or with Jirachi in your party).",
+          "Receive the Aurora Ticket, which unlocks Birth Island at the Lilycove City Harbor ferry.",
+          "Sail from Lilycove Harbor to Birth Island.",
+          "Complete the red triangle puzzle by always taking the shortest straight-line path between each triangle position until it turns bright red and shatters. Save right before the final touch!",
+          "Battle and catch Level 30 Deoxys when it descends."
+        ],
+        "es": [
+          "Vuelve con el científico de la planta baja del Centro Espacial de Algaria tras capturar a Jirachi (o llevándolo en el equipo).",
+          "Recibe el Ori-Ticket, que desbloquea el viaje a Isla Origen en el ferry del puerto de Ciudad Calagua.",
+          "Zarpa desde Ciudad Calagua hasta Isla Origen.",
+          "Completa el puzle del triángulo rojo avanzando siempre por el camino más corto entre cada posición hasta que brille de rojo intenso y se rompa. ¡Guarda justo antes del último toque!",
+          "Combate y captura a Deoxys al nivel 30 cuando descienda."
+        ]
+      },
+      "retry": {
+        "en": "If you flee or teleport, leave Birth Island and sail back to reset the triangle puzzle. If you knock Deoxys out, beat the Hall of Fame again to respawn the puzzle.",
+        "es": "Si huyes o te teletransportas, sal de Isla Origen y vuelve en ferry para reiniciar el puzle del triángulo. Si lo debilitas, supera de nuevo el Hall de la Fama para que reaparezca."
+      },
+      "troubleshooting": {
+        "en": [
+          "The scientist repeats the Meteor Falls clue: either catch Jirachi first or place a traded Jirachi in your party (non-Egg)."
+        ],
+        "es": [
+          "El científico repite la pista de Cascada Meteoro: captura primero a Jirachi o lleva en tu equipo un Jirachi que no sea Huevo."
+        ]
+      }
+    },
+    {
+      "id": "mew",
+      "order": 4,
+      "speciesIds": [151],
+      "partySpeciesIds": [],
+      "levels": [30],
+      "catchCount": 1,
+      "mapIds": [
+        "MAP_ABANDONED_SHIP_ROOM_B1F",
+        "MAP_ABANDONED_SHIP_FLOODED_HOLD",
+        "MAP_ABANDONED_SHIP_ENGINE_ROOM",
+        "MAP_LILYCOVE_CITY_HARBOR",
+        "MAP_FARAWAY_ISLAND_INTERIOR"
+      ],
+      "unlocks": [],
+      "unlockedBy": [],
+      "sources": [
+        "AbandonedShip_Room_B1F",
+        "AbandonedShip_FloodedHold",
+        "AbandonedShip_EngineRoom",
+        "LilycoveCity_Harbor",
+        "FarawayIsland_Interior",
+        "data/scripts/hall_of_fame.inc"
+      ],
+      "title": {
+        "en": "Mew — The Flooded Hold",
+        "es": "Mew — La bodega inundada"
+      },
+      "subtitle": {
+        "en": "Level 30 · Faraway Island",
+        "es": "Nivel 30 · Isla Suprema"
+      },
+      "summary": {
+        "en": "Break through a cracked cabin floor on the Abandoned Ship to recover the Old Sea Map and reach Faraway Island.",
+        "es": "Hunde el suelo agrietado de la Nao Abandonada para recuperar el Mapa Viejo y navegar hasta Isla Suprema."
+      },
+      "location": {
+        "en": "Abandoned Ship B1F (Route 108) → Flooded Hold → Lilycove Harbor → Faraway Island",
+        "es": "Nao Abandonada S1 (Ruta 108) → Bodega Inundada → Puerto de Calagua → Isla Suprema"
+      },
+      "prerequisites": {
+        "en": [
+          "Enter the Hall of Fame.",
+          "Have both Surf and Dive known by Pokémon in your party BEFORE entering the Abandoned Ship B1F storage room."
+        ],
+        "es": [
+          "Entra en el Hall de la Fama.",
+          "Lleva en tu equipo los movimientos Surf y Buceo ANTES de entrar en la sala S1 de la Nao Abandonada."
+        ]
+      },
+      "optionalClues": [],
+      "hint": {
+        "en": "After the League, weak timber opens below the lower cabins of the Abandoned Ship on Route 108—provided you come ready for deep water.",
+        "es": "Tras la Liga, la madera cede bajo los camarotes inferiores de la Nao Abandonada en la Ruta 108, siempre que vengas preparado para sumergirte."
+      },
+      "steps": {
+        "en": [
+          "Teach Surf and Dive to Pokémon in your party before entering Abandoned Ship B1F (the room on Route 108 where TM Ice Beam sits).",
+          "Step onto the cracked floor tile against the far north wall at (7, 2) to fall through into the Flooded Hold.",
+          "Collect the Old Sea Map in the flooded hold, which automatically enables Faraway Island on the Lilycove ferry.",
+          "Follow the hold east to the light water and surface with Dive to emerge in the Engine Room.",
+          "Take the ferry from Lilycove City Harbor to Faraway Island, enter the interior grove, and chase Mew through the tall grass (save before cornering it) for a Level 30 encounter."
+        ],
+        "es": [
+          "Asegúrate de llevar Surf y Buceo en el equipo antes de entrar en la sala S1 de la Nao Abandonada (Ruta 108, la habitación de la MT Rayo Hielo).",
+          "Pisa la tabla agrietada junto a la pared norte en (7, 2) para caer a la Bodega Inundada.",
+          "Recoge el Mapa Viejo en la bodega inundada, lo que habilita Isla Suprema en el ferry de Ciudad Calagua.",
+          "Avanza hacia el agua iluminada del este y emerge con Buceo para salir a la Sala de Máquinas.",
+          "Toma el ferry en Ciudad Calagua hacia Isla Suprema, entra en la arboleda interior y persigue a Mew entre la hierba alta (guarda antes de acorralarlo) para combatir al nivel 30."
+        ]
+      },
+      "retry": {
+        "en": "If Mew disappears into the grass or you flee/teleport, leave and re-enter Faraway Island Interior to try again. If you knock Mew out, beat the Hall of Fame again.",
+        "es": "Si Mew se desvanece o huyes/te teletransportas, sal y vuelve a entrar en el interior de Isla Suprema para reintentarlo. Si lo debilitas, vuelve a superar el Hall de la Fama."
+      },
+      "troubleshooting": {
+        "en": [
+          "The cracked floor at (7, 2) holds firm under your feet: check that BOTH Surf and Dive are in your party, then exit the room and re-enter so the floor check runs again."
+        ],
+        "es": [
+          "El suelo agrietado en (7, 2) no cede al pisarlo: comprueba que llevas tanto Surf como Buceo en el equipo, sal de la sala y vuelve a entrar para que se reevalúe."
+        ]
+      }
+    },
+    {
+      "id": "navel-rock",
+      "order": 5,
+      "speciesIds": [249, 250],
+      "partySpeciesIds": [383, 382, 384],
+      "levels": [70, 70],
+      "catchCount": 2,
+      "mapIds": [
+        "MAP_ROUTE119_WEATHER_INSTITUTE_2F",
+        "MAP_LILYCOVE_CITY_HARBOR",
+        "MAP_NAVEL_ROCK_TOP",
+        "MAP_NAVEL_ROCK_BOTTOM"
+      ],
+      "unlocks": [],
+      "unlockedBy": [],
+      "sources": [
+        "Route119_WeatherInstitute_2F",
+        "LilycoveCity_Harbor",
+        "NavelRock_Top",
+        "NavelRock_Bottom",
+        "CheckSpeciesInParty in src/field_specials.c",
+        "data/scripts/hall_of_fame.inc"
+      ],
+      "title": {
+        "en": "Lugia & Ho-Oh — The Weather Anomaly",
+        "es": "Lugia y Ho-Oh — La anomalía climática"
+      },
+      "subtitle": {
+        "en": "Both Level 70 · Navel Rock (2 catches)",
+        "es": "Ambos nivel 70 · Roca Ombligo (2 capturas)"
+      },
+      "summary": {
+        "en": "Resolve Hoenn's postgame weather crisis and reunite Groudon, Kyogre, and Rayquaza at the Weather Institute.",
+        "es": "Resuelve las alteraciones climáticas postliga y reúne a Groudon, Kyogre y Rayquaza en el Instituto Meteorológico."
+      },
+      "location": {
+        "en": "Weather Institute 2F (Route 119) → Lilycove Harbor → Navel Rock",
+        "es": "Instituto Meteorológico P1 (Ruta 119) → Puerto de Calagua → Roca Ombligo"
+      },
+      "prerequisites": {
+        "en": [
+          "Enter the Hall of Fame.",
+          "Resolve both Groudon (Terra Cave) and Kyogre (Marine Cave) abnormal weather encounters until the Weather Institute upstairs scientist reports no abnormal weather.",
+          "Carry Groudon, Kyogre, and Rayquaza together in your party (Eggs do not qualify; caught or traded Pokémon both work)."
+        ],
+        "es": [
+          "Entra en el Hall de la Fama.",
+          "Resuelve ambos encuentros climáticos anómalos de Groudon (Cueva Terrena) y Kyogre (Cueva Marina) hasta que el científico del piso superior ya no registre anomalías.",
+          "Lleva a Groudon, Kyogre y Rayquaza juntos en tu equipo (no valen Huevos; pueden ser capturados o intercambiados)."
+        ]
+      },
+      "optionalClues": {
+        "en": [
+          "Talking to the Weather Institute 2F scientist after calming Groudon and Kyogre reveals an unexplained silver storm and rainbow reading that hints at the Hoenn weather trio."
+        ],
+        "es": [
+          "Hablar con el científico de la planta alta tras calmar a Groudon y Kyogre revela una lectura inexplicable de tormenta plateada y arcoíris que apunta al trío de Hoenn."
+        ]
+      },
+      "hint": {
+        "en": "Even after Terra Cave and Marine Cave fall quiet, an instrument on Route 119 picks up a distant storm and rainbow awaiting Hoenn's three shapers.",
+        "es": "Incluso tras calmarse las cuevas de tierra y mar, los aparatos de la Ruta 119 detectan una tormenta plateada y un arcoíris que responden a los tres moldeadores de Hoenn."
+      },
+      "steps": {
+        "en": [
+          "Track down and resolve both Groudon and Kyogre using the Weather Institute upstairs scientist's reports.",
+          "Place Groudon, Kyogre, and Rayquaza together in your party and talk to the upstairs scientist at the Weather Institute on Route 119 to receive the Mystic Ticket.",
+          "Sail from Lilycove City Harbor to Navel Rock.",
+          "Save before each encounter: climb the ladders to Navel Rock Top for Level 70 Ho-Oh, and descend to Navel Rock Bottom for Level 70 Lugia. Both Pokémon can be caught on the same save."
+        ],
+        "es": [
+          "Localiza y resuelve tanto a Groudon como a Kyogre siguiendo los avisos del científico del piso superior del Instituto Meteorológico.",
+          "Pon juntos en tu equipo a Groudon, Kyogre y Rayquaza y habla con el científico de la planta superior en la Ruta 119 para recibir el Misti-Ticket.",
+          "Navega desde el puerto de Ciudad Calagua hasta Roca Ombligo.",
+          "Guarda antes de cada combate: sube hasta la cima de Roca Ombligo para capturar a Ho-Oh (nivel 70) y baja hasta el fondo para capturar a Lugia (nivel 70). Puedes capturar a ambos en la misma partida."
+        ]
+      },
+      "retry": {
+        "en": "If you flee or teleport from either Lugia or Ho-Oh, leave and re-enter its room to retry. If you knock either out, beat the Hall of Fame again to restore the missing encounter.",
+        "es": "Si huyes o te teletransportas frente a Lugia o Ho-Oh, sal y vuelve a entrar en su sala para reintentarlo. Si debilitas a alguno, supera de nuevo el Hall de la Fama para que reaparezca."
+      },
+      "troubleshooting": {
+        "en": [
+          "The scientist still mentions drought or heavy rain: one of Groudon or Kyogre has not been resolved yet.",
+          "The scientist mentions the unexplained storm/rainbow without handing over the Mystic Ticket: bring all three of Groudon, Kyogre, and Rayquaza together in your active party."
+        ],
+        "es": [
+          "El científico sigue avisando de sequía o lluvia intensa: aún falta por resolver el encuentro de Groudon o el de Kyogre.",
+          "El científico menciona la lectura extraña sin darte el Misti-Ticket: lleva juntos en tu equipo activo a Groudon, Kyogre y Rayquaza."
+        ]
+      }
+    },
+    {
+      "id": "eon",
+      "order": 6,
+      "speciesIds": [380, 381],
+      "partySpeciesIds": [380, 381],
+      "levels": [50],
+      "catchCount": 1,
+      "mapIds": [
+        "MAP_LITTLEROOT_TOWN_BRENDANS_HOUSE_1F",
+        "MAP_LITTLEROOT_TOWN_MAYS_HOUSE_1F",
+        "MAP_LILYCOVE_CITY_HARBOR",
+        "MAP_SOUTHERN_ISLAND_INTERIOR"
+      ],
+      "unlocks": [],
+      "unlockedBy": [],
+      "sources": [
+        "data/scripts/players_house.inc",
+        "LilycoveCity_Harbor",
+        "SouthernIsland_Interior",
+        "CheckSpeciesInParty in src/field_specials.c",
+        "data/scripts/hall_of_fame.inc"
+      ],
+      "title": {
+        "en": "Latias or Latios — The Letter",
+        "es": "Latias o Latios — La carta"
+      },
+      "subtitle": {
+        "en": "Level 50 holding Soul Dew · Southern Island (+1 additional catch)",
+        "es": "Nivel 50 con Rocío Bondad · Isla del Sur (+1 captura adicional)"
+      },
+      "summary": {
+        "en": "Catch Hoenn's roaming Eon Pokémon and show it to Mom in Littleroot Town to unlock the opposite twin on Southern Island.",
+        "es": "Captura al Pokémon Eón errante y llévaselo a Mamá en Villa Raíz para desbloquear al otro en Isla del Sur."
+      },
+      "location": {
+        "en": "Player's House 1F (Littleroot Town) → Lilycove Harbor → Southern Island",
+        "es": "Casa del Jugador PB (Villa Raíz) → Puerto de Calagua → Isla del Sur"
+      },
+      "prerequisites": {
+        "en": [
+          "Enter the Hall of Fame and choose Red or Blue on the TV news report at home.",
+          "Catch the roaming Eon Pokémon matching your TV choice (Red = roaming Latias; Blue = roaming Latios).",
+          "Bring that roaming Pokémon in your active party to Mom in Littleroot Town (Eggs do not satisfy party checks)."
+        ],
+        "es": [
+          "Entra en el Hall de la Fama y elige Rojo o Azul en las noticias de la tele de casa.",
+          "Captura al Pokémon Eón errante correspondiente a tu elección (Rojo = Latias errante; Azul = Latios errante).",
+          "Lleva a ese Pokémon errante en tu equipo activo ante Mamá en Villa Raíz (los Huevos no cumplen la comprobación)."
+        ]
+      },
+      "optionalClues": [],
+      "hint": {
+        "en": "After catching the winged Pokémon roaming Hoenn, pay a visit home in Littleroot Town with it in your party.",
+        "es": "Tras capturar al Pokémon alado que recorre Hoenn, vuelve a casa en Villa Raíz llevándolo contigo en el equipo."
+      },
+      "steps": {
+        "en": [
+          "Check your TV color choice pairing: choosing Red spawns roaming Latias across Hoenn and puts Latios on Southern Island; choosing Blue spawns roaming Latios and puts Latias on Southern Island.",
+          "Catch your roaming Latias or Latios and place it in your party (not as an Egg).",
+          "Speak to Mom inside your house in Littleroot Town. She hands you an anonymous letter containing the Eon Ticket.",
+          "Sail from Lilycove City Harbor to Southern Island, save before inspecting the orb at the center of the grove, and catch the opposite Level 50 Eon Pokémon holding Soul Dew. This guide accounts for the 1 additional island catch beyond the vanilla roamer."
+        ],
+        "es": [
+          "Comprueba el color elegido en la tele: elegir Rojo hace aparecer a Latias errante por Hoenn y coloca a Latios en Isla del Sur; elegir Azul hace aparecer a Latios errante y coloca a Latias en Isla del Sur.",
+          "Captura a tu Latias o Latios errante y ponlo en tu equipo activo (no como Huevo).",
+          "Habla con Mamá dentro de tu casa en Villa Raíz. Te entregará una carta sin remitente con el Ticket Eón.",
+          "Zarpa desde Ciudad Calagua a Isla del Sur, guarda antes de inspeccionar la esfera del claro central y captura al otro Pokémon Eón al nivel 50 con Rocío Bondad equipado. Esta guía aporta 1 captura adicional en la isla respecto al errante base."
+        ]
+      },
+      "retry": {
+        "en": "If you flee or teleport on Southern Island, exit and re-enter Southern Island Interior to interact with the orb again. If you knock it out, clear the Hall of Fame again.",
+        "es": "Si huyes o te teletransportas en Isla del Sur, sal y vuelve a entrar en el interior de la isla para activar de nuevo la esfera. Si lo debilitas, vuelve a superar el Hall de la Fama."
+      },
+      "troubleshooting": {
+        "en": [
+          "Mom only heals your party or checks Match Call: verify you brought the specific Eon species that matches your TV choice (Red → bring Latias; Blue → bring Latios) and that it is hatched, not an Egg."
+        ],
+        "es": [
+          "Mamá solo cura al equipo o habla de la Agenda: comprueba que llevas en el equipo justo la especie que corresponde a tu elección en la tele (Rojo → lleva a Latias; Azul → lleva a Latios) y que ya haya eclosionado."
+        ]
+      }
+    }
+  ]
+}

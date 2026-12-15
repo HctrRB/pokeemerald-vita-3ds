@@ -11,6 +11,8 @@ export const DICTIONARY = Object.freeze({
   en: {
     doc_title: "Pokémon Emerald Vita — Hoenn in 3D Voxels for PS Vita & Web VPK Builder",
     nav_builder: "Web Builder",
+    nav_wiki: "Wiki",
+    nav_wiki_aria: "Wiki (opens in a new tab)",
     nav_features: "Features",
     nav_gallery: "Captures",
     nav_install: "Install",
@@ -194,6 +196,8 @@ export const DICTIONARY = Object.freeze({
   es: {
     doc_title: "Pokémon Esmeralda Vita — Hoenn en Voxels 3D para PS Vita y Generador Web de VPK",
     nav_builder: "Generador Web",
+    nav_wiki: "Wiki",
+    nav_wiki_aria: "Wiki (se abre en una pestaña nueva)",
     nav_features: "Características",
     nav_gallery: "Capturas",
     nav_install: "Instalación",
