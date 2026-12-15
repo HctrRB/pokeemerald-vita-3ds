@@ -104,7 +104,7 @@ body.wiki-body {
   display: inline-flex;
   align-items: center;
   min-height: 32px;
-  padding: 5px 13px;
+  padding: 5px 11px;
   border-radius: 999px;
   color: var(--text-secondary);
   text-decoration: none;
@@ -774,6 +774,221 @@ body.wiki-body {
   word-break: break-word;
 }
 
+/* Filters, Toolbars & Badges (Dex / Hoenn) */
+.wiki-filter-bar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.wiki-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.wiki-field-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.wiki-select {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-base);
+  color: var(--text-primary);
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 0.88rem;
+}
+
+.wiki-results-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-block: 16px 12px;
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+}
+
+.wiki-dex-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.wiki-dex-card {
+  gap: 8px;
+  padding: 14px 15px;
+}
+
+.wiki-dex-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.wiki-type-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text-primary);
+}
+
+.wiki-type-normal { border-color: rgba(168, 167, 122, 0.55); background: rgba(168, 167, 122, 0.16); }
+.wiki-type-fire { border-color: rgba(238, 129, 48, 0.6); background: rgba(238, 129, 48, 0.18); }
+.wiki-type-water { border-color: rgba(99, 144, 240, 0.6); background: rgba(99, 144, 240, 0.18); }
+.wiki-type-electric { border-color: rgba(247, 208, 44, 0.6); background: rgba(247, 208, 44, 0.16); }
+.wiki-type-grass { border-color: rgba(122, 199, 76, 0.6); background: rgba(122, 199, 76, 0.16); }
+.wiki-type-ice { border-color: rgba(150, 217, 214, 0.6); background: rgba(150, 217, 214, 0.16); }
+.wiki-type-fighting { border-color: rgba(194, 46, 40, 0.65); background: rgba(194, 46, 40, 0.18); }
+.wiki-type-poison { border-color: rgba(163, 62, 161, 0.65); background: rgba(163, 62, 161, 0.18); }
+.wiki-type-ground { border-color: rgba(226, 191, 101, 0.6); background: rgba(226, 191, 101, 0.16); }
+.wiki-type-flying { border-color: rgba(169, 143, 243, 0.6); background: rgba(169, 143, 243, 0.16); }
+.wiki-type-psychic { border-color: rgba(249, 85, 135, 0.6); background: rgba(249, 85, 135, 0.16); }
+.wiki-type-bug { border-color: rgba(166, 185, 26, 0.6); background: rgba(166, 185, 26, 0.16); }
+.wiki-type-rock { border-color: rgba(182, 161, 54, 0.6); background: rgba(182, 161, 54, 0.16); }
+.wiki-type-ghost { border-color: rgba(115, 87, 151, 0.65); background: rgba(115, 87, 151, 0.2); }
+.wiki-type-dragon { border-color: rgba(111, 53, 252, 0.65); background: rgba(111, 53, 252, 0.2); }
+.wiki-type-dark { border-color: rgba(140, 110, 90, 0.65); background: rgba(112, 87, 70, 0.22); }
+.wiki-type-steel { border-color: rgba(183, 183, 206, 0.6); background: rgba(183, 183, 206, 0.16); }
+
+/* Stats Bars */
+.wiki-stats-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.wiki-stat-row {
+  display: grid;
+  grid-template-columns: 78px 46px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+
+.wiki-stat-name {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.wiki-stat-val {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-align: right;
+  color: var(--text-primary);
+}
+
+.wiki-stat-track {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--bg-base);
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+}
+
+.wiki-stat-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent-emerald), var(--accent-vita));
+}
+
+/* Evolution Family & Phase Tabs */
+.wiki-evo-family {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.wiki-chip-active {
+  border-color: var(--accent-emerald);
+  background: rgba(16, 185, 129, 0.18);
+  color: var(--text-primary);
+}
+
+.wiki-phase-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.wiki-phase-btn {
+  appearance: none;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.wiki-phase-btn[aria-pressed="true"] {
+  background: rgba(0, 194, 255, 0.15);
+  border-color: rgba(0, 194, 255, 0.45);
+  color: var(--accent-vita);
+}
+
+.wiki-submap-card {
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+}
+
+.wiki-method-block {
+  margin-top: 14px;
+}
+
+.wiki-spec-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.wiki-spec-box {
+  padding: 11px 13px;
+  border-radius: 10px;
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+}
+
+.wiki-spec-box-label {
+  display: block;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
 /* Mechanics Tables & Cards */
 .wiki-table-wrap {
   width: 100%;
@@ -893,6 +1108,9 @@ body.wiki-body {
   .wiki-mobile-toc:not([hidden]) {
     display: block;
   }
+  .wiki-dex-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 640px) {
@@ -902,7 +1120,8 @@ body.wiki-body {
   .brand-logo-compact {
     height: 44px;
   }
-  .wiki-card-grid {
+  .wiki-card-grid,
+  .wiki-dex-grid {
     grid-template-columns: 1fr;
   }
   .wiki-search-row {
