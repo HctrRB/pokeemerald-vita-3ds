@@ -1,6 +1,6 @@
 # Threads and shared data
 
-Type: reference · Audience: developers · Status: current
+Type: reference Â· Audience: developers Â· Status: current
 Verified against: `72713b86`
 
 The Vita gives an application three user cores (Cortex-A9). The port uses all three. Most
@@ -12,7 +12,7 @@ touching anything that crosses threads.
 | Thread | Core | Created in | Work |
 |---|---|---|---|
 | `MainThread` | 0 | `sdl2.c` (`main`: `MainThread_Boot`, then `MainThread_Run`) | Input, presentation (vitaGL, voxel renderer, 2D overlay, the new UI's draw list), `vglSwapBuffers`. The GXM display-queue driver thread also stays on Core 0: moving it caused a GPU crash |
-| `AgbMain` | 1 | `sdl2.c` (`main` → `DoMain`) | The original game loop, the m4a/CGB sound mixer, VBlank work, 60 Hz pacing |
+| `AgbMain` | 1 | `sdl2.c` (`main` â†’ `DoMain`) | The original game loop, the m4a/CGB sound mixer, VBlank work, 60 Hz pacing |
 | `DrawWorker1`, `DrawWorker2` | 2 | `gba_fast_draw.c` (`StartWorkers`) | Draw even/odd scanlines of a GBA frame and convert them to RGB565 with NEON |
 | `VoxelIoWorker` | 2 | `voxel_renderer.c` (`VoxelRenderer_Init`) | Reads building texture pages from the VPK with its own buffered file handle |
 | `VoxelChunkWorker` | 2 (low priority) | `voxel_renderer.c` (`ChunkWorker_Start`) | Computes one chunk at a time (`ComputeChunkJob`), launched after each swap; see "The chunk worker" below |
@@ -20,7 +20,7 @@ touching anything that crosses threads.
 ## Pacing
 
 - **Core 1 is the master clock.** `VBlankIntrWait()` (`sdl2.c`) waits for
-  `freq / 60` ticks and nudges the wait by up to ±500 µs (a small PLL) to keep the SDL audio
+  `freq / 60` ticks and nudges the wait by up to Â±500 Âµs (a small PLL) to keep the SDL audio
   queue near its target of ~19,200 bytes. Game logic and audio therefore run at 60.00 Hz
   whatever the renderer does. In fast forward it switches to a plain timer.
 - **Core 0 follows.** It sleeps until the next tick (`accumulator`, `sdl2.c`). In 2D it
@@ -36,7 +36,7 @@ touching anything that crosses threads.
 |---|---|---|---|
 | Game state: `gMain`, tasks, the party, flags, `gObjectEvents`, `gSprites`, battle structs, save blocks | Core 1 only | nobody else | Core 0 and Core 2 never call game code nor read its writable state: they read the game frame below. The new UI reads game state on Core 1 (`Ui_Tick`) and hands Core 0 only a draw list |
 | The game frame `GameFrame` (`include/platform/game_frame.h`, `vita_game_frame.c`): field, weather, fade, overlay, battle, entities | Core 1, `GameFrame_CaptureAndPublish()` in VBlank | Core 0, `GameFrame_Get()` (inline) | 4-slot ring; Core 0 pins one per rendered frame (`GameFrame_Pin` in `MainThread_Run`) and Core 1 never writes the pinned nor the latest slot. See "The game frame" |
-| The 3D Fly cinematic (voxel_fly_game.c) | Core 1, VoxelFlyGame_Tick and VoxelFlyGame_Capture in VBlank | Core 0 reads the fly member of the pinned GameFrame. VoxelFly_NotifyFrameDrawn reports the ready warp back to Core 1. | Camera, cloud cover and map epoch come from the same publication. Warp readiness still uses the atomic acknowledgement. |
+| The 3D Fly cinematic (voxel_fly_game.c) | Core 1, VoxelFlyGame_Tick and VoxelFlyGame_Capture in VBlank | Core 0 reads fly and sky from the pinned GameFrame. The selected mount and seated rider are copied on Core 1 before the warp, with no live sprite pointers in the snapshot. VoxelFly_NotifyFrameDrawn reports the ready warp back to Core 1. | Camera, cloud cover and map epoch come from the same publication. Warp readiness still uses the atomic acknowledgement. |
 | The current map's grid: `gMapHeader`, `gBackupMapLayout` | Core 1 (`CB2_LoadMap`, `DoMapLoadLoop`, `WarpIntoMap`, connection transitions) | Core 0 (`voxel_world.c`), the chunk worker | The loader calls `GameFrame_BeginMapMutation()` (sets `sMapMutationLock`, bumps the map epoch); the lock is cleared when the next frame is published. Core 0 builds from the grid, and launches the chunk worker, only while `GameFrame_MapSettled()`: no change under way and the pinned frame is of that map |
 | Emulated VRAM, OAM, palettes, registers | Core 1 | Draw workers (2D), Core 0 (overlay pass) | 2D: Core 1 is blocked while the frame is captured line by line. Overlay pass: read only; layers it hides are masked in each line's captured copy (`gFastDrawDispcntClear`, `gFastDrawBldcntClear`), never in the live registers |
 | Extended sprite palettes `gPlttExt[256]`, `gOamExt[128]` | Core 1 (VBlank: `TransferPlttBuffer`, `LoadOam`) | Draw workers (2D, latched once per `DrawFrame`), Core 1 (`RefreshSlot` reads `gPlttBufferUnfaded` in VBlank) | Same as `PLTT`/`OAM`; zero-cost skip when `gPlttExtInUse == 0` |
@@ -67,7 +67,7 @@ touching anything that crosses threads.
 
 ## The game frame
 
-Visible wild Pokémon retain their personality and six IVs in the Core 1 resident encounter. The
+Visible wild PokÃ©mon retain their personality and six IVs in the Core 1 resident encounter. The
 four base RNG draws happen at spawn through Pokemon_RollVisibleWild before the optional shiny
 adjustment. Sprite streaming can drop the presentation while the encounter retains its identity.
 Contact uses CreateMonWithIVsPersonality without consuming another draw for that identity.
@@ -83,7 +83,7 @@ The fix is a boundary, not a patch:
   `VoxelWorld_CaptureField` (map, player tile, layout swaps, weather, fade),
   `VoxelBattle_Capture` (flags, HP, the move's type, shadows), `VoxelEntities_Capture` (objects,
   every sprite by id with its palette, tile tag, wild / weather / cloud bits, doors, and the
-  tile of each visible wild Pokémon, which the 3D view places it on, not from the player),
+  tile of each visible wild PokÃ©mon, which the 3D view places it on, not from the player),
   `CaptureOverlay` and `VitaStage_CaptureFrame` (what the 2D layer shows, palettes). With the 3D
   field off only the 2D frame's part is captured.
 - **One pin per rendered frame.** `MainThread_Run` pins the latest frame at the top of each

@@ -10065,6 +10065,105 @@ static const float kFlyCloudBackdropRgb[3] = {
     156.0f / 255.0f, 186.0f / 255.0f, 218.0f / 255.0f
 };
 
+// Emerald 3DS sky-flight timing, rendered with Vita's existing cloud pass.
+static uint32_t SkyTile(const uint8_t *tiles, int side, int x, int y)
+{
+    const int offset = ((y / 8) * (side / 8) + x / 8) * 32 + (y & 7) * 4 + (x & 7) / 2;
+    return (tiles[offset] >> (4 * (x & 1))) & 15;
+}
+
+static int SkyImage(uint32_t *pixels, const uint8_t *tiles, const uint16_t *palette, int side, bool mirror)
+{
+    int top = side;
+    for (int y = 0; y < side; ++y)
+    {
+        for (int x = 0; x < side; ++x)
+        {
+            const unsigned index = SkyTile(tiles, side, mirror ? side - 1 - x : x, y);
+            if (!index)
+                continue;
+            const uint32_t c = palette[index];
+            pixels[y * 128 + x] = 0xff000000u | ((c & 31u) << 3) | ((c & 992u) << 6) | ((c & 31744u) << 9);
+            if (x >= side * 7 / 16 && x < side * 9 / 16 && y < top)
+                top = y;
+        }
+    }
+    return top == side ? side / 2 : top;
+}
+
+static void SkyQuad(float x, float y, float w, float h, float u, float v, float du, float dv)
+{
+    const float xy[] = { x, y, x + w, y, x + w, y + h, x, y + h };
+    const float uv[] = { u, v, u + du, v, u + du, v + dv, u, v + dv };
+    glVertexPointer(2, GL_FLOAT, 0, xy);
+    glTexCoordPointer(2, GL_FLOAT, 0, uv);
+    glDrawArrays(GL_TRIANGLE_FAN, 0, 4);
+}
+
+static void DrawSkyFlight(const VoxelFlySky *sky)
+{
+    static GLuint texture;
+    static uint32_t generation;
+    static float seat;
+    if (!sky->generation || sky->tick >= FLY_LENGTH || (sky->width != 32 && sky->width != 64))
+        return;
+    const int side = sky->width;
+    if (sky->generation != generation)
+    {
+        uint32_t *pixels = calloc(128 * 128, sizeof(*pixels));
+        if (!pixels)
+            return;
+        const int a = SkyImage(pixels, sky->mount, sky->colors[0], side, false);
+        const int b = SkyImage(pixels + 64, sky->mount + side * side / 2, sky->colors[0], side, false);
+        SkyImage(pixels + 128 * 64, sky->rider, sky->colors[1], 32, sky->mirror);
+        if (!texture)
+            glGenTextures(1, &texture);
+        if (texture)
+        {
+            glBindTexture(GL_TEXTURE_2D, texture);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 128, 128, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+            seat = 0.5f * (a + b);
+            generation = sky->generation;
+        }
+        free(pixels);
+        if (!texture)
+            return;
+    }
+
+    const float n = sky->tick;
+    float enter = Voxel_ClampF(n / FLY_ENTER, 0, 1);
+    float leave = Voxel_ClampF((n - FLY_ENTER - FLY_CRUISE) / FLY_EXIT, 0, 1);
+    enter *= enter * (3 - 2 * enter);
+    leave *= leave * (3 - 2 * leave);
+    const float opacity = enter * (1 - leave);
+    const float x = 0.55f + 0.71f * (1 - enter) - 0.83f * leave - 0.095f * n / FLY_LENGTH;
+    const float y = 0.54f + 0.020f * sinf(n * 0.11f) + 0.19f * (1 - opacity);
+    const float px = 4.0f / 960.0f, py = 4.0f / 544.0f;
+
+    glEnable(GL_TEXTURE_2D);
+    glEnableClientState(GL_TEXTURE_COORD_ARRAY);
+    if (sFogTex)
+    {
+        glBindTexture(GL_TEXTURE_2D, sFogTex);
+        glColor4f(0.26f, 0.59f, 0.91f, opacity);
+        SkyQuad(0, 0, 1, 1, -n * 0.002f, 0, 1.0f, 0.45f);
+    }
+    glBindTexture(GL_TEXTURE_2D, texture);
+    glColor4f(1, 1, 1, opacity);
+    SkyQuad(x - 16 * px, y + (seat - side / 2 - 25) * py, 32 * px, 32 * py, 0, 0.5f, 0.25f, 0.25f);
+    SkyQuad(x - side * px / 2, y - side * py / 2, side * px, side * py,
+            (sky->tick / 9) % 2 ? 0.5f : 0, 0, side / 128.0f, side / 128.0f);
+    if (sFogTex)
+    {
+        glBindTexture(GL_TEXTURE_2D, sFogTex);
+        glColor4f(1, 1, 1, opacity * 0.48f);
+        SkyQuad(0, 0.69f, 1, 0.31f, -n * 0.023f, 0.18f, 2.4f, 0.53f);
+    }
+    glDisableClientState(GL_TEXTURE_COORD_ARRAY);
+}
+
 static void DrawCloudCover(const float amount)
 {
     const float k = Voxel_ClampF(amount, 0.0f, 1.0f);
@@ -10130,6 +10229,7 @@ static void DrawCloudCover(const float amount)
         glDisableClientState(GL_TEXTURE_COORD_ARRAY);
     }
 
+    DrawSkyFlight(&GameFrame_Get()->sky);
     glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
     glDisableClientState(GL_VERTEX_ARRAY);
     glDisable(GL_BLEND);

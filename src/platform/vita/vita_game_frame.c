@@ -192,7 +192,7 @@ void GameFrame_CaptureAndPublish(void)
 #ifdef VOXEL_SUPPORTED
     VoxelWorld_CaptureField(&frame->field, &frame->weather, &frame->fade, voxel);
     VoxelBattle_Capture(&frame->battle, voxel);
-    VoxelFlyGame_Capture(&frame->fly);
+    VoxelFlyGame_Capture(&frame->fly, &frame->sky);
     if (voxel)
         VoxelEntities_Capture(&frame->entities, &previous->entities, frame->overlay.buyMenu);
 #endif

@@ -51,6 +51,8 @@ u8 CreateMonSprite_PicBox(u16 species, s16 x, s16 y, u8 subpriority);
 void StartEscapeRopeFieldEffect(void);
 
 #ifdef VOXEL_SUPPORTED
+void Port_FlyPrepare(u32 slot);
+void Port_FlyMount(const struct Sprite *rider);
 bool8 Port_FlyHover(void);
 bool8 Port_FlyBusy(void);
 #endif

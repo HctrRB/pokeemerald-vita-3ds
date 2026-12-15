@@ -3212,6 +3212,9 @@ static void SpriteCB_NPCFlyOut(struct Sprite *sprite)
 u8 FldEff_UseFly(void)
 {
     u8 taskId = CreateTask(Task_FlyOut, 254);
+#ifdef VOXEL_SUPPORTED
+    Port_FlyPrepare(gFieldEffectArguments[0]);
+#endif
     gTasks[taskId].tMonId = gFieldEffectArguments[0];
     return 0;
 }
@@ -3321,6 +3324,9 @@ static void FlyOutFieldEffect_FlyOffWithBird(struct Task *task)
         ObjectEventClearHeldMovementIfActive(objectEvent);
         objectEvent->inanimate = FALSE;
         objectEvent->hasShadow = FALSE;
+#ifdef VOXEL_SUPPORTED
+        Port_FlyMount(&gSprites[objectEvent->spriteId]);
+#endif
         SetFlyBirdPlayerSpriteId(task->tBirdSpriteId, objectEvent->spriteId);
         CameraObjectFreeze();
         task->tState++;

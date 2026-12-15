@@ -254,3 +254,7 @@ avoid `glTexSubImage2D` via direct `vglGetTexDataPointer` writes or use double-b
   footprints, decorations, PC box wallpapers, mail stationery and zone sign plates). Each new
   cell is written in place (`vglGetTexDataPointer`) before the draw, and only cells no list drew
   in the last 16 ticks are reused, so the GPU never reads a cell being written.
+
+### Fly sky scene
+
+Port_FlyPrepare copies the selected party member before the Fly task reuses its slot for the bird. Port_FlyMount resolves the rider while the seated sprite is live. VoxelFlyGame_Capture publishes owned tile data and palettes through GameFrame.sky during the opaque cloud interval. DrawSkyFlight uses a separate texture on Core 0 and the game tick for movement. No follower slots, world atlas entries or gameplay RNG are consumed. Missing sprites leave the short cloud transition intact. The descent still waits for the destination warp acknowledgement and the original upper bound still cancels a stalled flight.

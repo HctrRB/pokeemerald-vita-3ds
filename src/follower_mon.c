@@ -110,6 +110,7 @@ static bool8 VitaData_Exists(const char *path)
 #include "item.h"
 #include "decompress.h"
 #include "pokeball.h"
+#include "platform/voxel_fly_frame.h"
 #include "follower_mon.h"
 #include "malloc.h"
 #include "metatile_behavior.h"
@@ -393,10 +394,15 @@ static u32 LoadFmn(const char *key, u8 **out)
     file = CtrData_Load(path, &size);
     if (file == NULL)
         return 0;
+    if (size < FMN_HEADER + FMN_PALETTES)
+    {
+        free(file);
+        return 0;
+    }
     w = file[4];
     h = file[5];
     frameBytes = (u32)w * h / 2;
-    if (size < FMN_HEADER + FMN_PALETTES || memcmp(file, "FMN1", 4) != 0 || file[6] != FMN_FRAMES
+    if (memcmp(file, "FMN1", 4) != 0 || file[6] != FMN_FRAMES
      || !((w == 32 && h == 32) || (w == 64 && h == 64))
      || size < FMN_HEADER + FMN_PALETTES + FMN_FRAMES * frameBytes)
     {
@@ -405,6 +411,30 @@ static u32 LoadFmn(const char *key, u8 **out)
     }
     *out = file;
     return frameBytes;
+}
+
+// Do not borrow the active follower or any visible-wild sprite slot.
+bool8 FollowerMon_FlyFrames(u32 slot, VoxelFlySky *sky)
+{
+    char key[8];
+    u8 *file;
+    if (slot >= gPlayerPartyCount || slot >= PARTY_SIZE)
+        return FALSE;
+    struct Pokemon *mon = &gPlayerParty[slot];
+    const u16 species = GetMonData(mon, MON_DATA_SPECIES_OR_EGG);
+    if (species == SPECIES_NONE || species == SPECIES_EGG)
+        return FALSE;
+    MonKey(key, species, GetMonData(mon, MON_DATA_PERSONALITY));
+    if (!key[0])
+        return FALSE;
+    const u32 bytes = LoadFmn(key, &file);
+    if (!bytes)
+        return FALSE;
+    sky->width = file[4];
+    memcpy(sky->colors[0], file + FMN_HEADER + (IsMonShiny(mon) ? 32 : 0), 32);
+    memcpy(sky->mount, file + FMN_HEADER + FMN_PALETTES + 4 * bytes, 2 * bytes);
+    free(file);
+    return TRUE;
 }
 
 static void FreeFile(void)
