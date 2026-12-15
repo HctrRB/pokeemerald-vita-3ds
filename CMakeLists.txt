@@ -183,6 +183,13 @@ add_custom_command(
 file(GLOB VITA_MYSTERY_GIFT_INCLUDES CONFIGURE_DEPENDS "${ROOT}/data/scripts/gift_*.inc")
 file(GLOB_RECURSE VITA_EVENT_SCRIPT_INCLUDES CONFIGURE_DEPENDS
     "${ROOT}/data/maps/*.inc" "${ROOT}/data/scripts/*.inc" "${ROOT}/data/text/*.inc")
+# Map assembly expands these includes outside CMake's C dependency scanner.
+file(GLOB VITA_MAP_EVENT_INCLUDES CONFIGURE_DEPENDS
+    "${ROOT}/data/maps/events.inc" "${ROOT}/data/maps/*/events.inc")
+file(GLOB VITA_MAP_HEADER_INCLUDES CONFIGURE_DEPENDS
+    "${ROOT}/data/maps/*.inc" "${ROOT}/data/maps/*/header.inc" "${ROOT}/data/maps/*/connections.inc")
+set(VITA_MAP_CONSTANTS "${ROOT}/include/constants/map_groups.h" "${ROOT}/include/constants/map_event_ids.h"
+    "${ROOT}/include/constants/flags.h" "${ROOT}/include/constants/layouts.h")
 file(GLOB DATA_ASM CONFIGURE_DEPENDS "${ROOT}/data/*.s")
 list(FILTER DATA_ASM EXCLUDE REGEX "/data/(maps|multiboot_berry_glitch_fix|multiboot_ereader|multiboot_pokemon_colosseum)\\.s$")
 set(SCRIPT_ASM_REGEX "/data/(battle_ai_scripts|battle_anim_scripts|battle_scripts_1|battle_scripts_2|contest_ai_scripts|event_scripts|field_effect_scripts)\\.s$")
@@ -223,7 +230,9 @@ foreach(SOURCE IN LISTS DATA_ASM SCRIPT_ASM SONG_ASM)
         list(APPEND GENERATED_SONG_O "${OUTPUT}")
     else()
         if(SOURCE STREQUAL VITA_MAPS_S)
-            set(EXTRA_ASM_DEPS "${VITA_MAP_LAYOUTS_INC}")
+            set(EXTRA_ASM_DEPS "${VITA_MAP_LAYOUTS_INC}" ${VITA_MAP_HEADER_INCLUDES} ${VITA_MAP_CONSTANTS})
+        elseif(RELATIVE_SOURCE STREQUAL "data/map_events.s")
+            set(EXTRA_ASM_DEPS ${VITA_MAP_EVENT_INCLUDES} ${VITA_MAP_CONSTANTS})
         elseif(SOURCE MATCHES "/data/sound_data\\.s$")
             if(VITA_ROM_AUDIO)
                 set(EXTRA_ASM_DEPS "${VITA_ROM_AUDIO_SED}" "${VITA_ROM_AUDIO_MODE_STAMP}")
@@ -233,7 +242,7 @@ foreach(SOURCE IN LISTS DATA_ASM SCRIPT_ASM SONG_ASM)
         elseif(RELATIVE_SOURCE STREQUAL "data/mystery_gift.s")
             set(EXTRA_ASM_DEPS ${VITA_MYSTERY_GIFT_INCLUDES})
         elseif(RELATIVE_SOURCE STREQUAL "data/event_scripts.s")
-            set(EXTRA_ASM_DEPS ${VITA_EVENT_SCRIPT_INCLUDES})
+            set(EXTRA_ASM_DEPS ${VITA_EVENT_SCRIPT_INCLUDES} ${VITA_MAP_CONSTANTS})
         else()
             set(EXTRA_ASM_DEPS "")
         endif()
