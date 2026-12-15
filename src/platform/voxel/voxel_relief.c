@@ -258,15 +258,33 @@ bool VoxelRelief_Init(void)
         if (variant != UINT16_MAX && variant >= cutVariantCount)
             goto fail;
     }
-    if (edgesAt != footer)
+    /* Optional VXL4 tables in generator order. Validate even the extensions
+     * that Vita does not draw yet. Never let a table consume the footer. */
+    static const char tags[][5] = {"EDGE", "UNDR", "OPEN", "UPRT", "STEP"};
+    static const uint8_t strides[] = {EDGE_BYTES, 58, 2, 4, 6};
+    for (unsigned t = 0; t < sizeof(strides) && edgesAt < footer; ++t)
     {
-        if (footer - edgesAt < 8 || memcmp(blob + edgesAt, "EDGE", 4) != 0)
+        if (footer - edgesAt < 8)
             goto fail;
-        edgeCount = U16(blob + edgesAt + 4);
+        if (memcmp(blob + edgesAt, tags[t], 4) != 0)
+            continue;
+        uint32_t count = U16(blob + edgesAt + 4);
+        if (U16(blob + edgesAt + 6) != 0)
+            goto fail;
         edgesAt += 8;
-        if (EDGE_BYTES * edgeCount != footer - edgesAt)
+        if (count > (footer - edgesAt) / strides[t])
             goto fail;
-        edges = blob + edgesAt;
+        if (t == 0)
+        {
+            edgeCount = count;
+            edges = blob + edgesAt;
+        }
+        edgesAt += count * strides[t];
+    }
+    if (edgesAt != footer)
+        goto fail;
+    if (edges != NULL)
+    {
         for (uint32_t i = 0; i < edgeCount; ++i)
         {
             const uint8_t *edge = edges + EDGE_BYTES * i;

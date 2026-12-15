@@ -113,3 +113,7 @@ code that reads it.
 ### VXB9 bridge spans
 
 Emerald 3DS v0.6.0 adds model spans after the placement conditions. A switch may sit immediately below its model (Elite Four doors). VoxelBuildings_Init validates the model index and distinct endpoints before reading vertices. VoxelBuildings_EmitSome interpolates the two ground samples on dynamic bridge vertices only. Vita applies its existing depth stretch once and leaves ground patches unchanged.
+
+### Extended VXL4 imports
+
+VoxelRelief_Init accepts ordered optional EDGE, UNDR, OPEN, UPRT and STEP tables from Emerald 3DS v0.6.0. Unknown, repeated, truncated and out-of-order tables fail before publication. This import stage uses EDGE and retains the other sections in the immutable blob. Underpasses, open-air classification, upright doors and stair risers still require separate renderer support.
