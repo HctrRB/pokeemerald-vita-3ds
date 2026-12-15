@@ -1157,8 +1157,24 @@ static float WeatherAmountLive(void)
 {
 #if 1
     float amount;
+    const u8 current = GetCurrentWeather();
+    // Only the transition follows GBA sprite allocation. A settled weather
+    // effect belongs to the field even when no 2D sprites are available.
+    if (IsWeatherChangeComplete() && current == gWeatherPtr->nextWeather)
+    {
+        switch (current)
+        {
+        case WEATHER_RAIN:              return 10.0f / MAX_RAIN_SPRITES;
+        case WEATHER_RAIN_THUNDERSTORM: return 16.0f / MAX_RAIN_SPRITES;
+        case WEATHER_DOWNPOUR:
+        case WEATHER_SNOW:
+        case WEATHER_VOLCANIC_ASH:
+        case WEATHER_SANDSTORM:
+            return 1.0f;
+        }
+    }
 
-    switch (GetCurrentWeather())
+    switch (current)
     {
     case WEATHER_RAIN:
     case WEATHER_RAIN_THUNDERSTORM:

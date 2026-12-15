@@ -276,3 +276,5 @@ UpdateIdleBattleSprites runs on Core 1 while the player waits at the action menu
 VoxelWorld_IsVisibleReflectiveSurface also accepts visible water geometry. VoxelEntities_Emit checks the shoreline at the actor even if the 2D reflection flag is clear. The strip clipper still rejects bridge decks and grass. Hidden actors beneath bridges do not project through them.
 
 Task_AnimateAfterDelay rechecks the pending sprite callback and task capacity at dispatch on Core 1. If all slots are occupied, the idle sprite returns to its normal callback and the delayed effect is dropped. A different callback retains ownership.
+
+WeatherAmountLive follows sprite intensity during transitions and uses the selected field effect once settled. Route 119 and Route 123 retain their original cycles. DrawWeather projects streaks and flakes onto camera right and up, preserving area at any pitch. Active precipitation takes precedence over cave dust. World particles work independently of the HD-2D preset.

@@ -4175,23 +4175,31 @@ static void DrawWeather(const WeatherKind *kind, float amount, float bolt, doubl
     float baseY = sCamera.ground + VOXEL_WEATHER_LOW;
     float baseZ = sCamera.targetZ - VOXEL_WEATHER_NORTH;
 
-    float vx = kind->vx, vy = kind->vy, vz = kind->vz;
-    float vLen = sqrtf(vx * vx + vy * vy + vz * vz);
-    float alongX = 0.0f, alongY = -kind->length, alongZ = 0.0f;
-    if (!kind->flake && vLen > 0.001f)
+    // Project velocity onto the camera plane once per batch. A flake is
+    // always face-on. A streak's width is perpendicular to its travel.
+    const float pitch = sCamera.pitch * (3.14159265f / 180.0f);
+    const float yaw = sCamera.yaw * (3.14159265f / 180.0f);
+    const float cp = cosf(pitch), sp = sinf(pitch), cy = cosf(yaw), sy = sinf(yaw);
+    const float upX = -sy * sp, upY = cp, upZ = -cy * sp;
+    float dx = 0.0f, dy = 1.0f;
+    if (!kind->flake)
     {
-        alongX = (vx / vLen) * kind->length;
-        alongY = (vy / vLen) * kind->length;
-        alongZ = (vz / vLen) * kind->length;
+        const float u = cy * kind->vx - sy * kind->vz;
+        const float v = upX * kind->vx + upY * kind->vy + upZ * kind->vz;
+        const float len = sqrtf(u * u + v * v);
+        if (len > 0.001f)
+        {
+            dx = u / len;
+            dy = v / len;
+        }
     }
-    else if (kind->flake)
-    {
-        float pitchRad = sCamera.pitch * (3.14159265f / 180.0f);
-        alongX = 0.0f;
-        alongY = cosf(pitchRad) * kind->length;
-        alongZ = sinf(pitchRad) * kind->length;
-    }
-    float acrossX = kind->width * (useHd2dAtlas ? 1.85f : 1.0f);
+    const float alongX = (dx * cy + dy * upX) * kind->length;
+    const float alongY = dy * upY * kind->length;
+    const float alongZ = (-dx * sy + dy * upZ) * kind->length;
+    const float width = kind->width * (useHd2dAtlas ? 1.85f : 1.0f);
+    const float acrossX = (dy * cy - dx * upX) * width;
+    const float acrossY = -dx * upY * width;
+    const float acrossZ = (-dy * sy - dx * upZ) * width;
 
     const VitaDayNightLight *const cycle = VitaDayNight_Get();
     const VitaDayNightBlend moon = VitaDayNight_State()->moonlight;
@@ -4208,7 +4216,9 @@ static void DrawWeather(const WeatherKind *kind, float amount, float bolt, doubl
     const float *cxTab = (kind->flake && !useHd2dAtlas) ? flakeCx : rectCx;
     const float *cyTab = (kind->flake && !useHd2dAtlas) ? flakeCy : rectCy;
 
-    const float u0 = 0.0f, u1 = 0.5f;
+    // Only the central quarter of the streak tile carries alpha.
+    const float u0 = kind->flake ? 0.0f : 0.14f;
+    const float u1 = kind->flake ? 0.5f : 0.36f;
     const float v0 = (kind == &sRainKind || kind == &sSandKind) ? 0.0f : 0.5f;
     const float v1 = (kind == &sRainKind || kind == &sSandKind) ? 0.5f : 1.0f;
     const float scaleFadeX = VOXEL_WEATHER_SPAN_X / VOXEL_WEATHER_FADE_XZ;
@@ -4223,8 +4233,8 @@ static void DrawWeather(const WeatherKind *kind, float amount, float bolt, doubl
     for (int32_t k = 0; k < 6; ++k)
     {
         offVx[k] = acrossX * cxTab[k] + alongX * cyTab[k];
-        offVy[k] = alongY * cyTab[k];
-        offVz[k] = alongZ * cyTab[k];
+        offVy[k] = acrossY * cxTab[k] + alongY * cyTab[k];
+        offVz[k] = acrossZ * cxTab[k] + alongZ * cyTab[k];
         tabU[k] = (cxTab[k] > 0.0f) ? u1 : u0;
         tabV[k] = (cyTab[k] > 0.0f) ? v1 : v0;
     }
@@ -4331,7 +4341,7 @@ static void DrawMotes(float strength, float seconds, bool fireflies, Hd2dPreset 
     const float radius = useHd2dAtlas ? (VOXEL_MOTE_RADIUS * (fireflies ? 2.1f : 1.7f)) : VOXEL_MOTE_RADIUS;
     float pitchRad = sCamera.pitch * (3.14159265f / 180.0f);
     float upY = cosf(pitchRad) * radius;
-    float upZ = sinf(pitchRad) * radius;
+    float upZ = -sinf(pitchRad) * radius;
 
     static const float dCx[6] = { 0.0f,  1.0f, 0.0f,  0.0f, 0.0f, -1.0f};
     static const float dCy[6] = {-1.0f,  0.0f, 1.0f, -1.0f, 1.0f,  0.0f};
@@ -8509,13 +8519,13 @@ static void Pass_Atmosphere3D(const VoxelFrame *const f)
         sFogCacheValid = false;
     // The pinned layout has already excluded authored open-air cave sections.
     // Keep Flash and the game's own darkness mask above this world-space pass.
-    if (underground && !f->inBattle3D && f->hd2dPreset != HD2D_PRESET_OFF)
+    if (underground && weatherAmount <= 0.005f && !f->inBattle3D && f->hd2dPreset != HD2D_PRESET_OFF)
     {
         DrawFogBanks(sFogBanks, fmaxf(0.18f, fogDensity), 124, 144, 176, f->clock * 0.24);
         DrawMotes(0.42f, seconds * 0.32f, false, f->hd2dPreset, true);
         return;
     }
-    if (!indoor)
+    if (!indoor || (underground && weatherAmount > 0.005f))
     {
         if (fogDensity > 0.005f)
         {
