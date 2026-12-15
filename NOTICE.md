@@ -82,3 +82,6 @@ Emerald 3DS v0.6.0 patch 0100 by luksgrin and Emerald 3DS contributors
 The Mystic Ticket post-League event in data/maps/Route119_WeatherInstitute_2F/scripts.inc
 adapts Emerald 3DS v0.6.0 patch 0101 by luksgrin and Emerald 3DS contributors
 (CC BY-NC-SA 4.0).
+
+The additional TIMED wild encounter slots in src/platform/vita/vita_encounters.c
+adapt Emerald 3DS v0.6.0 (Zallax and Emerald 3DS contributors, CC BY-NC-SA 4.0).

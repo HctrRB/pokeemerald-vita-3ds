@@ -196,13 +196,16 @@ are what the GBA screen leaves.
 |---|---|
 | `vita_extras.c/h` | QoL switches stored in `settings.txt`; `VitaExtras_Get` reads the raw option index for the Options screen while `VitaExtras_GetFast(FAST_EXTRA_*)` returns the O(1) runtime-mapped value (`FastValueOf`) read by game and renderer code |
 | `vita_daynight.c/h` | Accelerated clock (1×–1000×) and day/night light |
-| `vita_encounters.c/h` | Time-of-day wild encounter tables for 20 routes |
+| `vita_encounters.c/h` | Time-of-day land encounter tables for routes and selected cave floors |
 | `vita_nuzlocke.c` | Nuzlocke rules and tracking |
 | `src/follower_mon.c` | HGSS follower Pokémon (`assets/followers/`) |
 
 Timed land encounters in the field and the PokéNav use the same rules. The field uses the live
 clock and the PokéNav uses its selected phase. The navigator consumes each map's temporary
 table before querying the next map. Surfing, fishing and Rock Smash use their original tables.
+The added v0.6.0 slots let TIMED players find Surskit, Zangoose, Meditite,
+Medicham and Dusclops in their specified routes and interiors. Species replacements
+keep the original slot levels and weights.
 
 Options > Modes exposes Fixed Seed (`fixed_seed`). The enabled option starts the main
 RNG at zero in `AgbMain` on boot and soft reset. Its default follows the legacy build's

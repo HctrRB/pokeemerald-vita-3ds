@@ -56,6 +56,29 @@ int main(void)
     nav = VitaEncounters_LandPhase(&original, g101, m101, VITA_TIME_NIGHT);
     assert(nav->wildPokemon[0].species == SPECIES_POOCHYENA);
 
+    const struct {
+        unsigned map, slot, phase;
+        uint16_t original, replacement;
+    } restored[] = {
+        {MAP_ROUTE114, 8, VITA_TIME_DAY, SPECIES_SEVIPER, SPECIES_ZANGOOSE},
+        {MAP_MT_PYRE_EXTERIOR, 1, VITA_TIME_MORNING, SPECIES_SHUPPET, SPECIES_MEDITITE},
+        {MAP_VICTORY_ROAD_B1F, 3, VITA_TIME_MORNING, SPECIES_LAIRON, SPECIES_MEDICHAM},
+        {MAP_SKY_PILLAR_5F, 5, VITA_TIME_NIGHT, SPECIES_BANETTE, SPECIES_DUSCLOPS},
+    };
+    for (unsigned i = 0; i < ARRAY_COUNT(restored); ++i)
+    {
+        const unsigned slot = restored[i].slot;
+        const unsigned group = MAP_GROUP(restored[i].map), map = MAP_NUM(restored[i].map);
+        slots[slot] = (struct WildPokemon){24, 27, restored[i].original};
+        nav = VitaEncounters_LandPhase(&original, group, map, restored[i].phase);
+        assert(nav->wildPokemon[slot].species == restored[i].replacement);
+        assert(nav->wildPokemon[slot].minLevel == 24 && nav->wildPokemon[slot].maxLevel == 27);
+        assert(nav->encounterRate == original.encounterRate);
+        slots[slot].species = SPECIES_NONE;
+        nav = VitaEncounters_LandPhase(&original, group, map, restored[i].phase);
+        assert(nav->wildPokemon[slot].species == SPECIES_NONE);
+    }
+
     timed = false;
     assert(VitaEncounters_LandPhase(&original, g101, m101, VITA_TIME_NIGHT) == &original);
     assert(VitaEncounters_Land(&original, g101, m101) == &original);
