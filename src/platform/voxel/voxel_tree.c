@@ -45,7 +45,7 @@ static bool FortreeWood(int32_t metatileId)
 /* Where a small trunk's ground is packed: the General one's at 48,32,
  * Dewford's at 80,0, and the trunks a secondary tileset draws on its own
  * ground (3: the General's own grass). -1 for any other metatile. */
-enum { TRUNK_JUNGLE, TRUNK_GRASS_ROAD, TRUNK_VOLCAN, TRUNK_GENERAL, TRUNK_ACCESS };
+enum { TRUNK_JUNGLE, TRUNK_GRASS_ROAD, TRUNK_VOLCAN, TRUNK_GENERAL, TRUNK_ACCESS, TRUNK_ASH, TRUNK_EVERGRANDE };
 
 static int32_t SmallTrunkGround(const void *secondaryTileset, int32_t metatileId)
 {
@@ -68,7 +68,29 @@ static int32_t SmallTrunkGround(const void *secondaryTileset, int32_t metatileId
     if (secondaryTileset == &gTileset_Lavaridge
      && (metatileId == 0x218 || metatileId == 0x21A || metatileId == 0x3B8 || metatileId == 0x203))
         return 2; /* tree_small_trunk_volcan.png at 64,32 */
+    /* Mt Chimney's ashen small tree: on the soil (2CC) and inside its wood,
+     * where the next crown overlaps the trunk (2CD, the General's 0C6) */
+    if (secondaryTileset == &gTileset_Lavaridge && (metatileId == 0x2CC || metatileId == 0x2CD))
+        return TRUNK_ASH; /* tree_small_trunk_ash.png at 112,128 */
+    /* Ever Grande's small tree on its own grass (222), at a wood's edge */
+    if (secondaryTileset == &gTileset_EverGrande && metatileId == 0x26A)
+        return TRUNK_EVERGRANDE; /* tree_small_trunk_evergrande.png at 112,144 */
     return -1;
+}
+
+/* Emerald 3DS v0.6.0 tree classifications, see NOTICE.md. */
+static int ShrubColumn(const void *secondaryTileset, int metatileId)
+{
+    if (secondaryTileset != &gTileset_Fortree)
+        return -1;
+    switch (metatileId)
+    {
+    case 0x270: return 0;
+    case 0x271: return 1;
+    case 0x272: return 2;
+    case 0x278: return 3;
+    default: return -1;
+    }
 }
 
 /*
@@ -163,7 +185,7 @@ int32_t VoxelTree_Part(const void *secondaryTileset, int32_t metatileId)
             return VOXEL_TREE_SMALL;
         /* The General's small tree drawn over another ground: Fortree's
          * jungle floor, Route 111's pale grass, Route 112's volcanic soil. */
-        if (SmallTrunkGround(secondaryTileset, metatileId) >= 0)
+        if (SmallTrunkGround(secondaryTileset, metatileId) >= 0 || ShrubColumn(secondaryTileset, metatileId) >= 0)
             return VOXEL_TREE_SMALL;
         /* Fortree's long grass at a patch's south edge, over another ground */
         if (secondaryTileset == &gTileset_Fortree
@@ -239,6 +261,12 @@ int32_t VoxelTree_GroundMetatile(const void *secondaryTileset, int32_t metatileI
              || (metatileId >= 0x248 && metatileId <= 0x24A)
              || (metatileId >= 0x250 && metatileId <= 0x252)
              || metatileId == 0x241 || metatileId == 0x25C || metatileId == 0x273))
+            return 0x001;
+        /* the secret base shrub's top, over grass and over the wood behind
+         * it (the next crowns' tops, as 00E-00F are the General's) */
+        if (secondaryTileset == &gTileset_Fortree
+         && ((metatileId >= 0x279 && metatileId <= 0x27B)
+             || metatileId == 0x2D7 || metatileId == 0x2DF || metatileId == 0x2E7))
             return 0x001;
         /* the crown's top over the path (the General's 00E-00F on it) */
         if (secondaryTileset == &gTileset_Fortree && (metatileId == 0x24B || metatileId == 0x24C))
@@ -480,13 +508,27 @@ static void EmitSmallCell(VoxelBuilder *builder, const VoxelMapInstance *inst, i
 {
     static const uint8_t kTrunks[][2] = {
         [TRUNK_JUNGLE] = { 48, 48 }, [TRUNK_GRASS_ROAD] = { 80, 16 }, [TRUNK_VOLCAN] = { 64, 32 },
-        [TRUNK_GENERAL] = { 48, 32 }, [TRUNK_ACCESS] = { 112, 32 },
+        [TRUNK_GENERAL] = { 48, 32 }, [TRUNK_ACCESS] = { 112, 32 }, [TRUNK_ASH] = { 112, 128 },
+        [TRUNK_EVERGRANDE] = { 112, 144 },
     };
     bool grass = part == VOXEL_TREE_GRASS;
     int32_t ground = grass ? -1 : SmallTrunkGround(secondaryTileset, metatileId);
     bool dewford = !grass && metatileId >= SECONDARY_ID && ground < 0;
-    int32_t cx = grass ? 80 : dewford ? 64 : 32, cy = dewford ? 0 : 32;
+    bool ash = ground == TRUNK_ASH; /* its own crown, tree_small_crown_ash.png */
+    /* the shrub: shrub_crown.png at 0,224 (shrub_crown_open.png at 48,224)
+     * on shrub_floor.png at 64,112, the opened middle on the middle's */
+    int32_t shrub = grass ? -1 : ShrubColumn(secondaryTileset, metatileId);
+    int32_t cx = grass ? 80 : dewford ? 64 : ash ? 96 : 32, cy = dewford ? 0 : ash ? 128 : 32;
     int32_t tx = ground >= 0 ? kTrunks[ground][0] : cx + 16, ty = ground >= 0 ? kTrunks[ground][1] : cy;
+
+    if (shrub >= 0)
+    {
+        dewford = false;
+        cx = shrub * 16;
+        cy = 224;
+        tx = 64 + (shrub == 3 ? 1 : shrub) * 16;
+        ty = 112;
+    }
     float wx = (float)x, wz = (float)y;
     /* Against a mountain's face (its rock right behind the crown's cell,
      * Route 110's cave) or under higher ground right behind the trunk (a
