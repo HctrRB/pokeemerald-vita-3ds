@@ -166,3 +166,7 @@ the decompiled game keeps the leniency it was written for (`-Wno-implicit-functi
 and friends), while `src/platform/` builds with `-Wall -Wextra` (only unused parameters, sign
 comparisons and missing field initialisers are left out). The preprocessing step passes
 `-Wno-trigraphs`, since `??` in game text is never meant as one.
+
+### Local Spanish world candidate
+
+Pass -WorldDir to build_vita.ps1 with -Locale es and the normal local ROM arguments. Point it at a private directory containing official-buildings.bin, official-regions.bin, official-relief.bin and official-signposts.bin reconstructed from the Spanish Emerald 3DS v0.6.0 inputs. The optional assembler verifies pinned SHA-256 digests and creates Emerald-Vita-ES-Mundo.vpk beside pokeemerald.vpk. Only use the extra file after a successful command. Failure preserves the previous candidate. The standard build remains available without world data. Keep inputs and VPKs outside version control.

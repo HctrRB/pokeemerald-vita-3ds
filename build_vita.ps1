@@ -4,7 +4,7 @@
 # -Locale <code> builds in that language (tools/locales/languages.json) into build-vita-<code>\;
 # a language made from its official ROM also needs -Rom <your ROM of that language>.
 # -RomAudio uses authentic GBA ROM samples instead of HQ audio (needs -Rom or .assets_rom).
-param([switch]$Probe, [switch]$RomAudio, [string]$Locale = "en", [string]$Rom = "")
+param([switch]$Probe, [switch]$RomAudio, [string]$Locale = "en", [string]$Rom = "", [string]$WorldDir = "")
 $ErrorActionPreference = "Stop"
 
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -20,6 +20,9 @@ Write-Host "=== Building pokeemerald-vita in $scriptDir ===" -ForegroundColor Cy
 
 # The path goes through an environment variable (no double quotes in the command: Windows
 # PowerShell 5.1 does not pass them on to programs)
+if ($WorldDir -ne "" -and ($Locale -ne "es" -or $Probe)) {
+    throw "The verified 0.6.0 world requires a Spanish build without -Probe."
+}
 $env:BUILD_VITA_DIR = $scriptDir
 $env:CHERE_INVOKING = "1"
 # BUILD_DIR / EXTRA_CMAKE_ARGS (read by build_vita.sh) pick a second build folder and its options
@@ -51,6 +54,10 @@ if ($Locale -ne "en") {
 }
 if ($Rom -ne "") {
     Remove-Item Env:VITA_ROM -ErrorAction SilentlyContinue
+}
+if ($buildExit -eq 0 -and $WorldDir -ne "") {
+    & python tools/vita_pak/assemble_world.py --build-dir $outDir --world-dir $WorldDir
+    if ($LASTEXITCODE -ne 0) { exit 1 }
 }
 if ($buildExit -eq 0) {
     Write-Host "=== Done: $outDir\pokeemerald.vpk ===" -ForegroundColor Green
