@@ -5394,7 +5394,7 @@ static bool Frame_Begin(VoxelFrame *const f)
     f->crossed = false;
     f->liveChanged = false;
     f->inst0 = inst0;
-    f->fly = *VoxelFly_GetSnapshot();
+    f->fly = GameFrame_Get()->fly;
     return true;
 }
 
@@ -10138,8 +10138,8 @@ static void DrawCloudCover(const float amount)
 
 void VoxelRenderer_DrawFlyCloudCover(void)
 {
-    const VoxelFlySnapshot *const snap = VoxelFly_GetSnapshot();
-    if (snap != NULL && snap->active && snap->frame.whiteout > 0.005f)
+    const VoxelFlySnapshot *const snap = &GameFrame_Get()->fly;
+    if (snap->active && snap->frame.whiteout > 0.005f)
         DrawCloudCover(snap->frame.whiteout);
 }
 

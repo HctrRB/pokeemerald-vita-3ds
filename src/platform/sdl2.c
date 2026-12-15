@@ -1339,7 +1339,7 @@ void VBlankIntrWait(void)
     // New UI: input, screens and actions between two game frames, then its draw list for Core 0
     Ui_Tick();
 
-    // 3. Step 3D Fly cinematic (60 Hz) & publish atomic snapshots to Core 0 (4-slot pinned lock-free ring)
+    // 3. Step the 3D Fly cinematic before capturing the frame.
 #ifdef VOXEL_SUPPORTED
     VoxelFlyGame_Tick();
 #endif

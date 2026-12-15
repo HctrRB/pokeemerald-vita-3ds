@@ -10,6 +10,7 @@
 #include "constants/field_effects.h"
 #include "constants/region_map_sections.h"
 #include "platform.h"
+#include "platform/game_frame.h"
 #include "voxel_world.h"
 
 /* Core 1 state */
@@ -17,11 +18,6 @@ static VoxelFly sFly;
 static bool sFlyAsked;
 static uint32_t sWarpVersion = 1u;
 static uint32_t sFlyStartWarpVersion = 0u;
-
-/* Core 1 -> Core 0 triple-buffered snapshot (safe at 30 FPS where Core 1 ticks twice per 3D frame) */
-#define VOXEL_FLY_SNAP_SLOTS 3
-static VoxelFlySnapshot sSnapshots[VOXEL_FLY_SNAP_SLOTS];
-static volatile int32_t sSnapIdx = 0;
 
 /* Core 0 -> Core 1 atomic feedback: last warpVersion drawn in 3D */
 static volatile uint32_t sDrawnWarpVersion = 0u;
@@ -50,16 +46,11 @@ static void FlyDirection(float *dirX, float *dirZ)
           - ((float)gRegionMapEntries[from].y + (float)gRegionMapEntries[from].height * 0.5f);
 }
 
-static void PublishSnapshot(void)
+void VoxelFlyGame_Capture(VoxelFlySnapshot *snapshot)
 {
-    const int32_t cur = __atomic_load_n(&sSnapIdx, __ATOMIC_RELAXED);
-    const int32_t next = (cur + 1 >= VOXEL_FLY_SNAP_SLOTS) ? 0 : (cur + 1);
-    VoxelFlySnapshot *const dst = &sSnapshots[next];
-
-    dst->active = VoxelFly_Active(&sFly);
-    dst->warpVersion = sWarpVersion;
-    VoxelFly_Frame(&sFly, &dst->frame);
-    __atomic_store_n(&sSnapIdx, next, __ATOMIC_RELEASE);
+    snapshot->active = VoxelFly_Active(&sFly);
+    snapshot->warpVersion = sWarpVersion;
+    VoxelFly_Frame(&sFly, &snapshot->frame);
 }
 
 bool8 Port_FlyHover(void)
@@ -79,7 +70,6 @@ bool8 Port_FlyHover(void)
         FlyDirection(&dirX, &dirZ);
         sFlyStartWarpVersion = sWarpVersion;
         VoxelFly_Begin(&sFly, dirX, dirZ);
-        PublishSnapshot();
     }
     return VoxelFly_Hovers(&sFly) ? TRUE : FALSE;
 }
@@ -120,8 +110,6 @@ void VoxelFlyGame_Tick(void)
             VoxelFly_Step(&sFly, fieldShown, gone);
         }
     }
-
-    PublishSnapshot();
 }
 
 void VoxelFlyGame_OnReset(void)
@@ -131,13 +119,6 @@ void VoxelFlyGame_OnReset(void)
     sWarpVersion = 1u;
     sFlyStartWarpVersion = 0u;
     __atomic_store_n(&sDrawnWarpVersion, 0u, __ATOMIC_RELEASE);
-    PublishSnapshot();
-}
-
-const VoxelFlySnapshot *VoxelFly_GetSnapshot(void)
-{
-    const int32_t idx = __atomic_load_n(&sSnapIdx, __ATOMIC_ACQUIRE);
-    return &sSnapshots[idx];
 }
 
 void VoxelFly_NotifyFrameDrawn(uint32_t warpVersion)

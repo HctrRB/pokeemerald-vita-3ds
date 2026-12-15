@@ -19,6 +19,7 @@
 #include "global.h"
 #include "palette.h"
 #include "platform/voxel_snapshot.h"
+#include "platform/voxel_fly_frame.h"
 
 #define GAME_FRAME_BATTLERS 4
 
@@ -104,6 +105,7 @@ typedef struct
     GameFrameFade fade;
     GameFrameOverlay overlay;
     GameFrameBattle battle;
+    VoxelFlySnapshot fly;
     VoxelEntitySnapshot entities;
 } __attribute__((aligned(32))) GameFrame;
 
@@ -112,6 +114,7 @@ typedef struct
 // `voxel`: the 3D field is on; without it only what the 2D frame needs is captured.
 void VoxelWorld_CaptureField(GameFrameField *field, GameFrameWeather *weather, GameFrameFade *fade, bool8 voxel);
 void VoxelBattle_Capture(GameFrameBattle *battle, bool8 voxel);
+void VoxelFlyGame_Capture(VoxelFlySnapshot *snapshot);
 void VitaStage_CaptureFrame(bool8 *stageActive, bool8 *leavesScene);
 
 // The map loader is about to change the current map (overworld.c): Core 0 keeps drawing the
