@@ -89,3 +89,5 @@ adapt Emerald 3DS v0.6.0 (Zallax and Emerald 3DS contributors, CC BY-NC-SA 4.0).
 Jirachi and Aurora Ticket scripts, layouts, tile changes and logic adapted from Emerald 3DS v0.6.0 (95b49135), patch 0097, by ZallaxDev and contributors, CC BY-NC-SA 4.0. Vita adaptations preserve existing IDs and native runtime interfaces.
 
 Celebi shrine scripts, layouts, tile changes and logic adapted from Emerald 3DS v0.6.0 (95b49135), patch 0098, by ZallaxDev and contributors, CC BY-NC-SA 4.0. Vita adaptations preserve existing IDs and native runtime interfaces.
+
+Old Sea Map scripts, layouts, tile changes and logic adapted from Emerald 3DS v0.6.0 (95b49135), patch 0099, by ZallaxDev and contributors, CC BY-NC-SA 4.0. Vita adaptations preserve existing IDs and native runtime interfaces.

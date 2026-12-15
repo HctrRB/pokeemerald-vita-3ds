@@ -432,7 +432,10 @@
     "MeteorFalls_StevensCave",
     "MeteorFalls_JirachiChamber",
     "VictoryRoad_HiddenPassage",
-    "VictoryRoad_HiddenChamber"
+    "VictoryRoad_HiddenChamber",
+    "AbandonedShip_FloodedHold",
+    "AbandonedShip_EngineRoom",
+    "AbandonedShip_EngineRoomUpper"
   ],
   "gMapGroup_IndoorDynamic": [
     "SecretBase_RedCave1",

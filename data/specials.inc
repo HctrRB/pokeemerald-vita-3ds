@@ -539,3 +539,4 @@ gSpecials::
 	def_special SetRepelStepsFromLastRepel
 	def_special CheckSpeciesInParty
 	def_special CheckJirachiCosmicAlignment
+	def_special DoLavaridgeGym1FWarp

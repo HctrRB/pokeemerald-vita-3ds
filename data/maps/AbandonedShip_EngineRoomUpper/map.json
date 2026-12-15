@@ -1,0 +1,52 @@
+{
+  "id": "MAP_ABANDONED_SHIP_ENGINE_ROOM_UPPER",
+  "name": "AbandonedShip_EngineRoomUpper",
+  "layout": "LAYOUT_ABANDONED_SHIP_ENGINE_ROOM_UPPER",
+  "music": "MUS_ABANDONED_SHIP",
+  "region_map_section": "MAPSEC_ABANDONED_SHIP",
+  "requires_flash": false,
+  "weather": "WEATHER_SHADE",
+  "map_type": "MAP_TYPE_UNDERGROUND",
+  "allow_cycling": true,
+  "allow_escaping": true,
+  "allow_running": true,
+  "show_map_name": true,
+  "battle_scene": "MAP_BATTLE_SCENE_NORMAL",
+  "connections": null,
+  "object_events": [
+    {
+      "graphics_id": "OBJ_EVENT_GFX_ITEM_BALL",
+      "x": 2,
+      "y": 2,
+      "elevation": 3,
+      "movement_type": "MOVEMENT_TYPE_LOOK_AROUND",
+      "movement_range_x": 1,
+      "movement_range_y": 1,
+      "trainer_type": "TRAINER_TYPE_NONE",
+      "trainer_sight_or_berry_tree_id": "0",
+      "script": "AbandonedShip_EngineRoomUpper_EventScript_ItemEscapeRope",
+      "flag": "FLAG_ITEM_ABANDONED_SHIP_ENGINE_ROOM_ESCAPE_ROPE"
+    }
+  ],
+  "warp_events": [
+    {
+      "x": 13,
+      "y": 2,
+      "elevation": 3,
+      "dest_map": "MAP_ABANDONED_SHIP_ENGINE_ROOM",
+      "dest_warp_id": "0"
+    }
+  ],
+  "coord_events": [
+    {
+      "type": "trigger",
+      "x": 1,
+      "y": 10,
+      "elevation": 3,
+      "var": "VAR_TEMP_1",
+      "var_value": "0",
+      "script": "AbandonedShip_EngineRoomUpper_EventScript_FallThroughFloor"
+    }
+  ],
+  "bg_events": []
+}

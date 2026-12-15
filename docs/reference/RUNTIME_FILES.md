@@ -84,3 +84,7 @@ Meteor Falls uses the existing Vita timed encounter option and night phase for L
 ### Celebi shrine
 
 ShouldBloomCelebiMeadow runs on the failed Sweet Scent path after the League. The shrine accepts a captured Jirachi or a party member that is not an egg. The hidden passage and chamber append dungeon IDs.
+
+### Old Sea Map
+
+The Abandoned Ship adds a flooded hold and two engine room levels. The map and Escape Rope use separate persistent item flags. DoLavaridgeGym1FWarp is appended to the script specials table.

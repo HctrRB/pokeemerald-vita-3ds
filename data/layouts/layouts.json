@@ -4440,6 +4440,36 @@
       "secondary_tileset": "gTileset_Cave",
       "border_filepath": "data/layouts/VictoryRoad_HiddenChamber/border.bin",
       "blockdata_filepath": "data/layouts/VictoryRoad_HiddenChamber/map.bin"
+    },
+    {
+      "id": "LAYOUT_ABANDONED_SHIP_FLOODED_HOLD",
+      "name": "AbandonedShip_FloodedHold_Layout",
+      "width": 15,
+      "height": 7,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_InsideShip",
+      "border_filepath": "data/layouts/AbandonedShip_FloodedHold/border.bin",
+      "blockdata_filepath": "data/layouts/AbandonedShip_FloodedHold/map.bin"
+    },
+    {
+      "id": "LAYOUT_ABANDONED_SHIP_ENGINE_ROOM",
+      "name": "AbandonedShip_EngineRoom_Layout",
+      "width": 13,
+      "height": 8,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_InsideShip",
+      "border_filepath": "data/layouts/AbandonedShip_EngineRoom/border.bin",
+      "blockdata_filepath": "data/layouts/AbandonedShip_EngineRoom/map.bin"
+    },
+    {
+      "id": "LAYOUT_ABANDONED_SHIP_ENGINE_ROOM_UPPER",
+      "name": "AbandonedShip_EngineRoomUpper_Layout",
+      "width": 16,
+      "height": 11,
+      "primary_tileset": "gTileset_General",
+      "secondary_tileset": "gTileset_InsideShip",
+      "border_filepath": "data/layouts/AbandonedShip_EngineRoomUpper/border.bin",
+      "blockdata_filepath": "data/layouts/AbandonedShip_EngineRoomUpper/map.bin"
     }
   ]
 }

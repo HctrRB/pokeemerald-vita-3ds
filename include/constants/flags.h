@@ -658,8 +658,8 @@
 
 #define FLAG_JIRACHI_QUEST_STARTED                           0x264
 #define FLAG_AURORA_TICKET_GIVEN                             0x265
-#define FLAG_UNUSED_0x266  0x266 // Unused Flag
-#define FLAG_UNUSED_0x267  0x267 // Unused Flag
+#define FLAG_ITEM_ABANDONED_SHIP_OLD_SEA_MAP                 0x266
+#define FLAG_ITEM_ABANDONED_SHIP_ENGINE_ROOM_ESCAPE_ROPE     0x267
 #define FLAG_EON_TICKET_GIVEN  0x268 // Mom has delivered or recognized the letter
 #define FLAG_CAUGHT_JIRACHI                                  0x269
 #define FLAG_DEFEATED_JIRACHI                                0x26A
