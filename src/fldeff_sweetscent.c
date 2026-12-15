@@ -9,6 +9,9 @@
 #include "mirage_tower.h"
 #include "palette.h"
 #include "party_menu.h"
+#include "pokemon.h"
+#include "constants/maps.h"
+#include "constants/species.h"
 #include "script.h"
 #include "sound.h"
 #include "sprite.h"
@@ -22,6 +25,32 @@ static void FieldCallback_SweetScent(void);
 static void StartSweetScentFieldEffect(void);
 static void TrySweetScentEncounter(u8 taskId);
 static void FailSweetScentEncounter(u8 taskId);
+
+// The meadow of Ever Grande's shrine, west of the fence: once JIRACHI has
+// been caught, or with one in the party (traded in; an egg does not count),
+// SWEET SCENT there turns its flowers blue instead of finding nothing.
+static bool8 ShouldBloomCelebiMeadow(void)
+{
+    u32 i;
+    s16 x = gSaveBlock1Ptr->pos.x, y = gSaveBlock1Ptr->pos.y;
+
+    if (gSaveBlock1Ptr->location.mapGroup != MAP_GROUP(MAP_EVER_GRANDE_CITY)
+        || gSaveBlock1Ptr->location.mapNum != MAP_NUM(MAP_EVER_GRANDE_CITY))
+        return FALSE;
+    if (!FlagGet(FLAG_SYS_GAME_CLEAR) || FlagGet(FLAG_CELEBI_SHRINE_RESTORED)
+        || FlagGet(FLAG_CAUGHT_CELEBI) || FlagGet(FLAG_DEFEATED_CELEBI))
+        return FALSE;
+    if (x < 3 || y < 6 || y > 23 || x > (y < 14 ? 11 : 13))
+        return FALSE;
+    if (FlagGet(FLAG_CAUGHT_JIRACHI))
+        return TRUE;
+    for (i = 0; i < PARTY_SIZE; i++)
+    {
+        if (GetMonData(&gPlayerParty[i], MON_DATA_SPECIES_OR_EGG) == SPECIES_JIRACHI)
+            return TRUE;
+    }
+    return FALSE;
+}
 
 bool8 SetUpFieldMove_SweetScent(void)
 {
@@ -93,7 +122,10 @@ static void FailSweetScentEncounter(u8 taskId)
     {
         CpuFastCopy(gPaletteDecompressionBuffer, gPlttBufferUnfaded, PLTT_SIZE);
         SetWeatherPalStateIdle();
-        ScriptContext_SetupScript(EventScript_FailSweetScent);
+        if (ShouldBloomCelebiMeadow())
+            ScriptContext_SetupScript(EverGrandeCity_EventScript_MeadowBlooms);
+        else
+            ScriptContext_SetupScript(EventScript_FailSweetScent);
         DestroyTask(taskId);
     }
 }

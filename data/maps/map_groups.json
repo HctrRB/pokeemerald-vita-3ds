@@ -430,7 +430,9 @@
     "TerraCave_End",
     "AlteringCave",
     "MeteorFalls_StevensCave",
-    "MeteorFalls_JirachiChamber"
+    "MeteorFalls_JirachiChamber",
+    "VictoryRoad_HiddenPassage",
+    "VictoryRoad_HiddenChamber"
   ],
   "gMapGroup_IndoorDynamic": [
     "SecretBase_RedCave1",

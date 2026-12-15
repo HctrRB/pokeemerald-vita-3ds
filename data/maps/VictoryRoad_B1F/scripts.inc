@@ -1,5 +1,21 @@
 VictoryRoad_B1F_MapScripts::
+	map_script MAP_SCRIPT_ON_LOAD, VictoryRoad_B1F_OnLoad
 	.byte 0
+
+@ After the League a cave door is open in the back wall north of the
+@ boulders: the way up to the meadow of Ever Grande's shrine.
+VictoryRoad_B1F_OnLoad:
+	call_if_set FLAG_SYS_GAME_CLEAR, VictoryRoad_B1F_EventScript_OpenHiddenDoor
+	end
+
+VictoryRoad_B1F_EventScript_OpenHiddenDoor:
+	setmetatile 32, 1, 0x20B, TRUE
+	setmetatile 33, 1, 0x20C, TRUE
+	setmetatile 34, 1, 0x20D, TRUE
+	setmetatile 32, 2, 0x213, TRUE
+	setmetatile 33, 2, 0x214, FALSE
+	setmetatile 34, 2, 0x215, TRUE
+	return
 
 VictoryRoad_B1F_EventScript_Samuel::
 	trainerbattle_single TRAINER_SAMUEL, VictoryRoad_B1F_Text_SamuelIntro, VictoryRoad_B1F_Text_SamuelDefeat

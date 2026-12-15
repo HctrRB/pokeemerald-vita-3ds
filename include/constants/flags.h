@@ -664,13 +664,13 @@
 #define FLAG_CAUGHT_JIRACHI                                  0x269
 #define FLAG_DEFEATED_JIRACHI                                0x26A
 #define FLAG_JIRACHI_DOOR_OPEN                               0x26B
-#define FLAG_UNUSED_0x26C  0x26C // Unused Flag
-#define FLAG_UNUSED_0x26D  0x26D // Unused Flag
-#define FLAG_UNUSED_0x26E  0x26E // Unused Flag
-#define FLAG_UNUSED_0x26F  0x26F // Unused Flag
+#define FLAG_CELEBI_SHRINE_RESTORED                          0x26C
+#define FLAG_CAUGHT_CELEBI                                   0x26D
+#define FLAG_DEFEATED_CELEBI                                 0x26E
+#define FLAG_HIDE_EVER_GRANDE_CITY_GRANDMOTHER               0x26F
 #define FLAG_MYSTIC_TICKET_GIVEN  0x270 // The Weather Institute has delivered or recognized the Mystic Ticket
 #define FLAG_HIDE_METEOR_FALLS_B1F_2R_JIRACHI_MARKS          0x271
-#define FLAG_UNUSED_0x272  0x272 // Unused Flag
+#define FLAG_CELEBI_MEADOW_BLOOMED                           0x272
 #define FLAG_UNUSED_0x273  0x273 // Unused Flag
 #define FLAG_UNUSED_0x274  0x274 // Unused Flag
 #define FLAG_UNUSED_0x275  0x275 // Unused Flag

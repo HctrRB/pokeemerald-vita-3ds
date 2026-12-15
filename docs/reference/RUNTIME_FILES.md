@@ -80,3 +80,7 @@ FLAG_ENABLE_SHIP_NAVEL_ROCK and FLAG_MYSTIC_TICKET_GIVEN unset for a retry.
 ### Jirachi and Aurora Ticket
 
 Meteor Falls uses the existing Vita timed encounter option and night phase for Lunatone in the field and the navigator. Enable timed encounters to obtain it locally. CheckJirachiCosmicAlignment tests both party endpoints and Cosmic Power. An owned Aurora Ticket unlocks the ferry without a duplicate. The delivery flag follows successful acquisition.
+
+### Celebi shrine
+
+ShouldBloomCelebiMeadow runs on the failed Sweet Scent path after the League. The shrine accepts a captured Jirachi or a party member that is not an egg. The hidden passage and chamber append dungeon IDs.
